@@ -1,0 +1,26 @@
+const { chromium } = require('playwright');
+const fs = require('fs');
+(async () => {
+  const browser = await chromium.launch();
+  const page = await (await browser.newContext({ viewport: { width: 1400, height: 800 } })).newPage();
+  page.on('console', m => { const t = m.text(); if (m.type() === 'error' || /warn|pânico|panicked|decode|Decode|psd|PSD/.test(t)) console.log('[' + m.type() + ']', t.slice(0, 300)); });
+  await page.goto(process.argv[2], { waitUntil: 'load' });
+  await page.waitForFunction(() => window.effectcraft && window.effectcraft.request, null, { timeout: 120000 });
+  await page.waitForTimeout(3000);
+  const nome = process.argv[4];
+  const b = fs.readFileSync(process.argv[3]).toString('base64');
+  await page.evaluate(({ nome, b }) => { const bin = atob(b); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); window.effectcraft.arcano.putFile('/C/psd/' + nome + '.psd', u); }, { nome, b });
+  const run = (code) => page.evaluate(async (code) => { try { return await window.effectcraft.request('engine.execute', { command: 'script.run', params: { code, name: 't', console: true } }); } catch (e) { return { erro: String(e && e.message || e) }; } }, code);
+  console.log('imp', JSON.stringify(await run(`var io = new ImportOptions(new File("/C/psd/${nome}.psd")); io.importAs = ImportAsType.COMP; var p = app.project.importFile(io); p.openInViewer(); p.numLayers`)).slice(0, 200));
+  const media = async (rotulo, extra) => { const r = await page.evaluate(async ({ comp, extra }) => { try { const x = await window.effectcraft.renderFrame(Object.assign({ comp, time: 0 }, extra || {})); const d = x.png || x.data || x.base64 || ''; return { chaves: Object.keys(x).join(','), d }; } catch (e) { return { erro: String(e && e.message || e).slice(0, 300) }; } }, { comp: nome, extra }); if (r.erro) { console.log(rotulo, 'ERRO', r.erro); return; } fs.writeFileSync('q2-' + rotulo + '.png', Buffer.from(r.d, 'base64')); console.log(rotulo, r.chaves, require('child_process').execSync(`convert q2-${rotulo}.png -format "%wx%h media=%[fx:mean]" info:`).toString()); };
+  await media('a');
+  await page.waitForTimeout(4000);
+  await media('b');
+  await media('cpu', { backend: 'cpu' });
+  console.log('salvar', JSON.stringify(await run(`var c = app.project.activeItem; var f = new File("/C/tmp/arcano-t/saida.png"); c.saveFrameToPng(0, f); f.exists + " " + c.name`)).slice(0, 300));
+  await page.waitForTimeout(3000);
+  const png = await page.evaluate(() => { try { const b = window.effectcraft.readFile('/C/tmp/arcano-t/saida.png'); if (!b) return null; let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); } catch (e) { return 'erro ' + e; } });
+  if (png && !png.startsWith('erro')) { fs.writeFileSync('q2-salvo.png', Buffer.from(png, 'base64')); console.log('salvo', require('child_process').execSync(`convert q2-salvo.png -format "%wx%h media=%[fx:mean]" info:`).toString()); } else console.log('salvo', png);
+  await page.screenshot({ path: 'q2-tela.png' });
+  await browser.close();
+})();

@@ -1,0 +1,81 @@
+// Bateria do plugin (arcano.jsx de verdade) contra o editor do navegador: roda igual nas duas versões e grava o resultado.
+const { chromium } = require('playwright');
+const fs = require('fs'); const path = require('path');
+const [BASE, SAIDA, PSD] = process.argv.slice(2);
+const JSX = fs.readFileSync('/home/claude/arcanoapp/plugin-arcano-motion/com.arcano.motion/jsx/arcano.jsx', 'utf8');
+const PAGO = fs.readFileSync('/home/claude/arcanoapp/plugin-arcano-motion/conteudo-servidor/jsx/pago-ae.jsx', 'utf8');
+const PRESETS = (() => { const a = JSX.indexOf('var PRESETS = {'); const b = JSX.indexOf('\n  };', a); return [...JSX.slice(a, b).matchAll(/^    '([a-z0-9-]+)':/gm)].map(m => m[1]); })();
+const AQUI = __dirname;
+(async () => {
+  const browser = await chromium.launch();
+  const page = await (await browser.newContext({ viewport: { width: 1400, height: 800 }, acceptDownloads: true })).newPage();
+  const cons = [];
+  page.on('console', m => { const t = m.text(); if (m.type() === 'error' || /pânico|panicked|unreachable|operation not supported|I\/O error/.test(t)) cons.push(t.slice(0, 200)); });
+  page.on('pageerror', e => cons.push('pageerror: ' + String(e).slice(0, 200)));
+  await page.goto(BASE, { waitUntil: 'load' });
+  await page.waitForFunction(() => window.effectcraft && window.effectcraft.request, null, { timeout: 120000 });
+  await page.waitForTimeout(3000);
+  const R = {};
+  const run = (code) => page.evaluate(async (code) => { try { const r = await window.effectcraft.request('engine.execute', { command: 'script.run', params: { code, name: 'arcano-motion', console: true } }); return r.ok ? { ok: true, r: r.result } : { ok: false, erro: (r.error && r.error.message) || JSON.stringify(r.error) }; } catch (e) { return { ok: false, erro: 'EXC ' + String(e && e.message || e) }; } }, code);
+  const passo = async (nome, code) => { const t0 = Date.now(); let r = await run(code); if (r.ok && typeof r.r === 'string' && r.r[0] === '{') { try { r.r = JSON.parse(r.r); } catch (e) {} } R[nome] = r; console.error(nome.padEnd(28), ((Date.now() - t0) + 'ms').padStart(8), JSON.stringify(r).slice(0, 230)); return r; };
+  const am = (nome, fn, args) => passo(nome, `__am.call(${JSON.stringify(fn)}, ${JSON.stringify(args || [])})`);
+  const por = async (f, dest) => { const b = fs.readFileSync(f).toString('base64'); await page.evaluate(({ dest, b }) => { const bin = atob(b); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); window.effectcraft.arcano.putFile(dest, u); }, { dest, b }); };
+  const ler = (p) => page.evaluate((p) => { try { const b = window.effectcraft.readFile(p); if (!b) return null; let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s); } catch (e) { return null; } }, p);
+  const media = (arq) => { try { return Number(require('child_process').execSync(`convert ${arq} -format "%[fx:mean]" info:`).toString()).toFixed(4); } catch (e) { return 'erro'; } };
+  await por(PSD, 'C:/Users/t/Documents/Arcano Motion/arte.psd');
+  await por(path.join(AQUI, 'video.mp4'), 'C:/Users/t/Documents/Arcano Motion/video.mp4');
+  await passo('carregar-biblioteca', `var __arcanoJsx = ${JSON.stringify(JSX)}; (0, eval)(__arcanoJsx); typeof __am + ' ' + __am.v`);
+  await passo('carregar-pago', `(function(){try{eval(${JSON.stringify(PAGO)});}catch(e){return "ERRO_PAGO:"+e;} return 'pago ok';})()`);
+  await passo('importar-psd-comp', `var io = new ImportOptions(new File("C:/Users/t/Documents/Arcano Motion/arte.psd")); io.importAs = ImportAsType.COMP; var p = app.project.importFile(io); p.openInViewer(); JSON.stringify({ nome: p.name, camadas: p.numLayers, w: p.width, h: p.height })`);
+  await am('importarArquivos', 'importarArquivos', [[{ caminho: 'C:/Users/t/Documents/Arcano Motion/video.mp4' }]]);
+  await am('projectInfo', 'projectInfo');
+  await am('listarComps', 'listarComps');
+  await am('compInfo', 'compInfo', ['arte']);
+  await am('compTree', 'compTree', ['arte']);
+  await am('arvoreCamadas', 'arvoreCamadas');
+  await am('mapaCamadas', 'mapaCamadas');
+  await am('psdsDaComp', 'psdsDaComp');
+  await am('projetoAtual', 'projetoAtual');
+  await am('fontes', 'fontes');
+  const lf = await am('listaFerramentas', 'listaFerramentas');
+  await am('testeEscrita', 'testeEscrita', ['C:/Users/t/AppData/Local/Temp/arcano-t/escrita.txt']);
+  await am('run-criar', 'run', [`var c = __am.findComp('arte'); var t = c.layers.addText('TESTE 123'); t.name = 'Titulo'; var s = c.layers.addSolid([1,0.5,0], 'Laranja', 300, 300, 1); s.name = 'Laranja'; c.numLayers`, 'criar']);
+  // animações e ferramentas (camada selecionada)
+  const sel = (n) => `var c = __am.findComp('arte'); for (var i = 1; i <= c.numLayers; i++) { c.layer(i).selected = (c.layer(i).name == ${JSON.stringify(n)}); } `;
+  for (const id of PRESETS) await passo('animar:' + id, sel('Titulo') + `__am.call('animar', [${JSON.stringify(id)}, { modo: 'entrada' }])`);
+  for (const id of PRESETS.slice(0, 6)) await passo('animar-saida:' + id, sel('Laranja') + `__am.call('animar', [${JSON.stringify(id)}, { modo: 'saida' }])`);
+  const ferr = (lf.ok && lf.r && lf.r.resultado) || [];
+  for (const id of ferr) { if (['limpar-cache', 'apagar'].includes(id)) continue; await passo('ferr:' + id, sel('Laranja') + `__am.call('ferramenta', [${JSON.stringify(id)}, {}])`); await passo('ferr-texto:' + id, sel('Titulo') + `__am.call('ferramenta', [${JSON.stringify(id)}, {}])`); }
+  await passo('parallax-aplicar', `__am.call('parallax', ['aplicar', { intensidade: 100, movimento: 'aproximar' }])`);
+  await am('temParallax', 'temParallax');
+  await passo('parallax-remover', `__am.call('parallax', ['remover', {}])`);
+  await am('listarAudios', 'listarAudios');
+  await am('organizarAudio', 'organizarAudio');
+  await am('contarSelecao', 'contarSelecao');
+  await am('efeitosArcano', 'efeitosArcano');
+  await am('compInfo-depois', 'compInfo', ['arte']);
+  // quadro
+  const q = await am('renderFrame', 'renderFrame', ['arte', 0.5, 'C:/Users/t/AppData/Local/Temp/arcano-t/quadro.png']);
+  await page.waitForTimeout(1500);
+  const png = await ler('C:/Users/t/AppData/Local/Temp/arcano-t/quadro.png');
+  if (png) { fs.writeFileSync(SAIDA + '-quadro.png', Buffer.from(png, 'base64')); R['quadro-media'] = media(SAIDA + '-quadro.png'); } else R['quadro-media'] = 'sem arquivo';
+  console.error('quadro-media', R['quadro-media']);
+  const qc = await am('renderFrameCamadas', 'renderFrameCamadas', ['arte', 0.5, 'C:/Users/t/AppData/Local/Temp/arcano-t/quadro2.png', ['Titulo']]);
+  await page.waitForTimeout(1500);
+  const png2 = await ler('C:/Users/t/AppData/Local/Temp/arcano-t/quadro2.png');
+  if (png2) { fs.writeFileSync(SAIDA + '-quadro2.png', Buffer.from(png2, 'base64')); R['quadro2-media'] = media(SAIDA + '-quadro2.png'); } else R['quadro2-media'] = 'sem arquivo';
+  console.error('quadro2-media', R['quadro2-media']);
+  // render do vídeo (segundo plano) + andamento
+  await am('renderizarVideo', 'renderizarVideo', ['arte', 'C:/Users/t/Documents/Arcano Motion/saida.mp4', 0, 1, true]);
+  let fim = null; const t1 = Date.now();
+  while (Date.now() - t1 < 240000) { const a = await run(`__am.call('renderizarVideoAndamento', [])`); fim = a; const s = JSON.stringify(a); if (!/"rendendo\\?":true|renderizando\\?":true|andamento/.test(s) || /"pronto\\?":true|"fim\\?":true|erro/.test(s)) { if (Date.now() - t1 > 4000) break; } await page.waitForTimeout(2500); }
+  R['render-andamento'] = fim; R['render-s'] = ((Date.now() - t1) / 1000).toFixed(0);
+  console.error('render-andamento', JSON.stringify(fim).slice(0, 300));
+  await page.waitForTimeout(2000);
+  const mp4 = await ler('C:/Users/t/Documents/Arcano Motion/saida.mp4');
+  if (mp4) { fs.writeFileSync(SAIDA + '-saida.mp4', Buffer.from(mp4, 'base64')); try { R['mp4'] = require('child_process').execSync(`ffprobe -v error -select_streams v -show_entries stream=codec_name,width,height,nb_frames -of csv=p=0 ${SAIDA}-saida.mp4`).toString().trim(); } catch (e) { R['mp4'] = 'ffprobe erro'; } } else R['mp4'] = 'sem arquivo';
+  console.error('mp4', R['mp4']);
+  R['console'] = cons.slice(0, 20);
+  fs.writeFileSync(SAIDA + '.json', JSON.stringify(R, null, 1));
+  await browser.close();
+})().catch(e => { console.error('FALHOU', e); process.exit(1); });

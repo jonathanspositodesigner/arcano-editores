@@ -1,0 +1,37 @@
+// Salvar o projeto (pacote com os arquivos dentro), fechar, abrir de novo e conferir.
+const { chromium } = require('playwright');
+const fs = require('fs'); const path = require('path');
+const [BASE, PSD, ROTULO] = process.argv.slice(2);
+(async () => {
+  const browser = await chromium.launch();
+  const page = await (await browser.newContext({ acceptDownloads: true })).newPage();
+  const cons = [];
+  page.on('console', m => { const t = m.text(); if (m.type() === 'error' || /pânico|panicked|unreachable|operation not supported|ausente|missing/i.test(t)) cons.push(t.slice(0, 200)); });
+  const baixados = [];
+  page.on('download', async d => { const p = path.join(__dirname, ROTULO + '-' + d.suggestedFilename()); await d.saveAs(p); baixados.push(p); });
+  await page.goto(BASE, { waitUntil: 'load' });
+  await page.waitForFunction(() => window.effectcraft && window.effectcraft.request, null, { timeout: 120000 });
+  await page.waitForTimeout(2500);
+  const run = (code) => page.evaluate(async (code) => { try { const r = await window.effectcraft.request('engine.execute', { command: 'script.run', params: { code, name: 'arcano-motion', console: true } }); return r.ok ? r.result : 'ERRO ' + ((r.error && r.error.message) || JSON.stringify(r.error)); } catch (e) { return 'EXC ' + String(e && e.message || e); } }, code);
+  const exec = (command, params) => page.evaluate(async ({ command, params }) => { try { return JSON.stringify(await window.effectcraft.request('engine.execute', { command, params })).slice(0, 300); } catch (e) { return 'EXC ' + String(e && e.message || e).slice(0, 300); } }, { command, params });
+  const por = async (f, dest) => { const b = fs.readFileSync(f).toString('base64'); await page.evaluate(({ dest, b }) => { const bin = atob(b); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); window.effectcraft.arcano.putFile(dest, u); }, { dest, b }); };
+  const quadro = async (comp) => page.evaluate(async (comp) => { try { const x = await window.effectcraft.renderFrame({ comp, time: 0.5 }); return x.png.length; } catch (e) { return 'erro ' + String(e && e.message || e).slice(0, 200); } }, comp);
+  const L = (...a) => console.log(...a);
+  await por(PSD, 'C:/Users/t/Documents/Arcano Motion/arte.psd');
+  await por(path.join(__dirname, 'video.mp4'), 'C:/Users/t/Documents/Arcano Motion/video.mp4');
+  L('montar', await run(`var io = new ImportOptions(new File("C:/Users/t/Documents/Arcano Motion/arte.psd")); io.importAs = ImportAsType.COMP; var p = app.project.importFile(io); var v = app.project.importFile(new ImportOptions(new File("C:/Users/t/Documents/Arcano Motion/video.mp4"))); p.layers.add(v); p.layers.addText("PACOTE"); p.openInViewer(); p.numLayers + ' camadas, ' + app.project.numItems + ' itens'`));
+  const q1 = await quadro('arte'); L('quadro antes', q1);
+  L('salvar', await exec('file.saveAs', { path: '/Projetos/teste-pacote.ecproj' }));
+  await page.waitForTimeout(2500);
+  const tam = await page.evaluate(() => { try { const b = window.effectcraft.readFile('/Projetos/teste-pacote.ecproj'); return b ? [b.length, String.fromCharCode(b[0], b[1])] : null; } catch (e) { return 'erro ' + e; } });
+  L('arquivo do projeto (bytes, início)', JSON.stringify(tam), 'downloads:', baixados.map(p => path.basename(p) + ':' + fs.statSync(p).size).join(','));
+  L('novo', await exec('file.new', { discard: true }));
+  await page.waitForTimeout(1000);
+  L('itens depois do novo', await run('app.project.numItems'));
+  L('abrir', await exec('file.open', { path: '/Projetos/teste-pacote.ecproj', discard: true }));
+  await page.waitForTimeout(3000);
+  L('depois de abrir', await run(`var c = null; for (var i = 1; i <= app.project.numItems; i++) { if (app.project.item(i) instanceof CompItem && app.project.item(i).name == 'arte') c = app.project.item(i); } var faltando = 0, caminhos = []; for (var i = 1; i <= app.project.numItems; i++) { var it = app.project.item(i); if (it instanceof FootageItem) { if (it.footageMissing) faltando++; try { if (it.file && caminhos.length < 3) caminhos.push(it.file.fsName); } catch (e) {} } } (c ? c.numLayers : 'sem comp') + ' camadas, ' + app.project.numItems + ' itens, ausentes ' + faltando + ', ' + caminhos.join(' ; ')`));
+  const q2 = await quadro('arte'); L('quadro depois', q2, q1 === q2 ? '(mesmo tamanho)' : '(DIFERENTE)');
+  L('console', JSON.stringify(cons.slice(0, 8)));
+  await browser.close();
+})().catch(e => { console.error('FALHOU', e); process.exit(1); });

@@ -223,12 +223,10 @@ def effectcraft(r):
     troca(r, "crates/ui-egui/src/panels/settings.rs",
           'tr("EffectCraft didn\'t quit normally last time.")', '"O editor não foi fechado normalmente da última vez."')
     # Sobre: nome Arcano Layers, mantendo o crédito do projeto original.
-    troca(r, "crates/ui-egui/src/panels/dialogs.rs",
-          'Align2::LEFT_CENTER, "EffectCraft", Tokens::semibold(24.0)',
-          f'Align2::LEFT_CENTER, "{NOME}", Tokens::semibold(24.0)')
+    # (0.26: o nome vem de channel::name_for, que o nomes_restantes troca no fim.)
     # Título da aba e do app instalado.
     troca(r, "crates/ui-egui/src/panels/unsaved.rs",
-          'format!("EffectCraft - {doc}', f'format!("{NOME} · Vídeo - {{doc}}')
+          'format!("{app_name} - {document}{}"', 'format!("{app_name} · Vídeo - {document}{}"')
     troca(r, "apps/effectcraft-web/web/index.html",
           "<title>EffectCraft</title>", f"<title>{NOME} · Vídeo</title>")
     troca(r, "apps/effectcraft-web/web/manifest.webmanifest",
@@ -276,9 +274,40 @@ fn arcano_liberado(path: &str, write: bool) -> bool {
 }
 
 pub(crate) const GATE: &str =""")
+    # (0.26) O original passou a recusar TODA gravação pedida por script também dentro do editor
+    # (`refuse_script_write`: salvar quadro, render, exportar), se a preferência "Allow Scripts to Write
+    # Files" estiver desligada. Na versão anterior só a parte de script conferia (e a nossa regra acima
+    # liberava as pastas do Arcano); com isso o plugin deixava de salvar o quadro que a IA usa pra ver a
+    # comp e de renderizar (achado no teste de 02/12/2026). Fica como era: o editor grava o que o script
+    # pede, menos arquivo que roda no computador (programa, script, atalho).
+    og = "crates/engine/src/output_guard.rs"
+    troca(r, og, "        if self.running_for_script() && !self.prefs.scripting.allow_scripts_write_files {\n            return Err(crate::EngineError::Other(format!(\n                \"Unable to write {path}: scripts can't write files unless",
+          "        if self.running_for_script() && !self.prefs.scripting.allow_scripts_write_files && !arcano_saida_liberada(path) {\n            return Err(crate::EngineError::Other(format!(\n                \"Unable to write {path}: scripts can't write files unless")
+    troca(r, og, "impl Session {\n    /// The files the project reads.\n    pub(crate) fn protected_files(&self) -> Protected {",
+          "/// Arcano: saída pedida por script (quadro, render, exportação) que o editor grava sem a preferência\n"
+          "/// ligada: tudo, menos o que roda no computador.\n"
+          "fn arcano_saida_liberada(path: &str) -> bool {\n"
+          "    let t = path.replace('\\\\', \"/\").to_lowercase();\n"
+          "    if t.split('/').any(|c| c == \"..\") || t.contains('\\0') {\n        return false;\n    }\n"
+          "    let ext = t.rsplit('/').next().and_then(|n| n.rsplit_once('.')).map_or(\"\", |(_, e)| e);\n"
+          "    ![\"exe\", \"bat\", \"cmd\", \"com\", \"ps1\", \"vbs\", \"vbe\", \"js\", \"jse\", \"jsx\", \"jsxbin\", \"wsf\", \"wsh\", \"msi\", \"scr\", \"dll\", \"sh\", \"command\", \"app\", \"lnk\", \"reg\", \"hta\", \"py\", \"pl\", \"rb\", \"jar\", \"desktop\"]\n"
+          "        .contains(&ext)\n"
+          "}\n\n"
+          "impl Session {\n    /// The files the project reads.\n    pub(crate) fn protected_files(&self) -> Protected {")
+    # (0.26) O original passou a devolver um grupo VAZIO para os grupos de camada que o After sempre tem e a
+    # camada não usa (Áudio numa camada sem som, Remapeamento de tempo desligado, Estilos de camada...).
+    # Pelo NÚMERO isso é o certo (laços por numProperties não acham null). Pelo NOME, a biblioteca do plugin
+    # espera o que o editor sempre devolveu: null quando a camada não tem o grupo (`l.property('ADBE Audio
+    # Group')` numa camada sem som). Com o grupo vazio, Animar, Escala in/out e Slide davam "TypeError:
+    # cannot convert 'null' or 'undefined' to object" (achado na bateria do plugin, 02/12/2026).
+    troca(r, "crates/script/src/prelude.js",
+          '    var k = typeof key === "number" ? key : String(key);\n    return __propOf(this, __get("child", { comp: this.__comp, layer: this.__id, uid: 0, key: k }));\n  },\n  propertyGroup: function () { return null; },',
+          '    var k = typeof key === "number" ? key : String(key);\n    var info = __get("child", { comp: this.__comp, layer: this.__id, uid: 0, key: k });\n'
+          '    if (info && info.absent && typeof key !== "number") return null;\n'
+          '    return __propOf(this, info);\n  },\n  propertyGroup: function () { return null; },')
     # matchName do Keylight no After ("Keylight 906"): o editor tem o Key Light com outros apelidos.
-    troca(r, "crates/effects/src/keylight.rs", 'pub const KEYLIGHT_ALIASES: &[&str] = &["Keylight (1.2)", "Keylight"];',
-          'pub const KEYLIGHT_ALIASES: &[&str] = &["Keylight (1.2)", "Keylight", "Keylight 906"];')
+    troca(r, "crates/effects/src/keylight.rs", 'pub const KEYLIGHT_ALIASES: &[&str] = &["Keylight (1.2)", "Keylight", "Key Light"];',
+          'pub const KEYLIGHT_ALIASES: &[&str] = &["Keylight (1.2)", "Keylight", "Key Light", "Keylight 906"];')
     # app.purge(PurgeTarget.ALL_CACHES) (limpar cache): o enum do After.
     troca(r, "crates/script/src/prelude.js", "var app = {",
           "var PurgeTarget = { ALL_CACHES: 1, UNDO_CACHES: 2, SNAPSHOT_CACHES: 3, IMAGE_CACHES: 4, ALL_MEMORY_CACHES: 5 };\nvar app = {")
@@ -291,9 +320,24 @@ pub(crate) const GATE: &str =""")
     # arquivo para a memória do editor com o MESMO caminho (putFile) e devolve ao PC o que o
     # editor gravou; gravar num caminho do PC não vira download no navegador.
     fw = "apps/effectcraft-web/src/files.rs"
+    troca(r, fw, "pub fn put(path: &str, data: Arc<[u8]>) {\n    STORE.put_file(path, data, true);\n}\n",
+          "pub fn put(path: &str, data: Arc<[u8]>) {\n    arcano_no_pool(path, &data);\n    STORE.put_file(path, data, true);\n}\n")
+    troca(r, "apps/effectcraft-web/src/app.rs", "    let pool = Arc::new(effectcraft_media::MediaPool::new());\n    persist::register_media(&pool);\n",
+          "    let pool = Arc::new(effectcraft_media::MediaPool::new());\n    persist::register_media(&pool);\n    files::arcano_pool(&pool);\n")
     troca(r, fw, "pub fn get(path: &str) -> Option<Arc<[u8]>> {",
           "/// Arcano: arquivo do PC (vindo do plugin) só na memória, sem gravar no navegador.\n"
-          "pub fn put_arcano(path: &str, data: Arc<[u8]>) {\n    STORE.put_file(path, data, false);\n}\n\n"
+          "pub fn put_arcano(path: &str, data: Arc<[u8]>) {\n    arcano_no_pool(path, &data);\n    STORE.put_file(path, data, false);\n}\n\n"
+          "/// Arcano: a mídia do editor da página. Todo arquivo que entra na tabela vale também pra ela.\n"
+          "/// Antes só entrava quando o arquivo era conferido na importação comum; PSD importado como\n"
+          "/// composição não passava por aí, e o quadro pedido na página (o que a IA do painel usa pra VER a\n"
+          "/// comp: render.frame e saveFrameToPng) saía preto, com \"operation not supported on this platform\"\n"
+          "/// no registro (achado no teste de 02/12/2026; a versão anterior tinha o mesmo defeito).\n"
+          "static POOL_DA_PAGINA: std::sync::OnceLock<Arc<effectcraft_media::MediaPool>> = std::sync::OnceLock::new();\n\n"
+          "pub fn arcano_pool(pool: &Arc<effectcraft_media::MediaPool>) {\n    let _ = POOL_DA_PAGINA.set(pool.clone());\n}\n\n"
+          "fn arcano_no_pool(path: &str, data: &Arc<[u8]>) {\n"
+          "    let p = path.to_ascii_lowercase();\n"
+          "    if p.ends_with(\".ecproj\") || p.ends_with(\".ecprojx\") {\n        return;\n    }\n"
+          "    if let Some(pool) = POOL_DA_PAGINA.get() {\n        pool.add_bytes(path, data.clone());\n    }\n}\n\n"
           "/// Arcano: caminho do PC (o plugin copia de volta pelo conector): sem download.\n"
           "pub fn caminho_do_pc(path: &str) -> bool {\n"
           "    let b = path.as_bytes();\n"
@@ -326,7 +370,8 @@ pub(crate) const GATE: &str =""")
     guarda_crate(r)
     registro_completo(r)
     render_rapido(r)
-    previa_guardada(r)
+    # (0.26) previa_guardada saiu: o original passou a ter UM orçamento de memória para todos os caches
+    # (80% da RAM que sobra da reserva) e um contador que solta primeiro o que vale menos.
     som_volta_logo(r)
     destino_navegador(r)
     worker_que_tenta_de_novo(r)
@@ -335,99 +380,23 @@ pub(crate) const GATE: &str =""")
     desfoque_3d_navegador(r)
     imagem_grande_navegador(r)
     ladrilho_navegador(r)
-    tempo_real(r)
+    # (0.26) tempo_real saiu: 'cache quando ocioso' já vem ligado no original (e liga uma vez pra quem tinha desligado).
+    h264_no_navegador(r)
     render_simples(r)
     programa_leve(r)
     # render_gpu_propria(r): DESLIGADO (05/11, pedido do dono): a 2ª GPU só do render enchia a memória de
     # vídeo da RTX 3050, o render caía para o processador no meio e ficava lento. O render volta a usar a
     # GPU da janela (como no original); a memória fixa menor (memoria_video) é o que evita o Out of Memory.
-    memoria_video(r)
+    # (0.26) memoria_video saiu: o original mede a memória da placa (registro do Windows / nvidia-smi) e
+    # usa 3/8 dela para as camadas, com um teto geral (memcap.rs).
     troca(r, "apps/effectcraft-web/src/api.rs", "/// Put bytes into the file table under `/<name>` and open",
           "/// Arcano: guarda bytes com o caminho exato (do PC), sem abrir nem importar (ponte do plugin).\n"
           "#[wasm_bindgen(js_name = putFile)]\npub fn put_file(path: String, data: js_sys::Uint8Array) {\n"
           "    crate::files::put_arcano(&path, data.to_vec().into());\n}\n\n"
           "/// Put bytes into the file table under `/<name>` and open")
-    # ── Travamento do Chrome (RESULT_CODE_HUNG / "placa de vídeo parou") ──
-    # Causa: ao abrir, o editor compilava de uma vez os 237 programas de GPU (todos os efeitos,
-    # um shader de 514 KB). No Chrome cada um vira compilação HLSL no processo da GPU; somados,
-    # passam do tempo do vigia do Chrome, que mata a GPU. No navegador agora só os 15 do
-    # compositor compilam ao abrir; cada efeito compila na primeira vez que é usado.
-    ctx = "crates/gpu/src/context.rs"
-    troca(r, ctx, "/// Compute entry points in `kernels.wgsl` (one pipeline each).",
-          "/// No navegador os kernels de efeito compilam na primeira vez que são usados (Arcano Layers):\n"
-          "/// compilar os 237 ao abrir travava o processo da GPU do Chrome.\n"
-          "const LAZY: bool = cfg!(target_arch = \"wasm32\");\n\n"
-          "/// Compute entry points in `kernels.wgsl` (one pipeline each).")
-    troca(r, ctx, "    pipelines: HashMap<&'static str, wgpu::ComputePipeline>,\n",
-          "    pipelines: HashMap<&'static str, wgpu::ComputePipeline>,\n"
-          "    /// Kernels de efeito já compilados sob demanda (só no navegador, ver `LAZY`).\n"
-          "    lazy: Mutex<HashMap<&'static str, wgpu::ComputePipeline>>,\n"
-          "    kmodule: wgpu::ShaderModule,\n"
-          "    klayout: wgpu::PipelineLayout,\n"
-          "    klayout_ext: wgpu::PipelineLayout,\n")
-    troca(r, ctx, "        let mut unavailable = vec![];\n        for e in EXT_ENTRIES {\n",
-          "        let mut unavailable = vec![];\n        if !LAZY {\n        for e in EXT_ENTRIES {\n")
-    troca(r, ctx,
-          "                    log::warn!(\"gpu {name}: kernel {e} unavailable, its effects render on the CPU: {why}\");\n"
-          "                    unavailable.push((*e, why));\n                }\n            }\n        }\n        let dmodule",
-          "                    log::warn!(\"gpu {name}: kernel {e} unavailable, its effects render on the CPU: {why}\");\n"
-          "                    unavailable.push((*e, why));\n                }\n            }\n        }\n        }\n        let dmodule")
-    troca(r, ctx, "            pipelines,\n            unavailable,\n            display_bgl,\n",
-          "            pipelines,\n            lazy: Mutex::new(HashMap::new()),\n            kmodule: module.clone(),\n            klayout: layout.clone(),\n            klayout_ext: layout_ext.clone(),\n            unavailable,\n            display_bgl,\n")
-    troca(r, ctx, "            pipelines,\n            unavailable,\n            display_bgl: self.display_bgl.clone(),\n",
-          "            pipelines,\n            lazy: Mutex::new(HashMap::new()),\n            kmodule: self.kmodule.clone(),\n            klayout: self.klayout.clone(),\n            klayout_ext: self.klayout_ext.clone(),\n            unavailable,\n            display_bgl: self.display_bgl.clone(),\n")
-    troca(r, ctx, "    pub(crate) fn has_kernel(&self, entry: &str) -> bool {\n        self.pipelines.contains_key(entry)\n    }\n",
-          "    pub(crate) fn has_kernel(&self, entry: &str) -> bool {\n        self.pipelines.contains_key(entry) || (LAZY && lazy_name(entry).is_some())\n    }\n\n"
-          "    /// O pipeline do kernel `entry`: já compilado, ou (no navegador) compilado agora, uma vez.\n"
-          "    pub(crate) fn kernel(&self, entry: &str) -> Option<wgpu::ComputePipeline> {\n"
-          "        if let Some(p) = self.pipelines.get(entry) {\n            return Some(p.clone());\n        }\n"
-          "        if !LAZY {\n            return None;\n        }\n"
-          "        let nome = lazy_name(entry)?;\n"
-          "        let mut m = self.lazy.lock().unwrap_or_else(|e| e.into_inner());\n"
-          "        if let Some(p) = m.get(nome) {\n            return Some(p.clone());\n        }\n"
-          "        let layout = if EXT_ENTRIES.contains(&nome) { &self.klayout_ext } else { &self.klayout };\n"
-          "        let p = self.device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {\n"
-          "            label: Some(nome),\n            layout: Some(layout),\n            module: &self.kmodule,\n"
-          "            entry_point: Some(nome),\n            compilation_options: Default::default(),\n            cache: None,\n        });\n"
-          "        m.insert(nome, p.clone());\n        Some(p)\n    }\n")
-    troca(r, ctx, "        let Some(pipe) = g.pipelines.get(entry) else {",
-          "        let kernel = g.kernel(entry);\n        let Some(pipe) = kernel.as_ref() else {")
-    # Lista dos kernels que compilam sob demanda (os mesmos que o original compilava ao abrir).
-    p = pathlib.Path(r) / ctx
-    t = p.read_text(encoding="utf-8")
-    t += """
-
-/// O nome estático de um kernel que compila sob demanda (efeitos e Classic 3D), se `entry` for um.
-fn lazy_name(entry: &str) -> Option<&'static str> {
-    EXT_ENTRIES
-        .iter()
-        .chain(EFFECT_ENTRIES)
-        .chain(crate::fx_color::KERNELS)
-        .chain(crate::fx_distort::KERNELS)
-        .chain(crate::fx_generate::KERNELS)
-        .chain(crate::fx_key::KERNELS)
-        .chain(crate::fx_stylize::KERNELS)
-        .chain(crate::fx_noise::KERNELS)
-        .chain(crate::fx_tone::KERNELS)
-        .chain(crate::fx_warp::KERNELS)
-        .chain(crate::fx_extra::KERNELS)
-        .chain(crate::fx_depth::KERNELS)
-        .chain(crate::fx_lut::KERNELS)
-        .chain(crate::fx_sim::KERNELS)
-        .chain(crate::fx_particles::KERNELS)
-        .chain(crate::fx_vr::KERNELS)
-        .chain(crate::fx_light::KERNELS)
-        .chain(crate::fx_transition::KERNELS)
-        .chain(crate::fx_text::KERNELS)
-        .chain(crate::fx_time::KERNELS)
-        .chain(crate::fx_pixel2::KERNELS)
-        .chain(crate::fx_gen2::KERNELS)
-        .find(|e| **e == entry)
-        .copied()
-}
-"""
-    p.write_text(t, encoding="utf-8")
-    print(f"ok  {ctx}  (kernels sob demanda)")
+    # (0.26: o original passou a compilar os kernels de efeito na primeira vez que são usados
+    # (`GpuContext::pipeline`, um módulo por família): o nosso patch de compilar sob demanda no
+    # navegador, que evitava o Chrome matar a GPU ao abrir, saiu.)
     # ── Sem nada do ArtCraft/EffectCraft (pedido do dono, 04/11/2026) ──
     # Links: grupo do WhatsApp (o da página de isca) e voltar ao ArcanoApp.
     troca(r, "crates/engine/src/home/links.rs", 'pub const DISCORD: &str = "https://discord.gg/artcraft";', f'pub const DISCORD: &str = "{GRUPO}";')
@@ -446,8 +415,11 @@ fn lazy_name(entry: &str) -> Option<&'static str> {
     # Sobre: texto nosso + só 2 botões (grupo do WhatsApp e voltar ao ArcanoApp).
     # O rodapé da licença (MIT/Apache) e a aba de créditos ficam: a licença exige.
     troca(r, "crates/ui-egui/src/panels/dialogs.rs",
-          'format!("Version {}  •  Motion graphics & VFX in pure Rust", env!("CARGO_PKG_VERSION"))',
-          'format!("Versão {}  •  editor de vídeo do ArcanoApp", env!("CARGO_PKG_VERSION"))')
+          'Some(label) => format!("Version {} ({label})  •  Motion graphics & VFX in pure Rust", crate::channel::version()),',
+          'Some(label) => format!("Versão {} ({label})  •  editor de vídeo do ArcanoApp", crate::channel::version()),')
+    troca(r, "crates/ui-egui/src/panels/dialogs.rs",
+          'None => format!("Version {}  •  Motion graphics & VFX in pure Rust", crate::channel::version()),',
+          'None => format!("Versão {}  •  editor de vídeo do ArcanoApp", crate::channel::version()),')
     troca(r, "crates/ui-egui/src/panels/dialogs.rs",
           'ui.label(tr("A clean-room, open-source compositor for motion graphics and visual effects: native on macOS, Windows and Linux, and in the browser. Part of the ArtCraft family of creative apps."));',
           'ui.label("Editor de vídeo e motion do ArcanoApp, direto no navegador, com o painel do Arcano Motion ao lado. Feito a partir de software de código aberto (licença abaixo).");')
@@ -488,18 +460,100 @@ def render_gpu_propria(r):
           "                self.gpu = Some(g);\n")
 
 
-def memoria_video(r):
-    """Memória de vídeo (registro do dono: "uncaptured GPU error: Out of Memory" numa RTX 3050 com o
-    disco C: quase cheio, e o programa fechou): o compositor guardava até ~2,5 GB fixos (camadas
-    1,5 GB + texturas de trabalho 768 MB + leitura 256 MB), qualquer que fosse a placa. Agora metade."""
-    ctx = "crates/gpu/src/context.rs"
-    # 06/11: o registro do dono mostrou o cache de camadas CHEIO nos 768 MB e "Out of Memory" logo em
-    # seguida (RTX 3050). O cache da GPU é um espelho do cache de camadas da RAM: guarda textura de
-    # toda camada viva; a camada que sai dele só sobe de novo (2 MB cada num 1/4 de 1080p, barato).
-    # Menos memória fixa na placa, mais folga pro resto (janela, WebView do painel, outros programas).
-    troca(r, ctx, "const UPLOAD_BUDGET: usize = 1536 << 20;", "const UPLOAD_BUDGET: usize = 384 << 20;")
-    troca(r, ctx, "const POOL_BUDGET: usize = 768 << 20;", "const POOL_BUDGET: usize = 256 << 20;")
-    troca(r, ctx, "const STAGING_BUDGET: u64 = 256 << 20;", "const STAGING_BUDGET: u64 = 128 << 20;")
+def h264_no_navegador(r):
+    """Render H.264 no navegador FALHAVA no EffectCraft 0.26 puro (achado no teste de 02/12/2026, antes de
+    publicar): "encode: invalid configuration: cannot build the 1-thread pool: operation not supported on
+    this platform". O encoder H.264 novo (craft-video, do craft-libs) monta um grupo de linhas de execução
+    ao abrir e devolve erro se não conseguir; o navegador (wasm) não cria linhas de execução. Os outros
+    codecs do craft-video toleram (`.build().ok()`); o H.264 não. O recurso "threads" não dá pra tirar só
+    no navegador (o filmcraft-codecs liga). Conserto: uma cópia do craft-video na MESMA revisão que o
+    editor usa, com essa única linha trocada (sem o grupo, codifica na linha atual), ligada por [patch].
+    Fora do navegador o grupo é criado como antes: PC não muda."""
+    import re
+    import shutil
+    import subprocess
+    import tempfile
+    raiz = pathlib.Path(r)
+    cargo = (raiz / "Cargo.toml").read_text(encoding="utf-8")
+    m = re.search(r'^craft-video = \{[^\n]*git = "([^"]+)", rev = "([0-9a-f]{40})"', cargo, re.M)
+    if not m:
+        sys.exit("ERRO: não achei o craft-video (git + rev) no Cargo.toml do editor (h264_no_navegador)")
+    url, rev = m.group(1), m.group(2)
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="arcano-craft-"))
+    local = __import__("os").environ.get("ARCANO_CRAFT_LIBS")  # um clone local, pra não baixar de novo
+    try:
+        if local:
+            dados = subprocess.run(["git", "-C", local, "archive", rev, "crates/video/src", "crates/video/Cargo.toml", "Cargo.toml"], check=True, capture_output=True).stdout
+            subprocess.run(["tar", "-x", "-C", str(tmp)], input=dados, check=True)
+        else:
+            subprocess.run(["git", "clone", "-q", "--filter=blob:none", "--no-checkout", url, str(tmp)], check=True)
+            subprocess.run(["git", "-C", str(tmp), "sparse-checkout", "set", "--no-cone", "/crates/video/src", "/crates/video/Cargo.toml", "/Cargo.toml"], check=True)
+            subprocess.run(["git", "-C", str(tmp), "checkout", "-q", rev], check=True)
+        ws = (tmp / "Cargo.toml").read_text(encoding="utf-8")
+        orig = (tmp / "crates/video/Cargo.toml").read_text(encoding="utf-8")
+
+        def do_ws(nome):
+            mm = re.search(rf'^{re.escape(nome)} = (.+)$', ws, re.M)
+            if not mm:
+                sys.exit(f"ERRO: {nome} não está no Cargo.toml do craft-libs (h264_no_navegador)")
+            return mm.group(1).strip()
+
+        pacote = re.search(r'\[workspace\.package\]\n(.*?)\n\[', ws, re.S).group(1)
+        campo = lambda k: re.search(rf'^{k} = (.+)$', pacote, re.M).group(1)
+        recursos = re.search(r'\n\[features\]\n(.*?)\n\[dependencies\]\n', orig, re.S)
+        if not recursos or "craft-media = { workspace = true }" not in orig:
+            sys.exit("ERRO: o Cargo.toml do craft-video mudou de formato (h264_no_navegador)")
+        git = f'git = "{url}", rev = "{rev}"'
+        manifesto = (
+            "# Arcano: cópia do craft-video (craft-libs, MIT OR Apache-2.0) na revisão que o editor usa, com uma\n"
+            "# linha trocada no encoder H.264 (ver h264_no_navegador em patches/apply.py do arcano-editores).\n"
+            "[package]\n"
+            'name = "craft-video"\n'
+            f"version = {campo('version')}\nedition = {campo('edition')}\nlicense = {campo('license')}\nrust-version = {campo('rust-version')}\n"
+            "autotests = false\nautoexamples = false\nautobenches = false\n\n"
+            "[features]\n" + recursos.group(1) + "\n\n"
+            "[dependencies]\n"
+            f"miniz_oxide = {{ version = {do_ws('miniz_oxide')}, optional = true }}\n"
+            f"craft-media = {{ {git}, default-features = false }}\n"
+            f"craft-jpeg = {{ {git}, optional = true }}\n"
+            f"thiserror = {do_ws('thiserror')}\n"
+            f"rayon = {{ version = {do_ws('rayon')}, optional = true }}\n\n"
+            "[target.'cfg(not(target_arch = \"wasm32\"))'.dependencies]\n"
+            'rav1e = { version = "0.8", default-features = false, optional = true }\n'
+        )
+        for dep in ("miniz_oxide", "thiserror", "rayon"):
+            if not re.fullmatch(r'"[^"]+"', do_ws(dep)):
+                sys.exit(f"ERRO: {dep} no craft-libs não é mais só a versão (h264_no_navegador)")
+        if "craft-media = { path = \"crates/media\", default-features = false }" not in ws or 'rav1e = { version = "0.8", default-features = false, optional = true }' not in orig:
+            sys.exit("ERRO: as dependências do craft-video mudaram (h264_no_navegador)")
+        destino = raiz / "crates/arcano-craft-video"
+        if destino.exists():
+            shutil.rmtree(destino)
+        shutil.copytree(tmp / "crates/video/src", destino / "src")
+        (destino / "Cargo.toml").write_text(manifesto, encoding="utf-8")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    troca(r, "crates/arcano-craft-video/src/h264/encode/mod.rs",
+          "            pool: Some(\n"
+          "                rayon::ThreadPoolBuilder::new()\n"
+          "                    .num_threads(threads)\n"
+          "                    .build()\n"
+          "                    .map_err(|e| Error::InvalidConfig(format!(\"cannot build the {threads}-thread pool: {e}\")))?,\n"
+          "            ),\n",
+          "            // Arcano: sem linhas de execução (navegador), codifica na linha atual, como os outros codecs daqui.\n"
+          "            pool: if cfg!(target_arch = \"wasm32\") {\n"
+          "                rayon::ThreadPoolBuilder::new().num_threads(threads).build().ok()\n"
+          "            } else {\n"
+          "                Some(\n"
+          "                    rayon::ThreadPoolBuilder::new()\n"
+          "                        .num_threads(threads)\n"
+          "                        .build()\n"
+          "                        .map_err(|e| Error::InvalidConfig(format!(\"cannot build the {threads}-thread pool: {e}\")))?,\n"
+          "                )\n"
+          "            },\n")
+    troca(r, "Cargo.toml", "\n[patch.crates-io]\n",
+          f'\n# Arcano: o craft-video com o conserto do H.264 no navegador (crates/arcano-craft-video)\n[patch."{url}"]\ncraft-video = {{ path = "crates/arcano-craft-video" }}\n\n[patch.crates-io]\n')
+    print(f"ok  crates/arcano-craft-video  (craft-video {rev[:8]} + conserto do H.264 no navegador)")
 
 
 def render_simples(r):
@@ -526,83 +580,20 @@ def programa_leve(r):
     (1) Fila de render: 1080p/720p/480p RENDERIZAM menor (Render Settings ▸ Resolution), em vez de
         montar a comp inteira e só diminuir no fim; item novo de comp maior que 1080p já vem em
         1080p (arquivos/ui-arcano-render.rs).
-    (2) H.264 do render pode ir pela placa de vídeo (encoder registrado pelo programa de PC,
-        arquivos/export-arcano-placa.rs; sem registro = encoder de sempre).
-    (3) Opção "Usar a placa de vídeo" (preferência previews.arcanoPlacaVideo, ligada) em
-        arquivos/render-arcano-placa.rs, que a interface aplica ao carregar as preferências.
+    (2) e (3) [H.264 pela placa e a opção "Usar a placa de vídeo"]: saíram na 0.26 (ver abaixo).
     (4) Prévia leve (previews.arcanoPreviaLeve, ligada; Editar ▸ Prévia leve): com Resolution Auto e
         o visor mostrando a comp menor que o tamanho real (zoom × densidade < 1), a prévia monta no
         máximo ½ (a comp 1080×1920 vista inteira na tela), parado ou tocando (o cache serve aos dois).
         Zoom 100% ou mais continua cheia.
     (5) Prévias rápidas ▸ Resolução adaptável por padrão: enquanto arrasta/mexe, ¼ (parado volta)."""
-    pasta = pathlib.Path(__file__).parent / "arquivos"
-    copia(pasta / "render-arcano-placa.rs", pathlib.Path(r) / "crates/render/src/arcano_placa.rs")
-    troca(r, "crates/render/src/lib.rs", "pub mod audio;\n", "pub mod arcano_placa;\npub mod audio;\n")
-    copia(pasta / "export-arcano-placa.rs", pathlib.Path(r) / "crates/export/src/arcano_placa.rs")
-    troca(r, "crates/export/src/lib.rs", "mod encode;\n", "pub mod arcano_placa;\nmod encode;\n")
-    enc = "crates/export/src/encode.rs"
-    troca(r, enc, "pub(crate) use effectcraft_raster::yuv::rgba_to_yuv420;\n",
-          "pub(crate) use effectcraft_raster::yuv::rgba_to_yuv420;\n\n"
-          "// ---------------------------------------------------------------- Arcano: H.264 pela placa de vídeo\n\n"
-          "/// O encoder H.264 da placa (registrado pelo programa de PC) no lugar do do processador.\n"
-          "struct H264NaPlaca {\n"
-          "    enc: Box<dyn crate::arcano_placa::H264Placa>,\n"
-          "    w: u32,\n"
-          "    h: u32,\n"
-          "    y: Vec<u8>,\n"
-          "    u: Vec<u8>,\n"
-          "    v: Vec<u8>,\n"
-          "}\n\n"
-          "fn pacotes_placa(r: std::result::Result<Vec<crate::arcano_placa::Pacote>, String>) -> Result<Vec<Packet>> {\n"
-          "    match r {\n"
-          "        Ok(ps) => Ok(ps.into_iter().map(|p| Packet { data: p.dados, key: p.chave, cto: p.cto }).collect()),\n"
-          "        Err(e) => {\n"
-          "            crate::arcano_placa::marcar_falha(&e);\n"
-          "            Err(enc(format!(\"a placa de vídeo falhou ao gravar ({e}). Renderize de novo: o próximo vai pelo processador.\")))\n"
-          "        }\n"
-          "    }\n"
-          "}\n\n"
-          "impl VideoEncoder for H264NaPlaca {\n"
-          "    fn sample_entry(&self) -> SampleEntry {\n"
-          "        let mut entry = self.enc.sample_entry();\n"
-          "        tag_bt709_limited(&mut entry);\n"
-          "        entry\n"
-          "    }\n"
-          "    fn encode(&mut self, rgba: &[u8], index: u64) -> Result<Vec<Packet>> {\n"
-          "        let (mut y, mut u, mut v) = (std::mem::take(&mut self.y), std::mem::take(&mut self.u), std::mem::take(&mut self.v));\n"
-          "        rgba_to_yuv420(rgba, self.w as usize, self.h as usize, &mut y, &mut u, &mut v);\n"
-          "        let planes = Yuv420::Planes { y, u, v };\n"
-          "        let r = self.encode_yuv420(&planes, index);\n"
-          "        if let Yuv420::Planes { y, u, v } = planes {\n"
-          "            (self.y, self.u, self.v) = (y, u, v);\n"
-          "        }\n"
-          "        r\n"
-          "    }\n"
-          "    fn takes_yuv420(&self) -> bool {\n"
-          "        true\n"
-          "    }\n"
-          "    fn encode_yuv420(&mut self, p: &Yuv420, index: u64) -> Result<Vec<Packet>> {\n"
-          "        let (y, u, v) = p.slices(self.w as usize, self.h as usize);\n"
-          "        pacotes_placa(self.enc.codificar(y, u, v, index))\n"
-          "    }\n"
-          "    fn flush(&mut self) -> Result<Vec<Packet>> {\n"
-          "        pacotes_placa(self.enc.terminar())\n"
-          "    }\n"
-          "    fn media_start(&self) -> Option<i64> {\n"
-          "        self.enc.inicio()\n"
-          "    }\n"
-          "}\n")
-    # RENDER ORIGINAL (dono, 10/11/2026): o H.264 do render volta a ser o do editor (sem NVENC)
+    # (0.26: o gancho do H.264 pela placa (NVENC) saiu da parte comum: dependia dos codecs do FilmCraft,
+    # que o original trocou pelo craft-video. Estava desligado desde 10/11 (render como o original) e
+    # nunca foi medido numa placa de verdade. Volta na parte de PC, quando ela for portada.)
     # preferências (ligadas por padrão)
     troca(r, "crates/engine/src/settings/prefs/sections.rs", "    fast_previews: bool = false,\n",
           "    fast_previews: bool = false,\n"
-          "    /// Arcano: usar a placa de vídeo para abrir e gravar vídeo (programa de PC).\n"
-          "    arcano_placa_video: bool = true,\n"
           "    /// Arcano: prévia leve (no Auto, até ½ quando a comp aparece menor que o tamanho real).\n"
           "    arcano_previa_leve: bool = true,\n")
-    troca(r, "crates/ui-egui/src/app/prefs.rs", "        self.ui.viewer.fast_preview = p.previews.fast_previews;\n",
-          "        self.ui.viewer.fast_preview = p.previews.fast_previews;\n"
-          "        effectcraft_render::arcano_placa::definir(p.previews.arcano_placa_video);\n")
     # prévia leve
     troca(r, "crates/ui-egui/src/app/viewer_frames.rs", "        let res = self.viewer_res();\n        let full = res.scale(zoom, ppp);\n",
           "        let res = self.viewer_res();\n        let full = res.scale(zoom, ppp);\n"
@@ -633,21 +624,13 @@ def programa_leve(r):
     ent = "crates/ui-egui/src/menus/entries.rs"
     troca(r, ent, '        "playback.cacheWhenIdle" => Some(app.ui.cache_when_idle),\n',
           '        "playback.cacheWhenIdle" => Some(app.ui.cache_when_idle),\n'
-          '        "arcano.previaLeve" => Some(app.session.prefs.previews.arcano_previa_leve),\n'
-          '        "arcano.placaVideo" => Some(app.session.prefs.previews.arcano_placa_video),\n')
+          '        "arcano.previaLeve" => Some(app.session.prefs.previews.arcano_previa_leve),\n')
     troca(r, ent, '    if e.command == "arcano.salvarAep" {\n        return true;\n    }\n',
-          '    if e.command == "arcano.salvarAep" || e.command == "arcano.previaLeve" || e.command == "arcano.placaVideo" {\n        return true;\n    }\n')
+          '    if e.command == "arcano.salvarAep" || e.command == "arcano.previaLeve" {\n        return true;\n    }\n')
     troca(r, "crates/ui-egui/src/menus/invoke.rs", '    if id == "arcano.salvarAep" {\n',
-          '    if id == "arcano.previaLeve" || id == "arcano.placaVideo" {\n'
-          '        let (chave, agora) = if id == "arcano.previaLeve" {\n'
-          '            ("previews.arcanoPreviaLeve", app.session.prefs.previews.arcano_previa_leve)\n'
-          '        } else {\n'
-          '            ("previews.arcanoPlacaVideo", app.session.prefs.previews.arcano_placa_video)\n'
-          '        };\n'
-          '        app.set_pref(chave, serde_json::json!(!agora))?;\n'
-          '        if id == "arcano.placaVideo" {\n'
-          '            effectcraft_render::arcano_placa::definir(!agora);\n'
-          '        }\n'
+          '    if id == "arcano.previaLeve" {\n'
+          '        let agora = app.session.prefs.previews.arcano_previa_leve;\n'
+          '        app.set_pref("previews.arcanoPreviaLeve", serde_json::json!(!agora))?;\n'
           '        ctx.request_repaint();\n'
           '        return Ok(Value::Null);\n'
           '    }\n'
@@ -686,24 +669,13 @@ def som_volta_logo(r):
     um quadro atrasado, o som só voltava com o trecho inteiro no cache (projeto pesado = prévia muda o tempo
     todo). Agora o som pausa enquanto o quadro monta e volta logo (picotado em projeto pesado, nunca mudo)."""
     troca(r, "crates/ui-egui/src/app/prefetch.rs",
-          "        if (self.playback.keeps_up(now) && self.cached_ahead(&p, &series, cur, ahead.min(fit))) || self.cached_ahead(&p, &series, cur, fit) {\n",
+          "        if (self.playback.keeps_up(now) && self.cached_ahead(&p, &series, cur, need)) || self.cached_ahead(&p, &series, cur, fit) {\n",
           "        // Arcano: meio segundo de quadros prontos à frente já basta pro som voltar\n"
           "        let volta = ((fr.as_f64() * 0.5).ceil() as i64).max(3).min(fit.max(1));\n"
-          "        if (self.playback.keeps_up(now) && self.cached_ahead(&p, &series, cur, ahead.min(fit)))\n"
+          "        if (self.playback.keeps_up(now) && self.cached_ahead(&p, &series, cur, need))\n"
           "            || self.cached_ahead(&p, &series, cur, volta)\n"
           "            || self.cached_ahead(&p, &series, cur, fit)\n"
           "        {\n")
-
-
-def tempo_real(r):
-    """Prévia: cache quando ocioso ligado por padrão (parado, o editor já vai renderizando a área de
-    trabalho por trás). O "som segue sem imagem" (05/11) foi desfeito a pedido do dono: a prévia volta
-    a esperar o quadro, como antes."""
-    # cache quando ocioso ligado por padrão
-    troca(r, "crates/engine/src/settings/prefs/sections.rs", "    cache_frames_when_idle: bool = false,", "    cache_frames_when_idle: bool = true,")
-    troca(r, "crates/ui-egui/src/state.rs", "            cache_when_idle: false,\n", "            cache_when_idle: true,\n")
-    # quem já tinha o programa guardou "desligado": liga ao abrir (o menu ainda desliga na hora)
-    troca(r, "crates/ui-egui/src/app/prefs.rs", "        self.ui.cache_when_idle = p.previews.cache_frames_when_idle;", "        self.ui.cache_when_idle = true;\n        let _ = p.previews.cache_frames_when_idle;")
 
 
 def carregando(r):
@@ -899,9 +871,10 @@ def gpu_camadas(r):
     em RGBA f32; orçamento 384 MB), ele expulsa as mais antigas — que são exatamente as que o
     próximo quadro usa primeiro — e a placa recebe TODAS as camadas de novo a cada quadro (o
     próprio aviso do código: "re-uploads them every frame"). Agora: (1) nunca expulsa camada usada
-    no quadro atual; o que não cabe sobe sem ficar guardado (só a sobra reenvia); (2) o orçamento
-    vem da memória da placa (DXGI no Windows; arquivos/gpu-arcano-vram.rs): um terço, 512 MB a 2 GB
-    (RTX 3050 de 6 GB → 2 GB, cabe o PSD inteiro); sem saber, 768 MB no PC e 384 MB no navegador."""
+    no quadro atual; o que não cabe sobe sem ficar guardado (só a sobra reenvia). O original (0.26)
+    ainda expulsa as camadas do próprio quadro (o memcap.rs deles avisa: "a comp whose layers are larger
+    than the budget re-uploads all of them every frame", #3731), então esta parte fica. O tamanho do
+    orçamento agora é o deles (3/8 da memória da placa); no navegador continua 384 MB."""
     ctx = "crates/gpu/src/context.rs"
     troca(r, ctx, "struct Upload {\n    buf: Weak<Buf>,\n    img: GpuImage,\n    bytes: usize,\n    last_use: u64,\n}\n",
           "struct Upload {\n    buf: Weak<Buf>,\n    img: GpuImage,\n    bytes: usize,\n    last_use: u64,\n"
@@ -963,19 +936,8 @@ def gpu_camadas(r):
     troca(r, "crates/gpu/src/walk.rs",
           "    let ctx = r.eval_ctx(comp_id, t)?;\n    let (w, h) = effectcraft_render::frame_size(ctx.comp.width, ctx.comp.height, r.opts.scale);\n    if r.depth() > 16 || !e.g.fits(w, h) {\n",
           "    let ctx = r.eval_ctx(comp_id, t)?;\n    e.g.novo_quadro();\n    let (w, h) = effectcraft_render::frame_size(ctx.comp.width, ctx.comp.height, r.opts.scale);\n    if r.depth() > 16 || !e.g.fits(w, h) {\n")
-    # memória da placa (DXGI no Windows): crate próprio (o workspace proíbe `unsafe`, e o DXGI precisa)
-    d = pathlib.Path(r) / "crates/arcano-vram"
-    (d / "src").mkdir(parents=True, exist_ok=True)
-    copia(pathlib.Path(__file__).parent / "arquivos/gpu-arcano-vram.rs", d / "src/lib.rs")
-    (d / "Cargo.toml").write_text(
-        '[package]\nname = "arcano-vram"\ndescription = "Arcano: memória da placa de vídeo (DXGI no Windows)"\n'
-        'version.workspace = true\nedition.workspace = true\nlicense.workspace = true\nrust-version.workspace = true\n'
-        '[dependencies]\n'
-        "[target.'cfg(windows)'.dependencies]\n"
-        'windows = { version = "0.62", features = ["Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common"] }\n', encoding="utf-8")
-    print("ok  crates/arcano-vram")
-    troca(r, "crates/gpu/src/lib.rs", "mod adv3d;\n", "pub use arcano_vram;\nmod adv3d;\n")
-    troca(r, "crates/gpu/Cargo.toml", "[dependencies]\n", "[dependencies]\narcano-vram = { path = \"../arcano-vram\" }\n")
+    # (0.26: o orçamento pela memória da placa agora é o do original (memcap.rs: 3/8 da memória da placa,
+    # lida do registro do Windows ou do nvidia-smi); o nosso crate arcano-vram (DXGI) saiu.)
 
 
 def render_rapido(r):
@@ -989,14 +951,7 @@ def render_rapido(r):
           "        cfg.format = filmcraft_h264enc::PacketFormat::LengthPrefixed;\n        cfg.aud = false;\n",
           "        cfg.format = filmcraft_h264enc::PacketFormat::LengthPrefixed;\n        cfg.aud = false;\n") if False else None  # RENDER ORIGINAL: preset do editor
     # o teste pina os bytes exatos do H.264 (preset Balanced): com Speed os bytes mudam, de propósito
-    # a fila sabe se o render usa a GPU
-    rq = "crates/engine/src/render_queue.rs"
-    troca(r, rq, "    pub items_total: usize,\n    pub finished: bool,\n}\n",
-          "    pub items_total: usize,\n    pub finished: bool,\n    /// Arcano: os quadros vão pela GPU (compositor vivo e Mercury GPU ligado no projeto).\n    #[serde(default)]\n    pub gpu: bool,\n}\n")
-    troca(r, rq, "        let shared = Arc::new(JobShared::default());\n        if wait {\n",
-          "        let shared = Arc::new(JobShared::default());\n"
-          "        lock(&shared.state).gpu = work.accel.as_ref().is_some_and(|a| a.available()) && work.project.settings.gpu_acceleration;\n"
-          "        if wait {\n")
+    # (0.26: saiu o campo `gpu` da fila: o original mede e escolhe placa ou processador em cada render.)
     # painel: GPU/Processador + ms por quadro na barra; botão da pasta; espera da GPU; aviso no fim
     pn = "crates/ui-egui/src/panels/render_queue.rs"
     troca(r, pn, "        (Some(pr), Some(n)) if rendering => format!(\"Rendering “{n}”   {} / {} frames\", pr.done, pr.total),\n",
@@ -1025,53 +980,6 @@ def render_rapido(r):
     troca(r, "crates/ui-egui/src/app/frame.rs",
           "        crate::arcano_carregando::quadro(self, &ctx);\n",
           "        crate::arcano_carregando::quadro(self, &ctx);\n        crate::arcano_render::quadro(self, &ctx);\n")
-
-
-def previa_guardada(r):
-    """Prévia que some ao trocar de composição (dono, 06/11/2026, PC e navegador): (1) o cache de
-    prévia tinha 3 GB fixos (quadros em ponto flutuante, 16 B/px: 1080×1920 em 1/2 = ~8 MB por
-    quadro, ~12 s de vídeo); no PC, com o valor padrão, passa a ser 40% da RAM (48 GB → ~19 GB),
-    dentro do teto que o editor já confere (RAM menos a reserva); (2) quadro feito em segundo plano
-    (adiantar/cache quando ocioso) nunca expulsa quadro de OUTRA composição: só os da própria; se
-    não couber, ele não fica. Só o quadro que você está vendo pode expulsar outros (o mais antigo)."""
-    troca(r, "crates/engine/src/settings/prefs/queries.rs",
-          "        let (mut l, mut m, mut p) = (self.layer_cache_bytes() as u64, self.media_cache_bytes() as u64, self.preview_cache_bytes() as u64);\n",
-          "        let (mut l, mut m, mut p) = (self.layer_cache_bytes() as u64, self.media_cache_bytes() as u64, self.preview_cache_bytes() as u64);\n"
-          "        // Arcano: com o valor padrão (3 GB), no PC a prévia usa 40% da RAM (a troca de composição não apaga a outra)\n"
-          "        if !web && p == 3072 << 20 && let Some(t) = mem.as_ref().map(|m| m.total).filter(|t| *t > 0) {\n"
-          "            p = p.max(t / 5 * 2);\n"
-          "        }\n")
-    f = "crates/ui-egui/src/frames.rs"
-    troca(r, f,
-          "impl Cache {\n    fn insert(&mut self, k: FrameKey, img: FrameImage) {\n",
-          "impl Cache {\n"
-          "    /// Arcano: quadro feito em segundo plano (não é o da tela): só expulsa quadros da MESMA\n"
-          "    /// composição (o mais antigo); se só sobrar de outras, ele mesmo sai. A prévia de uma\n"
-          "    /// composição não some mais ao trocar para outra (o cache ocioso da nova enchia e a apagava).\n"
-          "    fn insert_sem_tirar_outras(&mut self, k: FrameKey, img: FrameImage) {\n"
-          "        let (sz, gpu) = (img.bytes(), img.is_gpu());\n"
-          "        if let Some(old) = self.map.insert(k, img) {\n            self.forget(&old);\n        } else {\n            self.order.push_back(k);\n        }\n"
-          "        self.bytes += sz;\n        if gpu {\n            self.gpu_bytes += sz;\n        }\n"
-          "        while self.bytes > self.budget || self.gpu_bytes > self.gpu_budget {\n"
-          "            let so_gpu = self.bytes <= self.budget;\n"
-          "            let i = self.order.iter().position(|o| o.content == k.content && *o != k && (!so_gpu || self.map.get(o).is_some_and(FrameImage::is_gpu)));\n"
-          "            let alvo = match i.and_then(|i| self.order.remove(i)) {\n"
-          "                Some(o) => o,\n"
-          "                None => {\n"
-          "                    // só há quadros de outras composições: este não fica\n"
-          "                    if let Some(j) = self.order.iter().rposition(|o| *o == k) {\n                        self.order.remove(j);\n                    }\n"
-          "                    k\n"
-          "                }\n"
-          "            };\n"
-          "            self.remove(&alvo);\n"
-          "            if alvo == k {\n                break;\n            }\n"
-          "        }\n"
-          "    }\n"
-          "    fn insert(&mut self, k: FrameKey, img: FrameImage) {\n")
-    troca(r, f,
-          "        if let Ok(mut c) = self.cache.lock()\n            && (!img.is_gpu() || !self.gpu_retired.load(Ordering::Acquire))\n        {\n            c.insert(key, img);\n        }\n",
-          "        if let Ok(mut c) = self.cache.lock()\n            && (!img.is_gpu() || !self.gpu_retired.load(Ordering::Acquire))\n        {\n"
-          "            if urgent {\n                c.insert(key, img);\n            } else {\n                c.insert_sem_tirar_outras(key, img);\n            }\n        }\n")
 
 
 def worker_que_tenta_de_novo(r):
@@ -1136,11 +1044,8 @@ def worker_com_memoria_de_navegador(r):
           "    // Arcano: os limites de memória de navegador (cache de camadas 512 MB, mídia 256 MB), como na página\n"
           "    let mut s = s;\n    s.apply_cache_budgets();\n"
           "    SESSION.with(|c| *c.borrow_mut() = Some(s));\n}\n")
-    troca(r, "crates/export/src/pipeline.rs",
-          "        let cache = LayerCache::default();\n        // With deferred readbacks,",
-          "        // Arcano: no navegador o worker tem 4 GB pra tudo; o cache de camadas do render fica em 128 MB (antes 1 GB)\n"
-          "        #[cfg(target_arch = \"wasm32\")]\n        let cache = LayerCache::new(128 << 20);\n"
-          "        #[cfg(not(target_arch = \"wasm32\"))]\n        let cache = LayerCache::default();\n        // With deferred readbacks,")
+    # (0.26: o cache de camadas do render no navegador já vem do orçamento do original: metade do cache
+    # de camadas do navegador para cada compositor, `Session::export_cache_budget`.)
 
 
 def caminho_do_navegador(r):
@@ -1177,35 +1082,20 @@ def imagem_grande_navegador(r):
           "        }\n"
           "        (s < 0.75).then(")
     # o buffer reduzido assim tem a escala dele (no PC continua a do render)
-    troca(r, f, "            Some(size) if (img.width, img.height) == size => Buf { img: img.clone(), offset: [0.0; 2], scale: s },\n",
+    # (0.26: o original separou a decisão em `footage_layout`; imagem que veio maior que o pedido cai
+    # no ramo de reamostrar, que no navegador já recebe o tamanho reduzido acima.)
+    troca(r, f, "        let k = if img.width > 0 { w.max(1) as f64 / img.width as f64 } else { 1.0 };\n        // Keep native pixels when downsampling is small; resample otherwise.\n",
+          "        let k = if img.width > 0 { w.max(1) as f64 / img.width as f64 } else { 1.0 };\n        #[cfg(target_arch = \"wasm32\")]\n        let _ = s;\n        // Keep native pixels when downsampling is small; resample otherwise.\n")
+    troca(r, f, "            Some(size) if (img.width, img.height) == size => FootageLayout::Native { scale: s },\n"
+                "            Some((width, height)) if k <= 1.0 + 1e-9 => FootageLayout::Resample { width, height, scale: s },\n",
           "            #[cfg(target_arch = \"wasm32\")]\n"
-          "            Some(size) if (img.width, img.height) == size => Buf { img: img.clone(), offset: [0.0; 2], scale: size.0 as f64 / w.max(1) as f64 },\n"
+          "            Some(size) if (img.width, img.height) == size => FootageLayout::Native { scale: size.0 as f64 / w.max(1) as f64 },\n"
           "            #[cfg(not(target_arch = \"wasm32\"))]\n"
-          "            Some(size) if (img.width, img.height) == size => Buf { img: img.clone(), offset: [0.0; 2], scale: s },\n")
-    # imagem que veio maior que o orçamento mesmo assim (a interpretação por pixel pede o quadro inteiro):
-    # reduzida aqui, antes de virar buffer de camada (que fica guardado e passa pelo 3D/desfoque)
-    troca(r, f, "        let mut buf = match self.reduced_size(w, h) {\n",
-          "        #[cfg(target_arch = \"wasm32\")]\n"
-          "        let reduzida;\n"
-          "        #[cfg(target_arch = \"wasm32\")]\n"
-          "        let img = {\n"
-          "            let px = img.width as f64 * img.height as f64;\n"
-          "            if px > 8.0e6 {\n"
-          "                let q = (8.0e6 / px).sqrt();\n"
-          "                reduzida = effectcraft_raster::resample(img, ((img.width as f64 * q).round() as u32).max(1), ((img.height as f64 * q).round() as u32).max(1));\n"
-          "                &reduzida\n"
-          "            } else {\n"
-          "                img\n"
-          "            }\n"
-          "        };\n"
-          "        #[cfg(target_arch = \"wasm32\")]\n"
-          "        let k = if img.width > 0 { w.max(1) as f64 / img.width as f64 } else { 1.0 };\n"
-          "        let mut buf = match self.reduced_size(w, h) {\n")
-    troca(r, f, "            Some((rw, rh)) if k <= 1.0 + 1e-9 => Buf { img: effectcraft_raster::resample(img, rw, rh), offset: [0.0; 2], scale: s },\n",
+          "            Some(size) if (img.width, img.height) == size => FootageLayout::Native { scale: s },\n"
           "            #[cfg(target_arch = \"wasm32\")]\n"
-          "            Some((rw, rh)) if k <= 1.0 + 1e-9 => Buf { img: effectcraft_raster::resample(img, rw, rh), offset: [0.0; 2], scale: rw as f64 / w.max(1) as f64 },\n"
+          "            Some((width, height)) if k <= 1.0 + 1e-9 => FootageLayout::Resample { width, height, scale: width as f64 / w.max(1) as f64 },\n"
           "            #[cfg(not(target_arch = \"wasm32\"))]\n"
-          "            Some((rw, rh)) if k <= 1.0 + 1e-9 => Buf { img: effectcraft_raster::resample(img, rw, rh), offset: [0.0; 2], scale: s },\n")
+          "            Some((width, height)) if k <= 1.0 + 1e-9 => FootageLayout::Resample { width, height, scale: s },\n")
 
 
 def ladrilho_navegador(r):
@@ -1352,7 +1242,12 @@ def coletar_arquivos(r):
     thread da janela (tela travada). Agora: cada arquivo uma vez, cópia em segundo plano com
     progresso no painel Progresso (cancelável)."""
     f = "crates/engine/src/cmd/file_more.rs"
-    troca(r, f, '    let protected = s.protected_files();\n    let mut used_names = BTreeSet::new();\n    let mut plan: Vec<(ItemId, Vec<(String, String)>)> = vec![];\n    for it in s.project.items.values() {\n        let ItemKind::Footage(f) = &it.kind else { continue };\n        if f.path.is_empty() {\n            continue;\n        }\n        let files: Vec<&String> = if f.sequence.is_empty() { vec![&f.path] } else { f.sequence.iter().collect() };\n        let mut pairs = vec![];\n        for src in files {\n            let mut name = std::path::Path::new(src).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "footage".into());\n            let mut k = 2;\n            while !used_names.insert(name.clone()) {\n                name = format!("{k}_{name}");\n                k += 1;\n            }\n            let dst = format!("{folder}/(Footage)/{name}");\n            // A file that is already where its copy goes stays (it is not copied onto itself).\n            if !crate::output_guard::same_file(std::path::Path::new(src), std::path::Path::new(&dst))\n                && let Some(source) = protected.find(std::path::Path::new(&dst))\n            {\n                return Err(EngineError::Other(format!("Nothing was collected. {}", source.refusal(&dst, crate::output_guard::Use::Export))));\n            }\n            pairs.push((src.clone(), dst));\n        }\n        plan.push((it.id, pairs));\n    }\n    if let Some(source) = protected.find(std::path::Path::new(&out)) {\n        return Err(EngineError::Other(format!("Nothing was collected. {}", source.refusal(&out, crate::output_guard::Use::Export))));\n    }\n    // Collect Files makes its folder (and the footage folder inside it).\n', '    let protected = s.protected_files();\n    let mut used_names = BTreeSet::new();\n    // Arcano: o MESMO arquivo usado por vários itens (um PSD importado camada por camada) é\n    // copiado UMA vez (antes: 50 itens do mesmo PSD = 50 cópias de 143 MB e nomes "50_49_48_...").\n    let mut destino_de: BTreeMap<String, String> = BTreeMap::new();\n    let mut plan: Vec<(ItemId, Vec<(String, String)>)> = vec![];\n    for it in s.project.items.values() {\n        let ItemKind::Footage(f) = &it.kind else { continue };\n        if f.path.is_empty() {\n            continue;\n        }\n        let files: Vec<&String> = if f.sequence.is_empty() { vec![&f.path] } else { f.sequence.iter().collect() };\n        let mut pairs = vec![];\n        for src in files {\n            if let Some(dst) = destino_de.get(src) {\n                pairs.push((src.clone(), dst.clone()));\n                continue;\n            }\n            let base = std::path::Path::new(src).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "footage".into());\n            let mut name = base.clone();\n            let mut k = 2;\n            while !used_names.insert(name.to_ascii_lowercase()) {\n                name = format!("{k}_{base}");\n                k += 1;\n            }\n            let dst = format!("{folder}/(Footage)/{name}");\n            // A file that is already where its copy goes stays (it is not copied onto itself).\n            if !crate::output_guard::same_file(std::path::Path::new(src), std::path::Path::new(&dst))\n                && let Some(source) = protected.find(std::path::Path::new(&dst))\n            {\n                return Err(EngineError::Other(format!("Nothing was collected. {}", source.refusal(&dst, crate::output_guard::Use::Export))));\n            }\n            destino_de.insert(src.clone(), dst.clone());\n            pairs.push((src.clone(), dst));\n        }\n        plan.push((it.id, pairs));\n    }\n    if let Some(source) = protected.find(std::path::Path::new(&out)) {\n        return Err(EngineError::Other(format!("Nothing was collected. {}", source.refusal(&out, crate::output_guard::Use::Export))));\n    }\n')
+    # (0.26: o original já numera os nomes repetidos a partir do nome do arquivo; fica a nossa parte:
+    # o mesmo arquivo usado por vários itens é copiado UMA vez.)
+    troca(r, f, '    let mut plan: Vec<(ItemId, Vec<(String, String)>)> = vec![];\n    for it in s.project.items.values() {\n        let ItemKind::Footage(f) = &it.kind else { continue };\n        if f.path.is_empty() {\n            continue;\n        }\n        let files: Vec<&String> = if f.sequence.is_empty() { vec![&f.path] } else { f.sequence.iter().collect() };\n        let mut pairs = vec![];\n        for src in files {\n            let file = std::path::Path::new(src)',
+          '    // Arcano: o MESMO arquivo usado por vários itens (um PSD importado camada por camada) é\n    // copiado UMA vez (antes: 50 itens do mesmo PSD = 50 cópias de 143 MB).\n    let mut destino_de: BTreeMap<String, String> = BTreeMap::new();\n    let mut plan: Vec<(ItemId, Vec<(String, String)>)> = vec![];\n    for it in s.project.items.values() {\n        let ItemKind::Footage(f) = &it.kind else { continue };\n        if f.path.is_empty() {\n            continue;\n        }\n        let files: Vec<&String> = if f.sequence.is_empty() { vec![&f.path] } else { f.sequence.iter().collect() };\n        let mut pairs = vec![];\n        for src in files {\n            if let Some(dst) = destino_de.get(src) {\n                pairs.push((src.clone(), dst.clone()));\n                continue;\n            }\n            let file = std::path::Path::new(src)')
+    troca(r, f, '            pairs.push((src.clone(), dst));\n        }\n        plan.push((it.id, pairs));\n    }\n    if let Some(source) = protected.find(std::path::Path::new(&out)) {\n        return Err(EngineError::Other(format!("Nothing was collected. {}", source.refusal(&out, crate::output_guard::Use::Export))));\n    }\n    // Collect Files makes its folder (and the footage folder inside it).\n',
+          '            destino_de.insert(src.clone(), dst.clone());\n            pairs.push((src.clone(), dst));\n        }\n        plan.push((it.id, pairs));\n    }\n    if let Some(source) = protected.find(std::path::Path::new(&out)) {\n        return Err(EngineError::Other(format!("Nothing was collected. {}", source.refusal(&out, crate::output_guard::Use::Export))));\n    }\n')
     troca(r, f, '    #[cfg(not(target_arch = "wasm32"))]\n    std::fs::create_dir_all(format!("{folder}/(Footage)")).map_err(|e| EngineError::Other(format!("cannot create {folder}: {e}")))?;\n    let mut proj = (*s.project).clone();\n    let mut copied = 0;\n    let mut errors = vec![];\n    for (id, pairs) in plan {\n        let mut new_paths = vec![];\n        for (src, dst) in &pairs {\n            if crate::output_guard::same_file(std::path::Path::new(src), std::path::Path::new(dst)) {\n                copied += 1;\n            } else {\n                match s.services.read_file(src).and_then(|bytes| s.write_output_with(&protected, dst, &bytes).map_err(std::io::Error::other)) {\n                    Ok(()) => copied += 1,\n                    Err(e) => errors.push(format!("{src}: {e}")),\n                }\n            }\n            new_paths.push(dst.clone());\n        }\n        let Some(ItemKind::Footage(f)) = proj.items.get_mut(&id).map(|it| &mut it.kind) else { continue };\n        if f.sequence.is_empty() {\n            f.path = new_paths.pop().unwrap_or_default();\n        } else {\n            f.path = new_paths.first().cloned().unwrap_or_default();\n            f.sequence = new_paths;\n        }\n    }\n', '    // Arcano: a cópia roda em segundo plano (painel Progresso, com cancelar), arquivo por arquivo\n    // direto do disco (antes lia cada arquivo inteiro na memória e travava a janela até acabar).\n    let mut proj = (*s.project).clone();\n    for (id, pairs) in &plan {\n        let new_paths: Vec<String> = pairs.iter().map(|(_, d)| d.clone()).collect();\n        let Some(ItemKind::Footage(f)) = proj.items.get_mut(id).map(|it| &mut it.kind) else { continue };\n        if f.sequence.is_empty() {\n            f.path = new_paths.last().cloned().unwrap_or_default();\n        } else {\n            f.path = new_paths.first().cloned().unwrap_or_default();\n            f.sequence = new_paths;\n        }\n    }\n    let copias: Vec<(String, String)> = destino_de.into_iter().collect();\n    let projeto_json = proj.to_json();\n    let services = s.services.clone();\n    let wait = p.get("wait").and_then(Value::as_bool).unwrap_or(false);\n    let folder2 = folder.clone();\n    let out2 = out.clone();\n    let n = copias.len();\n    s.spawn_task("collectFiles", format!("Coletando arquivos ({n})"), wait, move |ctl| {\n        #[cfg(not(target_arch = "wasm32"))]\n        std::fs::create_dir_all(format!("{folder2}/(Footage)")).map_err(|e| format!("cannot create {folder2}: {e}"))?;\n        let total = copias.len() as u64;\n        let mut copied = 0usize;\n        let mut errors = vec![];\n        for (k, (src, dst)) in copias.iter().enumerate() {\n            if !ctl.progress(k as u64, total) {\n                return Err(crate::render_queue::CANCELLED.into());\n            }\n            ctl.message(std::path::Path::new(src).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default());\n            if crate::output_guard::same_file(std::path::Path::new(src), std::path::Path::new(dst)) {\n                copied += 1;\n                continue;\n            }\n            #[cfg(not(target_arch = "wasm32"))]\n            let r = std::fs::copy(src, dst).map(|_| ()).map_err(|e| e.to_string());\n            #[cfg(target_arch = "wasm32")]\n            let r = services.read_file(src).and_then(|b| services.write_file(dst, &b)).map_err(|e| e.to_string());\n            match r {\n                Ok(()) => copied += 1,\n                Err(e) => errors.push(format!("{src}: {e}")),\n            }\n        }\n        ctl.progress(total, total);\n        services.write_file(&out2, projeto_json.as_bytes()).map_err(|e| format!("cannot write {out2}: {e}"))?;\n        Ok(Box::new(move |s: &mut Session| {\n            s.toast(format!("Coletado: {copied} arquivo(s) em {folder2}{}", if errors.is_empty() { String::new() } else { format!(" ({} com erro)", errors.len()) }));\n            Ok(json!({"project": out2, "copied": copied, "errors": errors}))\n        }) as crate::jobs::Apply)\n    })\n}\n', todas=False)
     troca(r, f, '    s.write_output_with(&protected, &out, proj.to_json().as_bytes())?;\n    s.toast(format!("Collected {copied} file(s) into {folder}"));\n    Ok(json!({"project": out, "copied": copied, "errors": errors}))\n}\n', '')
 
@@ -1367,7 +1262,7 @@ def psd_uma_vez(r):
     Coletar arquivos antigo fazia); a camada só é extraída dele. Medido no projeto do dono (2 núcleos,
     sem GPU): 1º quadro de 7,1 s → ver CLAUDE.md."""
     lay = "crates/media/src/layered.rs"
-    troca(r, lay, "pub(crate) fn decode(path: &str, bytes: &[u8], footage: &Footage, op: AlphaOp) -> Result<Option<Image>> {\n    if effectcraft_psd::is_psd(bytes) {\n        let psd = effectcraft_psd::Psd::parse(bytes.to_vec()).map_err(|e| MediaError::Decode(format!(\"{path}: {e}\")))?;\n",
+    troca(r, lay, "pub(crate) fn decode(path: &str, bytes: &[u8], footage: &Footage, op: AlphaOp) -> Result<Option<Image>> {\n    if crate::pcraft::sniff(path, bytes) {\n        return crate::pcraft::decode(path, bytes, footage, op).map(Some);\n    }\n    if effectcraft_psd::is_psd(bytes) {\n        let psd = effectcraft_psd::Psd::parse(bytes.to_vec()).map_err(|e| MediaError::Decode(format!(\"{path}: {e}\")))?;\n",
           "/// Arcano: os PSDs interpretados, guardados por arquivo (caminho + tamanho + data) e por conteúdo\n"
           "/// (tamanho + amostra dos bytes: cópias iguais do mesmo PSD contam uma vez): as camadas de um mesmo\n"
           "/// documento saem do mesmo `Psd`, sem reler nem interpretar o arquivo de novo.\n"
@@ -1377,6 +1272,8 @@ def psd_uma_vez(r):
           "    conteudo: u64,\n"
           "    psd: std::sync::Arc<effectcraft_psd::Psd>,\n"
           "    bytes: usize,\n"
+          "    /// o arquivo como foi lido (0.26: cada quadro anota os arquivos que leu, para o cache em disco)\n"
+          "    lido: Option<effectcraft_render::reads::ReadFile>,\n"
           "}\n"
           "static PSDS_GUARDADOS: std::sync::Mutex<Vec<PsdGuardado>> = std::sync::Mutex::new(Vec::new());\n"
           "// navegador: a memória do wasm é curta (4 GB por página/worker, com os arquivos e caches juntos)\n"
@@ -1410,17 +1307,24 @@ def psd_uma_vez(r):
           "    }\n"
           "    h.finish()\n"
           "}\n"
-          "fn psd_guardado_pelo_caminho(path: &str) -> Option<std::sync::Arc<effectcraft_psd::Psd>> {\n"
+          "fn psd_guardado_pelo_caminho(path: &str) -> Option<(std::sync::Arc<effectcraft_psd::Psd>, Option<effectcraft_render::reads::ReadFile>)> {\n"
           "    let carimbo = carimbo_do_arquivo(path)?;\n"
           "    let mut g = PSDS_GUARDADOS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);\n"
           "    let i = g.iter().position(|e| e.caminho == path && e.carimbo == carimbo)?;\n"
           "    let e = g.remove(i);\n"
-          "    let psd = e.psd.clone();\n"
+          "    let r = (e.psd.clone(), e.lido.clone());\n"
           "    g.push(e);\n"
-          "    Some(psd)\n"
+          "    Some(r)\n"
           "}\n"
-          "fn psd_guardado(path: &str, bytes: &std::sync::Arc<[u8]>) -> Result<std::sync::Arc<effectcraft_psd::Psd>> {\n"
-          "    if let Some(p) = psd_guardado_pelo_caminho(path) {\n"
+          "/// Arcano: o arquivo que acabou de ser lido para `path` (o caminho rápido anota o mesmo depois).\n"
+          "pub(crate) fn psd_guardado_lido(path: &str, lido: &effectcraft_render::reads::ReadFile) {\n"
+          "    let mut g = PSDS_GUARDADOS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);\n"
+          "    if let Some(e) = g.iter_mut().find(|e| e.caminho == path) {\n"
+          "        e.lido = Some(lido.clone());\n"
+          "    }\n"
+          "}\n"
+          "fn psd_guardado(path: &str, bytes: &[u8]) -> Result<std::sync::Arc<effectcraft_psd::Psd>> {\n"
+          "    if let Some((p, _)) = psd_guardado_pelo_caminho(path) {\n"
           "        return Ok(p);\n"
           "    }\n"
           "    let carimbo = carimbo_do_arquivo(path).unwrap_or(bytes.len() as u64);\n"
@@ -1430,13 +1334,13 @@ def psd_uma_vez(r):
           "        Some(e) => e.psd.clone(),\n"
           "        None => {\n"
           "            drop(g);\n"
-          "            let p = std::sync::Arc::new(effectcraft_psd::Psd::parse(bytes.clone()).map_err(|e| MediaError::Decode(format!(\"{path}: {e}\")))?);\n"
+          "            let p = std::sync::Arc::new(effectcraft_psd::Psd::parse(bytes.to_vec()).map_err(|e| MediaError::Decode(format!(\"{path}: {e}\")))?);\n"
           "            g = PSDS_GUARDADOS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);\n"
           "            p\n"
           "        }\n"
           "    };\n"
           "    g.retain(|e| e.caminho != path);\n"
-          "    g.push(PsdGuardado { caminho: path.to_string(), carimbo, conteudo, psd: psd.clone(), bytes: bytes.len() });\n"
+          "    g.push(PsdGuardado { caminho: path.to_string(), carimbo, conteudo, psd: psd.clone(), bytes: bytes.len(), lido: None });\n"
           "    // o mesmo documento por vários caminhos conta uma vez no limite de bytes\n"
           "    let total = |g: &Vec<PsdGuardado>| {\n"
           "        let mut vistos: Vec<*const effectcraft_psd::Psd> = Vec::new();\n"
@@ -1448,9 +1352,10 @@ def psd_uma_vez(r):
           "    Ok(psd)\n"
           "}\n"
           "/// Arcano: decodifica uma camada de PSD já guardado SEM ler o arquivo (`None`: não guardado).\n"
-          "pub(crate) fn decode_psd_guardado(path: &str, footage: &Footage, op: AlphaOp) -> Option<Result<Image>> {\n"
-          "    let psd = psd_guardado_pelo_caminho(path)?;\n"
-          "    Some(decode_psd(path, &psd, footage, op))\n"
+          "pub(crate) fn decode_psd_guardado(path: &str, footage: &Footage, op: AlphaOp) -> Option<(Result<Image>, effectcraft_render::reads::ReadFile)> {\n"
+          "    let (psd, lido) = psd_guardado_pelo_caminho(path)?;\n"
+          "    let lido = lido?;\n"
+          "    Some((decode_psd(path, &psd, footage, op), lido))\n"
           "}\n"
           "fn decode_psd(path: &str, psd: &effectcraft_psd::Psd, footage: &Footage, op: AlphaOp) -> Result<Image> {\n"
           "    {\n")
@@ -1463,22 +1368,31 @@ def psd_uma_vez(r):
           "            return Ok(straight_to_image(px.width, px.height, &px.data, op));\n        }\n        let px = match &footage.layer {")
     troca(r, lay, "        .map_err(|e| MediaError::Decode(format!(\"{path}: {e}\")))?;\n        return Ok(Some(straight_to_image(px.width, px.height, &px.data, op)));\n    }\n    if is_svg(path, bytes) || is_pdf_like(path, bytes) {",
           "        .map_err(|e| MediaError::Decode(format!(\"{path}: {e}\")))?;\n        Ok(straight_to_image(px.width, px.height, &px.data, op))\n    }\n}\n"
-          "pub(crate) fn decode(path: &str, bytes: &std::sync::Arc<[u8]>, footage: &Footage, op: AlphaOp) -> Result<Option<Image>> {\n"
+          "pub(crate) fn decode(path: &str, bytes: &[u8], footage: &Footage, op: AlphaOp) -> Result<Option<Image>> {\n"
+          "    if crate::pcraft::sniff(path, bytes) {\n"
+          "        return crate::pcraft::decode(path, bytes, footage, op).map(Some);\n"
+          "    }\n"
           "    if effectcraft_psd::is_psd(bytes) {\n"
           "        let psd = psd_guardado(path, bytes)?;\n"
           "        return decode_psd(path, &psd, footage, op).map(Some);\n"
           "    }\n"
           "    if is_svg(path, bytes) || is_pdf_like(path, bytes) {")
-    # os testes passavam &[u8]: agora `decode` quer Arc<[u8]>
-    troca(r, lay, 'let e = decode("huge.svg", huge, &footage,', 'let e = decode("huge.svg", &std::sync::Arc::from(&huge[..]), &footage,')
-    troca(r, lay, 'let img = decode("small.svg", small, &footage,', 'let img = decode("small.svg", &std::sync::Arc::from(&small[..]), &footage,')
+    # (0.26: `decode` continua recebendo &[u8]; o quadro anota os arquivos que leu (`reads::note`), então o
+    # caminho rápido anota o mesmo arquivo, com a identidade de quando foi lido.)
     troca(r, "crates/media/src/pool.rs",
-          "        let bytes = self.read(path)?;\n        if let Some(img) = crate::dpx::decode(path, &bytes)? {",
+          "        let (bytes, file) = self.read_file(path);\n        reads::note(file);\n        let bytes = bytes?;\n        if let Some(img) = crate::dpx::decode(path, &bytes)? {",
           "        // Arcano: PSD já interpretado: a camada sai dele sem reler o arquivo\n"
-          "        if let Some(r) = crate::layered::decode_psd_guardado(path, footage, op) {\n"
+          "        if let Some((r, lido)) = crate::layered::decode_psd_guardado(path, footage, op) {\n"
+          "            reads::note(lido);\n"
           "            return r;\n"
           "        }\n"
-          "        let bytes = self.read(path)?;\n        if let Some(img) = crate::dpx::decode(path, &bytes)? {")
+          "        let (bytes, file) = self.read_file(path);\n        reads::note(file.clone());\n        let bytes = bytes?;\n"
+          "        if effectcraft_psd::is_psd(&bytes) {\n"
+          "            let r = crate::layered::decode(path, &bytes, footage, op);\n"
+          "            crate::layered::psd_guardado_lido(path, &file);\n"
+          "            if let Some(img) = r? {\n                return Ok(img);\n            }\n"
+          "        }\n"
+          "        if let Some(img) = crate::dpx::decode(path, &bytes)? {")
 
 
 def projeto_after(r):
@@ -1487,15 +1401,27 @@ def projeto_after(r):
     lê o .aep é o painel, com o py-aep no navegador)."""
     copia(pathlib.Path(__file__).parent / "arquivos/engine-arcano-aep.rs", pathlib.Path(r) / "crates/engine/src/arcano_aep.rs")
     troca(r, "crates/engine/src/lib.rs", "pub mod cmd;\n", "pub mod arcano_aep;\npub mod cmd;\n")
+    # (0.26: o original ganhou a importação nativa de .aep (Arquivo ▸ Importar ▸ Adobe After Effects
+    # Project…, `file.importAep`), que continua lá para comparar. O arquivo JOGADO ou escolhido no
+    # Importar comum continua indo para o painel do Arcano Motion, como antes (o que o dono validou).)
     troca(r, "crates/engine/src/cmd/file.rs",
-          "    let (project_paths, mut paths): (Vec<String>, Vec<String>) = paths.into_iter().partition(|x| super::import_project::is_project_path(x));\n",
-          "    let (project_paths, paths): (Vec<String>, Vec<String>) = paths.into_iter().partition(|x| super::import_project::is_project_path(x));\n"
+          "    let (aep_paths, mut paths): (Vec<String>, Vec<String>) = paths.into_iter().partition(|x| super::is_aep_path(x));\n",
           "    // Arcano: projeto do After (.aep/.aet): o painel do Arcano Motion abre (crate::arcano_aep).\n"
-          "    let (aep_paths, mut paths): (Vec<String>, Vec<String>) = paths.into_iter().partition(|x| crate::arcano_aep::eh_aep(x));\n"
-          "    if !aep_paths.is_empty() {\n"
-          "        crate::arcano_aep::pedir(&aep_paths);\n"
+          "    let (aep_arcano, paths): (Vec<String>, Vec<String>) = paths.into_iter().partition(|x| crate::arcano_aep::eh_aep(x));\n"
+          "    if !aep_arcano.is_empty() {\n"
+          "        crate::arcano_aep::pedir(&aep_arcano);\n"
           "        s.toast(\"Abrindo o projeto do After no painel do Arcano Motion…\".to_string());\n"
-          "    }\n")
+          "    }\n"
+          "    let (aep_paths, mut paths): (Vec<String>, Vec<String>) = paths.into_iter().partition(|x| super::is_aep_path(x));\n")
+    troca(r, "crates/ui-egui/src/menus/frontend.rs",
+          "        && picked.iter().filter_map(Value::as_str).any(effectcraft_engine::commands::is_aep_path)\n",
+          "        && picked.iter().filter_map(Value::as_str).any(|p| effectcraft_engine::commands::is_aep_path(p) && !effectcraft_engine::arcano_aep::eh_aep(p))\n")
+    troca(r, "crates/ui-egui/src/menus/frontend.rs",
+          "            picked.iter().filter_map(Value::as_str).map(str::to_string).partition(|p| effectcraft_engine::commands::is_aep_path(p));\n",
+          "            picked.iter().filter_map(Value::as_str).map(str::to_string).partition(|p| effectcraft_engine::commands::is_aep_path(p) && !effectcraft_engine::arcano_aep::eh_aep(p));\n")
+    troca(r, "crates/ui-egui/src/prefs_live.rs",
+          "    let (aep, mut rest): (Vec<String>, Vec<String>) = rest.into_iter().partition(|p| effectcraft_engine::commands::is_aep_path(p));\n",
+          "    let (aep, mut rest): (Vec<String>, Vec<String>) = rest.into_iter().partition(|p| effectcraft_engine::commands::is_aep_path(p) && !effectcraft_engine::arcano_aep::eh_aep(p));\n")
 
 
 def fontes_pc(r):
@@ -1531,11 +1457,9 @@ def psd_achatado(r):
           "    /// Arcano: o recurso 1057 diz se a imagem mesclada é de verdade (`None`: sem o recurso).\n"
           "    pub arcano_mesclada_real: Option<bool>,\n}")
     pa = "crates/psd/src/parse.rs"
-    troca(r, pa, "        // Image resources.\n        let n = r.u32()? as usize;\n        r.skip(n)?;\n",
-          "        // Image resources.\n        let n = r.u32()? as usize;\n        let ini_recursos = r.pos;\n        r.skip(n)?;\n"
-          "        let arcano_mesclada_real = super::arcano_achatar::mesclada_real(&data, ini_recursos, ini_recursos + n);\n")
-    troca(r, pa, "            data: data.clone(),\n            merged_offset: 0,\n        };",
-          "            data: data.clone(),\n            merged_offset: 0,\n            arcano_mesclada_real,\n        };")
+    # (0.26: o leitor do PSD passou a ser o craft-psd; o recurso 1057 é lido direto do arquivo.)
+    troca(r, pa, "            data: data.clone(),\n            merged_offset,\n        };",
+          "            data: data.clone(),\n            merged_offset,\n            arcano_mesclada_real: super::arcano_achatar::mesclada_real_do_arquivo(&data),\n        };")
     la = "crates/media/src/layered.rs"
     troca(r, la, "                inner.composite().map_err(|e| MediaError::Decode(format!(\"{path} (smart object): {e}\")))?",
           "                inner.achatada().map_err(|e| MediaError::Decode(format!(\"{path} (smart object): {e}\")))?")
@@ -1573,25 +1497,50 @@ def psd_fiel(r):
           "    }\n"
           "    if pl.fill_opacity < 255 && layer.can_have_styles() {\n")
     ed = "crates/psd/src/engine_data.rs"
-    troca(r, ed, 'pub fn text_style(ed: &EValue) -> TextStyle {\n    let engine = ed.get("EngineDict").unwrap_or(ed);',
-          'pub fn text_style(ed: &EValue) -> TextStyle {\n    text_style_at(ed, 0)\n}\n\n'
+    # (0.26: o EngineData passou a ser lido pelo craft-psd, que só dá o 1º trecho (`first_style`).
+    # Os estilos de todos os trechos ficam aqui, com a mesma leitura dele trecho a trecho.)
+    troca(r, ed, 'pub fn text_style(ed: &Value) -> TextStyle {\n    craft_psd::engine_data::first_style(ed)\n}\n',
+          'pub fn text_style(ed: &Value) -> TextStyle {\n    craft_psd::engine_data::first_style(ed)\n}\n\n'
           '/// Arcano: os estilos de TODOS os trechos (tamanho em unidades UTF-16, como o Photoshop conta), na ordem.\n'
-          'pub fn text_runs(ed: &EValue) -> Vec<(usize, TextStyle)> {\n'
+          'pub fn text_runs(ed: &Value) -> Vec<(usize, TextStyle)> {\n'
           '    let engine = ed.get("EngineDict").unwrap_or(ed);\n'
-          '    let Some(EValue::Array(lens)) = engine.path("StyleRun/RunLengthArray") else { return Vec::new() };\n'
-          '    lens.iter().enumerate().filter_map(|(i, n)| Some((n.num()?.max(0.0) as usize, text_style_at(ed, i)))).collect()\n'
+          '    let Some(lens) = engine.path(&["StyleRun", "RunLengthArray"]).and_then(Value::as_array) else { return Vec::new() };\n'
+          '    lens.iter().enumerate().filter_map(|(i, n)| Some((n.as_f64()?.max(0.0) as usize, text_style_at(ed, i)))).collect()\n'
           '}\n\n'
-          '/// Os atributos do trecho `i` (sem o atributo, vale o estilo normal do documento).\n'
-          'pub fn text_style_at(ed: &EValue, i: usize) -> TextStyle {\n    let engine = ed.get("EngineDict").unwrap_or(ed);')
-    troca(r, ed, '    let run = engine.path("StyleRun/RunArray/0/StyleSheet/StyleSheetData");',
-          '    let run = engine.path(&format!("StyleRun/RunArray/{i}/StyleSheet/StyleSheetData"));')
+          '/// Arcano: os atributos do trecho `i` (sem o atributo, vale o estilo normal do documento). O que não é\n'
+          '/// do trecho (parágrafo, caixa de texto) vem do 1º estilo, como o craft-psd lê.\n'
+          'pub fn text_style_at(ed: &Value, i: usize) -> TextStyle {\n'
+          '    let mut s = craft_psd::engine_data::first_style(ed);\n'
+          '    if i == 0 {\n        return s;\n    }\n'
+          '    let engine = ed.get("EngineDict").unwrap_or(ed);\n'
+          '    let resources = ed.get("ResourceDict").or_else(|| ed.get("DocumentResources"));\n'
+          '    let run = engine.path(&["StyleRun", "RunArray"]).and_then(|a| a.index(i)).and_then(|r| r.path(&["StyleSheet", "StyleSheetData"]));\n'
+          '    let normal = resources.and_then(|r| r.get("StyleSheetSet")).and_then(|a| a.index(0)).and_then(|s| s.get("StyleSheetData"));\n'
+          '    let attr = |k: &str| run.and_then(|r| r.get(k)).or_else(|| normal.and_then(|n| n.get(k)));\n'
+          '    let num = |k: &str| attr(k).and_then(Value::as_f64);\n'
+          '    s.font = num("Font")\n'
+          '        .and_then(|i| resources?.get("FontSet")?.index(i as usize)?.get("Name"))\n'
+          '        .and_then(Value::as_str)\n'
+          '        .map(|s| s.trim_end_matches(\'\\0\').to_string());\n'
+          '    s.color = attr("FillColor").and_then(|c| c.get("Values")).and_then(Value::as_array).and_then(|a| match a {\n'
+          '        [_, r, g, b, ..] => Some([r.as_f64()?, g.as_f64()?, b.as_f64()?]),\n'
+          '        _ => None,\n'
+          '    });\n'
+          '    let auto_leading = attr("AutoLeading").is_none_or(|v| *v != Value::Bool(false));\n'
+          '    s.size = num("FontSize").filter(|s| *s > 0.0).map(|s| s.min(10_000.0));\n'
+          '    s.tracking = num("Tracking").map(|t| t.clamp(-100_000.0, 100_000.0));\n'
+          '    s.leading = if auto_leading { None } else { num("Leading").map(|l| l.clamp(-100_000.0, 100_000.0)) };\n'
+          '    s.faux_bold = attr("FauxBold") == Some(&Value::Bool(true));\n'
+          '    s.faux_italic = attr("FauxItalic") == Some(&Value::Bool(true));\n'
+          '    s\n'
+          '}\n')
     troca(r, "crates/psd/src/model.rs",
           "    /// Text bounds (left, top, right, bottom) relative to the origin, when stored.\n    pub bounds: Option<[f64; 4]>,\n}",
           "    /// Text bounds (left, top, right, bottom) relative to the origin, when stored.\n    pub bounds: Option<[f64; 4]>,\n"
           "    /// Arcano: cada trecho de estilo (tamanho em UTF-16, estilo), na ordem do texto.\n    pub runs: Vec<(usize, engine_data::TextStyle)>,\n}")
     troca(r, "crates/psd/src/parse.rs",
-          '                let style = d.raw("EngineData").map(|e| engine_data::text_style(&engine_data::parse(e))).unwrap_or_default();',
-          '                let ed = d.raw("EngineData").map(engine_data::parse);\n'
+          '                let style = d.raw("EngineData").map(|e| engine_data::text_style(&engine_data::parse_lossy(e))).unwrap_or_default();',
+          '                let ed = d.raw("EngineData").map(engine_data::parse_lossy);\n'
           '                let style = ed.as_ref().map(engine_data::text_style).unwrap_or_default();\n'
           '                let runs = ed.as_ref().map(engine_data::text_runs).unwrap_or_default();')
     troca(r, "crates/psd/src/parse.rs", "                l.text = Some(TextInfo { text, transform: t, style, bounds });",
@@ -1610,12 +1559,14 @@ def psd_fiel(r):
     troca(r, "crates/psd/src/parse.rs",
           '            b"curv" | b"blnc" | b"post" | b"thrs" | b"selc" | b"mixr" | b"phfl" | b"vibA" | b"blwh" | b"grdm" | b"clrL" if l.adjustment.is_none() => {',
           '            b"blnc" => {\n'
+          '                let mut r = super::read::Reader::new(b);\n'
           '                let mut tres = || -> Result<[f64; 3]> { Ok([f64::from(r.i16()?), f64::from(r.i16()?), f64::from(r.i16()?)]) };\n'
           '                let (shadows, midtones, highlights) = (tres()?, tres()?, tres()?);\n'
           '                let preserve = r.u8().map(|v| v != 0).unwrap_or(true);\n'
           '                l.adjustment = Some(Adjustment::ColorBalance { shadows, midtones, highlights, preserve });\n'
           '            }\n'
           '            b"selc" => {\n'
+          '                let mut r = super::read::Reader::new(b);\n'
           '                let _ver = r.u16()?;\n'
           '                let absolute = r.u16()? == 1;\n'
           '                r.skip(8)?;\n'
@@ -1628,6 +1579,7 @@ def psd_fiel(r):
           '                l.adjustment = Some(Adjustment::SelectiveColor { absolute, ranges });\n'
           '            }\n'
           '            b"clrL" => {\n'
+          '                let mut r = super::read::Reader::new(b);\n'
           '                let _ver = r.u16()?;\n'
           '                let _dver = r.u32()?;\n'
           '                let d = descriptor::read_descriptor(&mut r)?;\n'
@@ -2126,93 +2078,17 @@ def registro_completo(r):
     - [render] a cada 150 quadros: tempo do quadro (render) e da codificação H.264/áudio, pra ver qual
       dos dois segura o vídeo; e o [TRAVOU] diz a última etapa (lógica, desenho ou o comando).
     No navegador as medidas não fazem nada (sem relógio no wasm)."""
-    troca(r, "crates/ui-egui/src/app.rs", "        self.tick(ctx, frame);\n        self.finish_ime_logic(ctx);\n",
-          "        let _medida = arcano_guarda::medir(\"janela: lógica\", 700);\n        self.tick(ctx, frame);\n        self.finish_ime_logic(ctx);\n")
-    troca(r, "crates/ui-egui/src/app.rs", "    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {\n        self.draw(ui, frame);\n",
-          "    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {\n        let _medida = arcano_guarda::medir(\"janela: desenho\", 700);\n        self.draw(ui, frame);\n")
+    troca(r, "crates/ui-egui/src/app.rs", "        self.logic_pass(ctx, frame);\n    }\n",
+          "        let _medida = arcano_guarda::medir(\"janela: lógica\", 700);\n        self.logic_pass(ctx, frame);\n    }\n")
+    troca(r, "crates/ui-egui/src/app.rs", "        crate::framework::before_ui(ui.ctx(), &*frame);\n        self.draw(ui, frame);\n",
+          "        crate::framework::before_ui(ui.ctx(), &*frame);\n        let _medida = arcano_guarda::medir(\"janela: desenho\", 700);\n        self.draw(ui, frame);\n")
     troca(r, "crates/ui-egui/src/menus/invoke.rs",
           "pub fn invoke(app: &mut EffectcraftApp, ctx: &egui::Context, id: &str, params: Value) -> Result<Value, String> {\n",
           "pub fn invoke(app: &mut EffectcraftApp, ctx: &egui::Context, id: &str, params: Value) -> Result<Value, String> {\n"
           "    let _medida = arcano_guarda::medir(format!(\"comando {id}\"), 300);\n")
-    troca(r, "crates/gpu/src/context.rs", "        let deadline = std::time::Instant::now() + crate::readback::TIMEOUT;\n",
-          "        // Arcano: leitura da placa que demora (na linha \"main\" a janela fica parada esse tempo)\n"
-          "        struct ArcanoLeitura(std::time::Instant);\n"
-          "        impl Drop for ArcanoLeitura {\n"
-          "            fn drop(&mut self) {\n"
-          "                let ms = self.0.elapsed().as_millis();\n"
-          "                ARCANO_LEITURA_US.fetch_add(self.0.elapsed().as_micros() as u64, std::sync::atomic::Ordering::Relaxed);\n"
-          "                ARCANO_LEITURAS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);\n"
-          "                if ms > 1500 {\n"
-          "                    log::warn!(\"[lento] GPU: leitura levou {ms} ms (linha {})\", std::thread::current().name().unwrap_or(\"?\"));\n"
-          "                }\n"
-          "            }\n"
-          "        }\n"
-          "        let _arcano_leitura = ArcanoLeitura(std::time::Instant::now());\n"
-          "        let deadline = std::time::Instant::now() + crate::readback::TIMEOUT;\n")
-    cx = pathlib.Path(r) / "crates/gpu/src/context.rs"
-    t = cx.read_text(encoding="utf-8")
-    t += (
-        "\n/// Arcano: tempo esperando a placa terminar o quadro e devolver a imagem (microssegundos) e quantas\n"
-        "/// vezes, desde a última leitura destes números ([`arcano_leitura_tirar`]).\n"
-        "pub static ARCANO_LEITURA_US: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);\n"
-        "pub static ARCANO_LEITURAS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);\n\n"
-        "/// (microssegundos esperando a placa, leituras) desde a última chamada; zera.\n"
-        "pub fn arcano_leitura_tirar() -> (u64, u64) {\n"
-        "    use std::sync::atomic::Ordering::Relaxed;\n"
-        "    (ARCANO_LEITURA_US.swap(0, Relaxed), ARCANO_LEITURAS.swap(0, Relaxed))\n"
-        "}\n")
-    cx.write_text(t, encoding="utf-8")
-    troca(r, "crates/gpu/src/lib.rs", "pub use wgpu;\n", "pub use wgpu;\npub use context::arcano_leitura_tirar;\n")
-    # render: tempo do quadro x tempo da codificação
-    e = "crates/export/src/encode.rs"
-    troca(r, e, "    let mut i = first_end;\n    while i < total {\n",
-          "    let mut i = first_end;\n"
-          "    // Arcano: microssegundos gastos na codificação (vídeo) e no áudio, e o tempo de cada lote\n"
-          "    let arcano_cod = std::sync::atomic::AtomicU64::new(0);\n"
-          "    let arcano_aud = std::sync::atomic::AtomicU64::new(0);\n"
-          "    let mut arcano_lote = (0u64, 0u64, first_end);\n"
-          "    while i < total {\n"
-          "        #[cfg(not(target_arch = \"wasm32\"))]\n"
-          "        let arcano_t0 = std::time::Instant::now();\n")
-    troca(r, e,
-          "                for (k, px) in frames.iter().enumerate() {\n"
-          "                    let ps = encode(&mut venc, px, i + k as u64)?;\n"
-          "                    write_video(&mut mux, ps)?;\n"
-          "                }\n"
-          "                write_audio_until(&mut mux, frame_end_time(end), &mut cursor)\n",
-          "                #[cfg(not(target_arch = \"wasm32\"))]\n"
-          "                let t = std::time::Instant::now();\n"
-          "                for (k, px) in frames.iter().enumerate() {\n"
-          "                    let ps = encode(&mut venc, px, i + k as u64)?;\n"
-          "                    write_video(&mut mux, ps)?;\n"
-          "                }\n"
-          "                #[cfg(not(target_arch = \"wasm32\"))]\n"
-          "                arcano_cod.fetch_add(t.elapsed().as_micros() as u64, std::sync::atomic::Ordering::Relaxed);\n"
-          "                #[cfg(not(target_arch = \"wasm32\"))]\n"
-          "                let t = std::time::Instant::now();\n"
-          "                let r = write_audio_until(&mut mux, frame_end_time(end), &mut cursor);\n"
-          "                #[cfg(not(target_arch = \"wasm32\"))]\n"
-          "                arcano_aud.fetch_add(t.elapsed().as_micros() as u64, std::sync::atomic::Ordering::Relaxed);\n"
-          "                r\n")
-    troca(r, e, "        done?;\n        ready = next;\n        st.advance(end - i)?;\n        i = end;\n",
-          "        done?;\n        ready = next;\n        st.advance(end - i)?;\n"
-          "        #[cfg(not(target_arch = \"wasm32\"))]\n"
-          "        {\n"
-          "            arcano_lote.0 += arcano_t0.elapsed().as_micros() as u64;\n"
-          "            arcano_lote.1 += end - i;\n"
-          "            if arcano_lote.1 >= 150 || end >= total {\n"
-          "                let n = arcano_lote.1.max(1) as f64;\n"
-          "                let cod = arcano_cod.swap(0, std::sync::atomic::Ordering::Relaxed) as f64;\n"
-          "                let aud = arcano_aud.swap(0, std::sync::atomic::Ordering::Relaxed) as f64;\n"
-          "                log::info!(\n"
-          "                    \"[render] quadros {}–{} de {}: {:.0} ms/quadro no total; codificar o vídeo {:.0} ms/quadro, áudio {:.0} ms/quadro (render e codificação andam juntos: o maior dos dois manda)\",\n"
-          "                    arcano_lote.2, end, total, arcano_lote.0 as f64 / 1000.0 / n, cod / 1000.0 / n, aud / 1000.0 / n\n"
-          "                );\n"
-          "                arcano_lote = (0, 0, end);\n"
-          "            }\n"
-          "        }\n"
-          "        i = end;\n")
-    troca(r, "crates/gpu/Cargo.toml", "[dependencies]\n", "[dependencies]\nlog = { workspace = true }\n") if "\nlog" not in (pathlib.Path(r) / "crates/gpu/Cargo.toml").read_text(encoding="utf-8") else None
+    # (0.26: saíram a medida da leitura da placa e o tempo de render x codificação do nosso registro:
+    # o original agora grava no registro do render onde o tempo foi (render, codificação, gravação e
+    # áudio: `RenderTiming`) e escolhe sozinho placa ou processador pelo tempo medido.)
     if "arcano-guarda" not in (pathlib.Path(r) / "crates/ui-egui/Cargo.toml").read_text(encoding="utf-8"):
         raise SystemExit("ERRO: registro_completo precisa do guarda_crate antes")
 
@@ -2608,6 +2484,9 @@ def desktop(app, raiz):
     import icones
     nomes = (("EffectCraft", None), ("PhotoCraft", None), ("ArtCraft", "ArcanoApp"), ("getartcraft.com", "arcanoapp.voxvisual.com.br"))
     if app == "effectcraft":
+        sys.exit("ERRO: a parte de PC do editor de vídeo ainda não foi portada para o EffectCraft 0.26 "
+                 "(placa de vídeo, modo CapCut, painel na janela). O programa de PC usa patches/v020/apply.py "
+                 "com EFFECTCRAFT_REF_PC (ver desktop/app.py).")
         icones.gerar("video", pathlib.Path(raiz) / "assets/app-icon", "effectcraft", "ai.storyteller.effectcraft")
         painel_pc_video(raiz)
         hd_trabalho(raiz)

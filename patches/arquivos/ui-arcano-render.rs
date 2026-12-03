@@ -216,13 +216,13 @@ static CONCLUIDO: Mutex<Concluido> = Mutex::new(Concluido { renderizando: false,
 /// Quanto tempo o aviso "Render concluído" fica na tela.
 const AVISO_SEGUNDOS: u64 = 120;
 
-/// "GPU · 120 ms/quadro" (ou "Processador") para a barra de progresso.
+/// "120 ms/quadro" para a barra de progresso (medido). Placa ou processador: o editor escolhe por
+/// medição em cada render (0.26) e diz qual no registro do render.
 pub fn ritmo(pr: &effectcraft_engine::render_queue::JobState) -> String {
-    let onde = if pr.gpu { "GPU" } else { "Processador" };
     if pr.done > 0 && pr.item_elapsed > 0.0 {
-        format!("   ·   {onde} · {:.0} ms/quadro", pr.item_elapsed * 1000.0 / pr.done as f64)
+        format!("   ·   {:.0} ms/quadro", pr.item_elapsed * 1000.0 / pr.done as f64)
     } else {
-        format!("   ·   {onde}")
+        String::new()
     }
 }
 
@@ -301,11 +301,10 @@ pub fn quadro(app: &mut EffectcraftApp, ctx: &egui::Context) {
             #[cfg(target_arch = "wasm32")]
             let placa = String::new();
             log::info!(
-                "[render] quadro {}/{} · {:.0} ms/quadro nos últimos {n} · {} · {} · {placa}",
+                "[render] quadro {}/{} · {:.0} ms/quadro nos últimos {n} · {} · {placa}",
                 pr.done,
                 pr.total,
                 ms,
-                if pr.gpu { "GPU" } else { "Processador" },
                 arcano_guarda::memoria_texto()
             );
             *m = (pr.done, pr.item_elapsed);

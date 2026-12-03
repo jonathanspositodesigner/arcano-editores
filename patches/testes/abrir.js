@@ -1,0 +1,22 @@
+const { chromium } = require('playwright');
+const fs = require('fs');
+const [BASE, PROJ] = process.argv.slice(2);
+(async () => {
+  const browser = await chromium.launch();
+  const page = await (await browser.newContext()).newPage();
+  const cons = [];
+  page.on('console', m => { const t = m.text(); if (m.type() === 'error' || /pânico|panicked|unreachable|operation not supported|ausente|missing/i.test(t)) cons.push(t.slice(0, 220)); });
+  await page.goto(BASE, { waitUntil: 'load' });
+  await page.waitForFunction(() => window.effectcraft && window.effectcraft.request, null, { timeout: 120000 });
+  await page.waitForTimeout(2500);
+  const run = (code) => page.evaluate(async (code) => { try { const r = await window.effectcraft.request('engine.execute', { command: 'script.run', params: { code, name: 'arcano-motion', console: true } }); return r.ok ? r.result : 'ERRO ' + ((r.error && r.error.message) || JSON.stringify(r.error)); } catch (e) { return 'EXC ' + String(e && e.message || e); } }, code);
+  const b = fs.readFileSync(PROJ).toString('base64');
+  await page.evaluate(({ b }) => { const bin = atob(b); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); window.effectcraft.arcano.putFile('/Projetos/aberto.ecproj', u); }, { b });
+  console.log('abrir', await page.evaluate(async () => { try { return JSON.stringify(await window.effectcraft.request('engine.execute', { command: 'file.open', params: { path: '/Projetos/aberto.ecproj' } })).slice(0, 400); } catch (e) { return 'EXC ' + String(e && e.message || e).slice(0, 400); } }));
+  await page.waitForTimeout(4000);
+  console.log('projeto', await run(`var c = null, faltando = 0, n = 0; for (var i = 1; i <= app.project.numItems; i++) { var it = app.project.item(i); if (it instanceof CompItem && it.name == 'arte') c = it; if (it instanceof FootageItem) { n++; if (it.footageMissing) faltando++; } } (c ? c.numLayers : 'sem comp') + ' camadas, ' + app.project.numItems + ' itens, ' + n + ' arquivos, ausentes ' + faltando`));
+  const q = await page.evaluate(async () => { try { const x = await window.effectcraft.renderFrame({ comp: 'arte', time: 0.5 }); return x.png; } catch (e) { return 'erro ' + String(e && e.message || e).slice(0, 200); } });
+  if (!q.startsWith('erro')) { fs.writeFileSync('aberto.png', Buffer.from(q, 'base64')); console.log('quadro média', require('child_process').execSync('convert aberto.png -format "%[fx:mean]" info:').toString()); } else console.log(q);
+  console.log('console', JSON.stringify(cons.slice(0, 6)));
+  await browser.close();
+})();

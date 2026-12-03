@@ -65,7 +65,7 @@ jobs:
       - name: Patches Arcano (versão de PC)
         run: |
           python -m pip install --quiet pillow
-          python site/patches/apply.py "$PATCH" src --desktop
+          python "site/$APLICAR" "$PATCH" src --desktop
       - name: Compilar
         working-directory: src
         env:
@@ -163,7 +163,7 @@ jobs:
       - name: Patches Arcano (versão de PC)
         run: |
           python -m pip install --quiet pillow
-          python site/patches/apply.py "$PATCH" src --desktop
+          python "site/$APLICAR" "$PATCH" src --desktop
       - name: Compilar (Apple Silicon + Intel)
         working-directory: src
         env:

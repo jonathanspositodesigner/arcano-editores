@@ -30,11 +30,11 @@ static ESTADO: Mutex<Estado> = Mutex::new(Estado { voltas: 0, tentar_em: None, c
 #[cfg(not(target_arch = "wasm32"))]
 const MAXIMO_DE_VOLTAS: u32 = 6;
 
-/// Memória de vídeo das camadas: a base vem da memória da placa (`arcano_vram::orcamento_base`:
-/// um terço, 512 MB a 2 GB; sem saber, 768 MB), e cai pela metade a cada queda (`voltas`), até
-/// um oitavo (mínimo 64 MB).
-pub fn orcamento_de_camadas(placa: &str, voltas: u32) -> usize {
-    (effectcraft_gpu::arcano_vram::orcamento_base(placa) >> voltas.min(3)).max(64 << 20)
+/// Memória de vídeo das camadas: a base é a regra do editor original (3/8 da memória da placa, ou
+/// 1,5 GB sem saber; no navegador 384 MB) e cai pela metade a cada queda (`voltas`), até um oitavo
+/// (mínimo 64 MB).
+pub fn orcamento_de_camadas(base: usize, voltas: u32) -> usize {
+    (base >> voltas.min(3)).max(64 << 20)
 }
 
 /// Alguém precisa da GPU já (um render pedido): a próxima volta é agora, sem o respiro.
@@ -96,13 +96,17 @@ pub fn quadro(app: &mut EffectcraftApp, ctx: &egui::Context, frame: &eframe::Fra
 pub fn ajustar(gpu: &effectcraft_gpu::Gpu) {
     let voltas = ESTADO.lock().unwrap_or_else(std::sync::PoisonError::into_inner).voltas;
     let placa = effectcraft_engine::render::Accelerator::name(gpu);
-    let bytes = orcamento_de_camadas(&placa, voltas);
-    gpu.context().set_upload_budget(bytes);
-    let dedicada = effectcraft_gpu::arcano_vram::memoria_dedicada(placa.rsplit_once(" (").map_or(placa.as_str(), |(a, _)| a));
+    // o compositor acabou de ser montado: o orçamento dele ainda é o da regra do original
+    let regra = gpu.context().upload_budget();
+    let base = if cfg!(target_arch = "wasm32") { regra.min(384 << 20) } else { regra };
+    let bytes = orcamento_de_camadas(base, voltas);
+    if bytes != regra {
+        gpu.context().set_upload_budget(bytes);
+    }
     log::info!(
-        "Arcano: cache de camadas da GPU = {} MB ({}; placa {placa}, memória dedicada {})",
+        "Arcano: cache de camadas da GPU = {} MB ({}; placa {placa}; regra do editor {} MB)",
         bytes >> 20,
         if voltas > 0 { format!("volta {voltas}") } else { "início".into() },
-        dedicada.map_or("desconhecida".to_string(), |m| format!("{} MB", m >> 20))
+        regra >> 20
     );
 }

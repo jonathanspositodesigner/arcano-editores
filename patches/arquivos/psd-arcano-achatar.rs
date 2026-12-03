@@ -198,3 +198,14 @@ pub(crate) fn mesclada_real(data: &[u8], ini: usize, fim: usize) -> Option<bool>
     }
     None
 }
+
+/// O mesmo, a partir do arquivo inteiro: acha a seção de recursos (cabeçalho de 26 bytes, dados do
+/// modo de cor, recursos) sem depender do leitor.
+pub(crate) fn mesclada_real_do_arquivo(data: &[u8]) -> Option<bool> {
+    let u32_em = |p: usize| data.get(p..p + 4).map(|b| u32::from_be_bytes([b[0], b[1], b[2], b[3]]) as usize);
+    let modo = u32_em(26)?;
+    let recursos = 30usize.checked_add(modo)?;
+    let n = u32_em(recursos)?;
+    let ini = recursos + 4;
+    mesclada_real(data, ini, ini.checked_add(n)?)
+}

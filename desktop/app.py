@@ -3,11 +3,15 @@ import json
 import sys
 
 APPS = {
-    "video": {"repo": "storytold/effectcraft", "ref_var": "EFFECTCRAFT_REF", "crate": "effectcraft", "patch": "effectcraft",
+    # O programa de PC de vídeo fica na versão antiga do código (EFFECTCRAFT_REF_PC) com a cópia congelada dos
+    # patches (patches/v020) até a parte de PC ser portada para a versão nova (02/12/2026).
+    "video": {"repo": "storytold/effectcraft", "ref_var": "EFFECTCRAFT_REF_PC", "crate": "effectcraft", "patch": "effectcraft",
+              "aplicar": "patches/v020/apply.py",
               "nome": "Arcano Layers Vídeo", "pasta": "ArcanoLayersVideo", "arquivo": "ArcanoLayers-Video",
               "id": "br.com.voxvisual.arcano.layers.video",
               "titulo2": "Vídeo", "linhas": "Editor de vídeo e motion|com o Arcano Motion|no seu computador"},
     "imagem": {"repo": "storytold/photocraft", "ref_var": "PHOTOCRAFT_REF", "crate": "photocraft", "patch": "photocraft",
+               "aplicar": "patches/apply.py",
                "nome": "Arcano Layers Imagem", "pasta": "ArcanoLayersImagem", "arquivo": "ArcanoLayers-Imagem",
                "id": "br.com.voxvisual.arcano.layers.imagem",
                "titulo2": "Imagem", "linhas": "Editor de imagem|com o Arcano Motion|no seu computador"},
