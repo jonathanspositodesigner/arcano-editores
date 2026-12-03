@@ -20,3 +20,15 @@ storytold/effectcraft), `wasm-bindgen-cli` na versão do `xtask/src/main.rs`.
 
 O Chromium sem tela daqui não tem WebGPU: tudo isso roda no processador. A parte da placa de vídeo só
 dá pra conferir num computador de verdade.
+
+## Programa de PC (03/12/2026, parte de PC portada para a 0.26)
+
+- Aplicar com `--desktop` e conferir a compilação: `cargo check -p effectcraft` (Linux; precisa de `libasound2-dev`)
+  e `cargo check --target x86_64-pc-windows-gnu -p effectcraft` (precisa de `gcc-mingw-w64-x86-64`): esse é o que
+  pega erro no painel (WebView), no atualizador e no guarda de travamento, que só existem no Windows/Mac.
+- Rodar de verdade: `cargo build -p effectcraft`, abrir com `xvfb-run -a target/debug/effectcraft --control 9911`
+  (placa de mentira: `mesa-vulkan-drivers`) e `node bateria-pc.js 9911 <saída> <psd> <pasta>`: os mesmos passos
+  da `bateria.js`, pelo canal local que o Arcano Conector usa. Comparar com o resultado do navegador (`comparar.py`).
+- `node pacote-pc.js 9911 <pasta> [pacote antigo]`: salvar com os arquivos dentro, abrir sem os originais e abrir um pacote da versão antiga.
+- O painel do Arcano Motion (WebView) não existe no Linux: só dá pra ver num Windows/Mac de verdade.
+

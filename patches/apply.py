@@ -637,32 +637,6 @@ def programa_leve(r):
           '    if id == "arcano.salvarAep" {\n')
 
 
-def programa_leve_pc(r):
-    """Programa mais leve, parte do PC (dono, 09/11/2026): placa de vídeo para ABRIR vídeo
-    (decodificadores do sistema pelo filmcraft-platform, como o PR #819 do EffectCraft) e para
-    GRAVAR o H.264 do render (NVENC, só NVIDIA no Windows). arquivos/app-arcano-placa.rs.
-    Editar ▸ "Usar a placa de vídeo (abrir e gravar vídeo)" desliga."""
-    copia(pathlib.Path(__file__).parent / "arquivos/app-arcano-placa.rs", pathlib.Path(r) / "apps/effectcraft/src/arcano_placa.rs")
-    rev = "09aaf9bf15d510eda1c413c0ccabb1d7e08b41c5"
-    raiz = (pathlib.Path(r) / "Cargo.toml").read_text(encoding="utf-8")
-    if f'filmcraft-codecs = {{ git = "https://github.com/storytold/filmcraft", rev = "{rev}" }}' not in raiz:
-        sys.exit("ERRO: a revisão do FilmCraft do editor mudou: confira o filmcraft-platform (programa_leve_pc)")
-    troca(r, "apps/effectcraft/Cargo.toml", "[dependencies]\n",
-          "[dependencies]\n"
-          "effectcraft-export = { workspace = true }\n"
-          "effectcraft-render = { workspace = true }\n"
-          "filmcraft-codecs = { workspace = true }\n"
-          "filmcraft-isobmff = { workspace = true }\n"
-          f'filmcraft-platform = {{ git = "https://github.com/storytold/filmcraft", rev = "{rev}" }}\n')
-    troca(r, "apps/effectcraft/src/main.rs", "mod control_server;\n", "mod arcano_placa;\nmod control_server;\n")
-    troca(r, "apps/effectcraft/src/main.rs", "    effectcraft_engine::text::fonts::scan_system_in_background();\n",
-          "    effectcraft_engine::text::fonts::scan_system_in_background();\n"
-          "    // Arcano: placa de vídeo pra abrir e gravar vídeo DESLIGADA (dono, 10/11/2026: render como o original)\n"
-          "    let _ = arcano_placa::ligar;\n")
-    troca(r, "crates/engine/src/menus.rs", "  Prévia leve (mais rápida) | arcano.previaLeve\n",
-          "  Prévia leve (mais rápida) | arcano.previaLeve\n") if False else None  # RENDER ORIGINAL: sem o item da placa
-
-
 def som_volta_logo(r):
     """Prévia (dono, 09/11/2026: "cadê o áudio no preview"): a prévia continua esperando o quadro (sem pular,
     pedido de 05/11), mas o som volta assim que o próximo meio segundo de quadros está pronto. Antes, depois de
@@ -1839,10 +1813,10 @@ def painel_pc_video(r):
     troca(r, m, "mod control_server;", "mod atualizador_arcano;\nmod control_server;\nmod painel_arcano;")
     copia(arq / "atualizador_arcano.rs", pathlib.Path(r) / "apps/effectcraft/src/atualizador_arcano.rs")
     troca(r, "apps/effectcraft/Cargo.toml", "serde_json = { workspace = true }\n", "serde_json = { workspace = true }\nureq = \"3\"\n")
-    troca(r, m, "    /// The first frame was drawn (logged once).\n    drawn: bool,\n}",
-          "    /// The first frame was drawn (logged once).\n    drawn: bool,\n    /// O painel do Arcano Motion dentro da janela.\n    painel: painel_arcano::Painel,\n    /// Atualização pelo próprio programa.\n    atualizador: atualizador_arcano::Atualizador,\n}")
-    troca(r, m, "                launch,\n                drawn: false,\n            }))",
-          "                launch,\n                drawn: false,\n                painel: painel_arcano::Painel::new(\"video\").com_receber(painel_arcano::receber_video),\n                atualizador: atualizador_arcano::Atualizador::new(\"video\"),\n            }))")
+    troca(r, m, "    /// The first frame was drawn (logged once).\n    drawn: bool,\n    reporter: crash_report::Shutdown,\n}",
+          "    /// The first frame was drawn (logged once).\n    drawn: bool,\n    reporter: crash_report::Shutdown,\n    /// O painel do Arcano Motion dentro da janela.\n    painel: painel_arcano::Painel,\n    /// Atualização pelo próprio programa.\n    atualizador: atualizador_arcano::Atualizador,\n}")
+    troca(r, m, "                launch,\n                drawn: false,\n                reporter: desktop_reporter,\n            }))",
+          "                launch,\n                drawn: false,\n                reporter: desktop_reporter,\n                painel: painel_arcano::Painel::new(\"video\").com_receber(painel_arcano::receber_video),\n                atualizador: atualizador_arcano::Atualizador::new(\"video\"),\n            }))")
     # fechar o programa: solta o painel e garante que o processo termina
     troca(r, m, "        let _ = self.app.session.execute(\"file.runShutdownScripts\", json!({}));\n",
           "        let _ = self.app.session.execute(\"file.runShutdownScripts\", json!({}));\n        self.painel.sair();\n")
@@ -2094,156 +2068,19 @@ def registro_completo(r):
 
 
 def placa_caiu(r):
-    """Dono, 09/11/2026: "graphics device lost" no meio do render (2000×3556, 45 camadas, GPU 549 ms/quadro)
-    fecha o programa toda hora. O render usava a MESMA conexão com a placa que desenha a janela: caiu a
-    placa, caiu a janela. (1) O render ganha uma conexão própria com a placa (`Gpu::try_headless`, a mesma
-    do CLI), feita ao começar o render, com metade da memória de camadas da janela; se ela cair, o render
-    segue pelo processador (o job já faz isso) e a janela não é a conexão que caiu. Não deu para criar →
-    usa a da janela, como antes. (2) Se a conexão da janela cair mesmo assim, o aviso fica em português e
-    o programa ABRE DE NOVO sozinho quando fecha (oferece recuperar o projeto salvo na hora). Só PC."""
-    rq = "crates/engine/src/render_queue.rs"
-    # RENDER ORIGINAL (dono, 10/11/2026): o render usa a placa da janela, como no editor original
-    caminho = pathlib.Path(r) / rq
-    t = caminho.read_text(encoding="utf-8")
-    t += (
-        "\n/// Arcano (09/11/2026): conexão com a placa só do render, separada da janela (o programa de PC põe\n"
-        "/// aqui ao começar o render). Caída ou ausente → a da janela, como antes.\n"
-        "pub static ARCANO_ACCEL_RENDER: std::sync::Mutex<Option<Arc<dyn effectcraft_render::Accelerator>>> = std::sync::Mutex::new(None);\n\n"
-        "fn arcano_accel_render(janela: &Option<Arc<dyn effectcraft_render::Accelerator>>) -> Option<Arc<dyn effectcraft_render::Accelerator>> {\n"
-        "    let propria = ARCANO_ACCEL_RENDER.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone().filter(|a| a.available());\n"
-        "    if propria.is_some() && janela.is_some() {\n"
-        "        log::info!(\"[render] na conexão própria com a placa (separada da janela)\");\n"
-        "    }\n"
-        "    if janela.is_none() { janela.clone() } else { propria.or_else(|| janela.clone()) }\n"
-        "}\n\n"
-        "/// Há conexão própria do render, viva.\n"
-        "pub fn arcano_render_tem_propria() -> bool {\n"
-        "    ARCANO_ACCEL_RENDER.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref().is_some_and(|a| a.available())\n"
-        "}\n")
-    caminho.write_text(t, encoding="utf-8")
-    # UI: cria a conexão do render antes de começar (só PC)
-    rr = "crates/ui-egui/src/arcano_render.rs"
-    troca(r, rr, "#[cfg(not(target_arch = \"wasm32\"))]\npub fn esperar_gpu(app: &mut EffectcraftApp, ctx: &egui::Context, params: &Value) -> bool {\n",
-          "#[cfg(not(target_arch = \"wasm32\"))]\npub fn esperar_gpu(app: &mut EffectcraftApp, ctx: &egui::Context, params: &Value) -> bool {\n"
-          "    let esperar = esperar_gpu_janela(app, ctx, params);\n"
-          "    if !esperar && app.session.project.settings.gpu_acceleration && app.session.accel.is_some() {\n"
-          "        gpu_do_render();\n"
-          "    }\n"
-          "    esperar\n"
-          "}\n\n"
-          "/// A placa (adaptador) da janela, guardada quando o compositor é montado: a conexão do render\n"
-          "/// é feita NELA (mesma placa, mesmo backend e driver da janela), não numa escolha nova.\n"
-          "#[cfg(not(target_arch = \"wasm32\"))]\n"
-          "pub static ARCANO_ADAPTADOR: std::sync::Mutex<Option<eframe::wgpu::Adapter>> = std::sync::Mutex::new(None);\n"
-          "/// A conexão do render (a mesma de ARCANO_ACCEL_RENDER, com o tipo dela) pros números do registro.\n"
-          "#[cfg(not(target_arch = \"wasm32\"))]\n"
-          "static GPU_RENDER: std::sync::Mutex<Option<std::sync::Arc<effectcraft_gpu::Gpu>>> = std::sync::Mutex::new(None);\n\n"
-          "/// Conexão própria do render com a placa (uma por sessão; refeita se caiu). Memória de camadas\n"
-          "/// = a da placa inteira (um terço da memória dedicada, 512 MB–2 GB): a prévia está parada e\n"
-          "/// soltou a dela. Registro do dono (10/11/2026): render com 64 MB reenviava todas as camadas a\n"
-          "/// cada quadro (2–3 s/quadro; medido aqui no projeto dele de 50 camadas: +1,9 s/quadro).\n"
-          "#[cfg(not(target_arch = \"wasm32\"))]\n"
-          "pub fn gpu_do_render() {\n"
-          "    let mut g = effectcraft_engine::render_queue::ARCANO_ACCEL_RENDER.lock().unwrap_or_else(std::sync::PoisonError::into_inner);\n"
-          "    if g.as_ref().is_some_and(|a| a.available()) {\n"
-          "        return;\n"
-          "    }\n"
-          "    let t = Instant::now();\n"
-          "    let adaptador = ARCANO_ADAPTADOR.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();\n"
-          "    // OpenGL: as conexões de um adaptador dividem o mesmo contexto; fica na da janela\n"
-          "    if adaptador.as_ref().is_some_and(|a| a.get_info().backend == eframe::wgpu::Backend::Gl) {\n"
-          "        log::info!(\"[render] janela em OpenGL: o render usa a conexão da janela\");\n"
-          "        return;\n"
-          "    }\n"
-          "    let feita = match &adaptador {\n"
-          "        Some(a) => effectcraft_gpu::Gpu::arcano_no_adaptador(a),\n"
-          "        None => effectcraft_gpu::Gpu::try_headless(),\n"
-          "    };\n"
-          "    match feita {\n"
-          "        Ok(gpu) => {\n"
-          "            let placa = effectcraft_engine::render::Accelerator::name(&gpu);\n"
-          "            let bytes = crate::arcano_gpu::orcamento_de_camadas(&placa, 0);\n"
-          "            gpu.context().set_upload_budget(bytes);\n"
-          "            log::info!(\"[render] conexão própria com a placa: {placa} ({} MB de camadas, {} ms)\", bytes >> 20, t.elapsed().as_millis());\n"
-          "            let gpu = std::sync::Arc::new(gpu);\n"
-          "            *GPU_RENDER.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(gpu.clone());\n"
-          "            *g = Some(gpu);\n"
-          "        }\n"
-          "        Err(e) => {\n"
-          "            *GPU_RENDER.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;\n"
-          "            log::warn!(\"[render] sem conexão própria com a placa ({e}); usa a da janela\");\n"
-          "        }\n"
-          "    }\n"
-          "}\n\n"
-          "/// Pro registro: quanto subiu pra placa desde a última chamada (imagens e MB) e o cache de camadas.\n"
-          "#[cfg(not(target_arch = \"wasm32\"))]\n"
-          "pub fn placa_do_render_texto(app: &EffectcraftApp) -> String {\n"
-          "    static ANTES: std::sync::Mutex<(u64, u64)> = std::sync::Mutex::new((0, 0));\n"
-          "    let propria = GPU_RENDER.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone().filter(|g| effectcraft_engine::render::Accelerator::available(&**g));\n"
-          "    let (ctx, qual) = match (&propria, &app.gpu) {\n"
-          "        (Some(g), _) => (g.context(), \"conexão própria\"),\n"
-          "        (None, Some(g)) => (g.context(), \"conexão da janela\"),\n"
-          "        _ => return \"sem placa\".into(),\n"
-          "    };\n"
-          "    let s = ctx.transfer_stats();\n"
-          "    let mut a = ANTES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);\n"
-          "    let (n, b) = (s.uploads.saturating_sub(a.0), s.upload_bytes.saturating_sub(a.1));\n"
-          "    *a = (s.uploads, s.upload_bytes);\n"
-          "    let (us, leituras) = effectcraft_gpu::arcano_leitura_tirar();\n"
-          "    format!(\n"
-          "        \"{qual}, cache de camadas {} MB; desde a última linha: subiu pra placa {n} imagens / {} MB, esperou a placa {} ms em {leituras} leituras\",\n"
-          "        ctx.upload_budget() >> 20, b >> 20, us / 1000\n"
-          "    )\n"
-          "}\n\n"
-          "#[cfg(not(target_arch = \"wasm32\"))]\n"
-          "fn esperar_gpu_janela(app: &mut EffectcraftApp, ctx: &egui::Context, params: &Value) -> bool {\n")
-    # o botão Render manda {"wait": false} e não passa pelo esperar_gpu: preparar em todo renderQueue.render
-    troca(r, "crates/ui-egui/src/menus/invoke.rs", "    let _medida = arcano_guarda::medir(format!(\"comando {id}\"), 300);\n",
-          "    let _medida = arcano_guarda::medir(format!(\"comando {id}\"), 300);\n") if False else None  # RENDER ORIGINAL
-    troca(r, "crates/ui-egui/src/app/gpu.rs", "        let Some(rs) = frame.wgpu_render_state() else { return };\n        // Help ▸ System Compatibility Report names the adapter and backend the window got.\n",
-          "        let Some(rs) = frame.wgpu_render_state() else { return };\n"
-          "        *crate::arcano_render::ARCANO_ADAPTADOR.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(rs.adapter.clone());\n"
-          "        // Help ▸ System Compatibility Report names the adapter and backend the window got.\n")
-    cx = pathlib.Path(r) / "crates/gpu/src/context.rs"
-    t = cx.read_text(encoding="utf-8")
-    t += (
-        "\n#[cfg(not(target_arch = \"wasm32\"))]\n"
-        "impl GpuContext {\n"
-        "    /// Arcano: uma conexão (device) própria no adaptador dado: a mesma placa, backend e driver\n"
-        "    /// da janela, com os mesmos limites de [`GpuContext::request`].\n"
-        "    pub fn arcano_no_adaptador(adapter: &wgpu::Adapter) -> Result<GpuContext, String> {\n"
-        "        let limits = adapter.limits();\n"
-        "        let required_limits = wgpu::Limits {\n"
-        "            max_texture_dimension_2d: limits.max_texture_dimension_2d.min(16384),\n"
-        "            max_buffer_size: limits.max_buffer_size,\n"
-        "            ..wgpu::Limits::default()\n"
-        "        };\n"
-        "        let (device, queue) = pollster::block_on(adapter.request_device(&device_descriptor(required_limits))).map_err(|e| format!(\"no device: {e}\"))?;\n"
-        "        let context = GpuContext::new(adapter, device, queue)?;\n"
-        "        crate::readback::install(&context.device, &context.readbacks);\n"
-        "        Ok(context)\n"
-        "    }\n"
-        "}\n")
-    cx.write_text(t, encoding="utf-8")
-    lb = pathlib.Path(r) / "crates/gpu/src/lib.rs"
-    t = lb.read_text(encoding="utf-8")
-    t += (
-        "\n#[cfg(not(target_arch = \"wasm32\"))]\n"
-        "impl Gpu {\n"
-        "    /// Arcano: compositor numa conexão própria no adaptador dado ([`GpuContext::arcano_no_adaptador`]).\n"
-        "    pub fn arcano_no_adaptador(adapter: &wgpu::Adapter) -> Result<Gpu, String> {\n"
-        "        GpuContext::arcano_no_adaptador(adapter).map(Gpu::from_context)\n"
-        "    }\n"
-        "}\n")
-    lb.write_text(t, encoding="utf-8")
-    # janela caiu: aviso em português e reabre sozinho
+    """A conexão da janela com a placa de vídeo caiu ("graphics device lost"): o aviso fica em português e o
+    programa ABRE DE NOVO sozinho quando fecha (oferece recuperar o projeto salvo na hora). Só PC.
+    (0.26: a conexão própria do render com a placa saiu. Só valia no modo CapCut, que saiu junto; o render
+    usa a placa da janela, como o original, e se ela cair segue pelo processador.)"""
     m = "apps/effectcraft/src/main.rs"
-    troca(r, m, '                        .set_title("EffectCraft: graphics device lost")\n'
-              '                        .set_description(format!("The graphics driver stopped responding, so EffectCraft has to close.{saved}"))\n'
-              '                        .show();\n',
-          '                        .set_title("Arcano Layers: a placa de vídeo parou de responder")\n'
-          '                        .set_description(format!("A placa de vídeo parou de responder. O Arcano Layers vai fechar e abrir de novo sozinho, e oferece recuperar o projeto.{saved}"))\n'
-          '                        .show();\n'
+    troca(r, m, '                    file_dialogs::message(\n'
+              '                        "EffectCraft: graphics device lost",\n'
+              '                        format!("The graphics driver stopped responding, so EffectCraft has to close.{saved}"),\n'
+              '                    );\n',
+          '                    file_dialogs::message(\n'
+          '                        "Arcano Layers: a placa de vídeo parou de responder",\n'
+          '                        format!("A placa de vídeo parou de responder. O Arcano Layers vai fechar e abrir de novo sozinho, e oferece recuperar o projeto.{saved}"),\n'
+          '                    );\n'
           '                    ARCANO_REABRIR.store(true, std::sync::atomic::Ordering::SeqCst);\n')
     troca(r, m, '                        Some(Ok(path)) => format!("\\n\\nYour unsaved changes were saved to:\\n{path}\\n\\nReopen EffectCraft to recover them."),\n'
               '                        Some(Err(e)) => format!("\\n\\nYour unsaved changes could not be saved ({e})."),\n',
@@ -2262,219 +2099,27 @@ def placa_caiu(r):
     (pathlib.Path(r) / m).write_text(t, encoding="utf-8")
 
 
-def modo_capcut(r):
-    """Modo CapCut (dono, 13/11/2026, SÓ PRA ADMIN, teste de comparação): botão destacado na fila de
-    render "Render no modo CapCut". Ligado, o render vai como num editor de celular/CapCut: (1) as
-    imagens na placa em 8 bits (Rgba8Unorm, 4 B/px) em vez de 32 bits float (16 B/px): 4× menos
-    memória e tráfego com a placa, cor com 256 níveis e nada acima do branco; (2) numa conexão PRÓPRIA
-    com a placa (a janela continua em 32 bits); (3) H.264 pelo NVENC (só NVIDIA no Windows); (4) vídeo
-    aberto pelo decodificador do sistema (Media Foundation), vale pro vídeo aberto depois de ligar;
-    (5) 2 quadros na placa ao mesmo tempo. Desligado (padrão, e sempre ao abrir o programa) = o render
-    original. Admin = `admin_login_status` com o login do conta.json (o mesmo do plugin). Só PC."""
-    rp = "crates/render/src/arcano_placa.rs"
-    caminho = pathlib.Path(r) / rp
-    caminho.write_text(caminho.read_text(encoding="utf-8") + (
-        "\n/// Arcano (13/11/2026): modo CapCut do render (só admin; desligado ao abrir o programa).\n"
-        "static CAPCUT: AtomicBool = AtomicBool::new(false);\n"
-        "static AO_MUDAR_CAPCUT: OnceLock<fn(bool)> = OnceLock::new();\n"
-        "static ADMIN: AtomicBool = AtomicBool::new(false);\n"
-        "static PEDIR_ADMIN: OnceLock<fn()> = OnceLock::new();\n\n"
-        "/// O render vai no modo CapCut (8 bits na placa, NVENC, decodificador do sistema).\n"
-        "pub fn capcut() -> bool {\n"
-        "    CAPCUT.load(Ordering::Relaxed) && ADMIN.load(Ordering::Relaxed)\n"
-        "}\n\n"
-        "pub fn definir_capcut(on: bool) {\n"
-        "    let on = on && ADMIN.load(Ordering::Relaxed);\n"
-        "    if CAPCUT.swap(on, Ordering::Relaxed) != on {\n"
-        "        log::info!(\"[render] modo CapCut: {}\", if on { \"ligado\" } else { \"desligado\" });\n"
-        "        if let Some(f) = AO_MUDAR_CAPCUT.get() {\n"
-        "            f(on);\n"
-        "        }\n"
-        "    }\n"
-        "}\n\n"
-        "/// Programa de PC: o que fazer quando o modo CapCut muda (e já aplica o de agora).\n"
-        "pub fn ao_mudar_capcut(f: fn(bool)) {\n"
-        "    let _ = AO_MUDAR_CAPCUT.set(f);\n"
-        "    f(capcut());\n"
-        "}\n\n"
-        "/// A conta do ArcanoApp deste PC é admin (o programa de PC confere no servidor).\n"
-        "pub fn admin() -> bool {\n"
-        "    ADMIN.load(Ordering::Relaxed)\n"
-        "}\n\n"
-        "pub fn definir_admin(on: bool) {\n"
-        "    ADMIN.store(on, Ordering::Relaxed);\n"
-        "    if !on {\n"
-        "        definir_capcut(false);\n"
-        "    }\n"
-        "}\n\n"
-        "/// Programa de PC: como conferir se é admin.\n"
-        "pub fn ao_pedir_admin(f: fn()) {\n"
-        "    let _ = PEDIR_ADMIN.set(f);\n"
-        "}\n\n"
-        "/// A interface pede pra conferir (a fila de render aberta): no máximo 1 vez por minuto, e nunca\n"
-        "/// mais depois de confirmar que é admin. Sem relógio: só quando a fila aparece na tela.\n"
-        "pub fn pedir_admin() {\n"
-        "    static ULTIMA: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);\n"
-        "    if admin() {\n"
-        "        return;\n"
-        "    }\n"
-        "    let Some(f) = PEDIR_ADMIN.get() else { return };\n"
-        "    let mut u = ULTIMA.lock().unwrap_or_else(std::sync::PoisonError::into_inner);\n"
-        "    if u.is_some_and(|t| t.elapsed() < std::time::Duration::from_secs(60)) {\n"
-        "        return;\n"
-        "    }\n"
-        "    *u = Some(std::time::Instant::now());\n"
-        "    f();\n"
-        "}\n"), encoding="utf-8")
-
-    # ── placa em 8 bits (só a conexão do render no modo CapCut) ──
-    cx = "crates/gpu/src/context.rs"
-    troca(r, cx,
-          "    pub fn new(adapter: &wgpu::Adapter, device: wgpu::Device, queue: wgpu::Queue) -> Result<GpuContext, String> {\n        let info = adapter.get_info();\n",
-          "    pub fn new(adapter: &wgpu::Adapter, device: wgpu::Device, queue: wgpu::Queue) -> Result<GpuContext, String> {\n"
-          "        Self::arcano_criar(adapter, device, queue, false)\n"
-          "    }\n\n"
-          "    /// Arcano: [`GpuContext::new`]; `oito` = imagens de trabalho em 8 bits (Rgba8Unorm, modo CapCut).\n"
-          "    pub(crate) fn arcano_criar(adapter: &wgpu::Adapter, device: wgpu::Device, queue: wgpu::Queue, oito: bool) -> Result<GpuContext, String> {\n"
-          "        let fmt = if oito { wgpu::TextureFormat::Rgba8Unorm } else { FORMAT };\n"
-          "        let info = adapter.get_info();\n")
-    troca(r, cx, "for f in [FORMAT, wgpu::TextureFormat::Rgba8Unorm]", "for f in [fmt, wgpu::TextureFormat::Rgba8Unorm]")
-    troca(r, cx, "        .concat();\n        let module = init_resource(",
-          "        .concat();\n"
-          "        let src = if oito { src.replace(\"rgba32float\", \"rgba8unorm\") } else { src };\n"
-          "        let module = init_resource(")
-    troca(r, cx, "                    storage_tex_entry(3, FORMAT),\n", "                    storage_tex_entry(3, fmt),\n")
-    troca(r, cx, "                format: FORMAT,\n                usage: wgpu::TextureUsages::TEXTURE_BINDING,\n",
-          "                format: fmt,\n                usage: wgpu::TextureUsages::TEXTURE_BINDING,\n")
-    troca(r, cx, "            deferred: None,\n            readbacks,\n        })", "            deferred: None,\n            readbacks,\n            oito,\n        })")
-    troca(r, cx, "            yuv: std::sync::OnceLock::new(),\n        }\n", "            yuv: std::sync::OnceLock::new(),\n            oito: self.oito,\n        }\n")
-    troca(r, cx, "    readbacks: Arc<crate::readback::Readbacks>,\n}\n",
-          "    readbacks: Arc<crate::readback::Readbacks>,\n"
-          "    /// Arcano: imagens de trabalho em 8 bits (modo CapCut do render).\n"
-          "    pub(crate) oito: bool,\n"
-          "}\n")
-    troca(r, cx, "    t.width() as usize * t.height() as usize * 16\n",
-          "    t.width() as usize * t.height() as usize * t.format().block_copy_size(None).unwrap_or(16) as usize\n")
-    troca(r, cx, "            format: FORMAT,\n            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::STORAGE_BINDING",
-          "            format: if self.oito { wgpu::TextureFormat::Rgba8Unorm } else { FORMAT },\n            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::STORAGE_BINDING")
-    troca(r, cx, "        self.transfers.count(true, img.data.len() * 16);\n        let g = self.image(img.width, img.height);\n",
-          "        if self.oito {\n"
-          "            self.transfers.count(true, img.data.len() * 4);\n"
-          "            let g = self.image(img.width, img.height);\n"
-          "            let bytes = para_8bits(&img.data);\n"
-          "            self.queue.write_texture(\n"
-          "                wgpu::TexelCopyTextureInfo { texture: &g.texture, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },\n"
-          "                &bytes,\n"
-          "                wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(img.width * 4), rows_per_image: Some(img.height) },\n"
-          "                wgpu::Extent3d { width: img.width, height: img.height, depth_or_array_layers: 1 },\n"
-          "            );\n"
-          "            return Some(g);\n"
-          "        }\n"
-          "        self.transfers.count(true, img.data.len() * 16);\n        let g = self.image(img.width, img.height);\n")
-    troca(r, cx, "            let bytes = buf.img.data.len() * 16;\n", "            let bytes = buf.img.data.len() * if self.oito { 4 } else { 16 };\n")
-    troca(r, cx, "    pub fn download(&mut self, img: &GpuImage) -> Option<Image> {\n",
-          "    pub fn download(&mut self, img: &GpuImage) -> Option<Image> {\n"
-          "        if self.g.oito {\n"
-          "            let b = self.read_texture(&img.texture, img.width, img.height, 4)?;\n"
-          "            return Some(Image { width: img.width, height: img.height, data: de_8bits(&b) });\n"
-          "        }\n")
-    troca(r, cx, "    pub fn image_rows(&mut self, img: &GpuImage) -> (wgpu::Buffer, u32) {\n",
-          "    pub fn image_rows(&mut self, img: &GpuImage) -> (wgpu::Buffer, u32) {\n"
-          "        if self.g.oito {\n"
-          "            // 8 bits: os kernels leem as linhas como RGBA f32; lê a imagem e manda em f32\n"
-          "            let px = self.download(img).map(|i| i.data).unwrap_or_else(|| vec![[0.0; 4]; img.width as usize * img.height as usize]);\n"
-          "            return (self.bytes(bytemuck::cast_slice(&px).to_vec()), img.width);\n"
-          "        }\n")
-    cxp = pathlib.Path(r) / cx
-    cxp.write_text(cxp.read_text(encoding="utf-8") + (
-        "\n/// Arcano (modo CapCut): RGBA f32 → RGBA8 (0..1, arredondado).\n"
-        "fn para_8bits(px: &[[f32; 4]]) -> Vec<u8> {\n"
-        "    let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;\n"
-        "    px.iter().flat_map(|p| [q(p[0]), q(p[1]), q(p[2]), q(p[3])]).collect()\n"
-        "}\n\n"
-        "/// Arcano (modo CapCut): RGBA8 → RGBA f32.\n"
-        "fn de_8bits(b: &[u8]) -> Vec<[f32; 4]> {\n"
-        "    b.chunks_exact(4).map(|c| [c[0] as f32 / 255.0, c[1] as f32 / 255.0, c[2] as f32 / 255.0, c[3] as f32 / 255.0]).collect()\n"
-        "}\n\n"
-        "#[cfg(not(target_arch = \"wasm32\"))]\n"
-        "impl GpuContext {\n"
-        "    /// Arcano (modo CapCut): conexão própria no adaptador dado, com as imagens em 8 bits.\n"
-        "    pub fn arcano_no_adaptador_8bits(adapter: &wgpu::Adapter) -> Result<GpuContext, String> {\n"
-        "        let limits = adapter.limits();\n"
-        "        let required_limits = wgpu::Limits {\n"
-        "            max_texture_dimension_2d: limits.max_texture_dimension_2d.min(16384),\n"
-        "            max_buffer_size: limits.max_buffer_size,\n"
-        "            ..wgpu::Limits::default()\n"
-        "        };\n"
-        "        let (device, queue) = pollster::block_on(adapter.request_device(&device_descriptor(required_limits))).map_err(|e| format!(\"no device: {e}\"))?;\n"
-        "        let context = GpuContext::arcano_criar(adapter, device, queue, true)?;\n"
-        "        crate::readback::install(&context.device, &context.readbacks);\n"
-        "        Ok(context)\n"
-        "    }\n"
-        "}\n"), encoding="utf-8")
-    lb = pathlib.Path(r) / "crates/gpu/src/lib.rs"
-    lb.write_text(lb.read_text(encoding="utf-8") + (
-        "\n#[cfg(not(target_arch = \"wasm32\"))]\n"
-        "impl Gpu {\n"
-        "    /// Arcano (modo CapCut): compositor em 8 bits numa conexão própria no adaptador dado.\n"
-        "    pub fn arcano_no_adaptador_8bits(adapter: &wgpu::Adapter) -> Result<Gpu, String> {\n"
-        "        GpuContext::arcano_no_adaptador_8bits(adapter).map(Gpu::from_context)\n"
-        "    }\n"
-        "}\n"), encoding="utf-8")
-    a3 = "crates/gpu/src/adv3d.rs"
-    troca(r, a3, "    g.adv3d.get_or_init(|| Pipes::new(&g.device, g.adv3d_raster))\n", "    g.adv3d.get_or_init(|| Pipes::new(&g.device, g.adv3d_raster, g.oito))\n")
-    troca(r, a3, "    fn new(device: &wgpu::Device, raster: bool) -> Pipes {\n", "    fn new(device: &wgpu::Device, raster: bool, oito: bool) -> Pipes {\n")
-    troca(r, a3, "        Pipes { raster, post: Post::new(device) }\n", "        Pipes { raster, post: Post::new(device, oito) }\n")
-    troca(r, a3, "    fn new(device: &wgpu::Device) -> Post {\n", "    fn new(device: &wgpu::Device, oito: bool) -> Post {\n"
-          "        let fmt = if oito { wgpu::TextureFormat::Rgba8Unorm } else { crate::context::FORMAT };\n")
-    troca(r, a3, "            source: wgpu::ShaderSource::Wgsl(include_str!(\"shaders/adv3d.wgsl\").into()),\n",
-          "            source: wgpu::ShaderSource::Wgsl(if oito { include_str!(\"shaders/adv3d.wgsl\").replace(\"rgba32float\", \"rgba8unorm\").into() } else { include_str!(\"shaders/adv3d.wgsl\").into() }),\n")
-    troca(r, a3, "                    format: crate::context::FORMAT,\n", "                    format: fmt,\n")
-    troca(r, a3, "            dummy_out: tex1(crate::context::FORMAT, wgpu::TextureUsages::STORAGE_BINDING),\n", "            dummy_out: tex1(fmt, wgpu::TextureUsages::STORAGE_BINDING),\n")
-
-    # ── o render usa a conexão de 8 bits só no modo CapCut ──
-    rq = "crates/engine/src/render_queue.rs"
-    troca(r, rq, "        accel: s.accel.clone(),\n", "        accel: arcano_accel_render(&s.accel),\n")
-    troca(r, rq, "            accel: self.accel.clone(),\n", "            accel: arcano_accel_render(&self.accel),\n")
-    troca(r, rq, "    let propria = ARCANO_ACCEL_RENDER.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone().filter(|a| a.available());\n",
-          "    // Arcano (13/11/2026): a conexão própria só vale no modo CapCut (o render normal = o original, na da janela)\n"
-          "    if !effectcraft_render::arcano_placa::capcut() {\n"
-          "        return janela.clone();\n"
-          "    }\n"
-          "    let propria = ARCANO_ACCEL_RENDER.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone().filter(|a| a.available());\n")
-    troca(r, rq, "        log::info!(\"[render] na conexão própria com a placa (separada da janela)\");\n",
-          "        log::info!(\"[render] modo CapCut: placa em 8 bits, conexão própria (separada da janela)\");\n")
-    rr = "crates/ui-egui/src/arcano_render.rs"
-    troca(r, rr, "        Some(a) => effectcraft_gpu::Gpu::arcano_no_adaptador(a),\n        None => effectcraft_gpu::Gpu::try_headless(),\n",
-          "        Some(a) => effectcraft_gpu::Gpu::arcano_no_adaptador_8bits(a),\n        None => Err(\"sem a placa da janela\".into()),\n")
-    troca(r, rr, "            log::info!(\"[render] conexão própria com a placa: {placa} ({} MB de camadas, {} ms)\", bytes >> 20, t.elapsed().as_millis());\n",
-          "            log::info!(\"[render] modo CapCut: conexão própria com a placa em 8 bits: {placa} ({} MB de camadas, {} ms)\", bytes >> 20, t.elapsed().as_millis());\n")
-    troca(r, "crates/ui-egui/src/menus/invoke.rs", "    let _medida = arcano_guarda::medir(format!(\"comando {id}\"), 300);\n",
-          "    let _medida = arcano_guarda::medir(format!(\"comando {id}\"), 300);\n"
-          "    // Arcano: modo CapCut (só admin): a conexão de 8 bits do render, feita antes de começar\n"
-          "    #[cfg(not(target_arch = \"wasm32\"))]\n"
-          "    if id == \"renderQueue.render\" && effectcraft_render::arcano_placa::capcut() && app.session.project.settings.gpu_acceleration && app.session.accel.is_some() {\n"
-          "        crate::arcano_render::gpu_do_render();\n"
-          "    }\n")
-    # NVENC só no modo CapCut; 2 quadros na placa ao mesmo tempo
-    troca(r, "crates/export/src/encode.rs", "        OutputFormat::H264 => Box::new(H264::new(w, h, rate, job.output.bitrate_kbps)?),\n",
-          "        OutputFormat::H264 => match crate::arcano_placa::abrir(w, h, rate.num, rate.den, job.output.bitrate_kbps) {\n"
-          "            Some(e) => Box::new(H264NaPlaca { enc: e, w, h, y: vec![], u: vec![], v: vec![] }),\n"
-          "            None => Box::new(H264::new(w, h, rate, job.output.bitrate_kbps)?),\n"
-          "        },\n")
-    troca(r, "crates/export/src/arcano_placa.rs", "FABRICA.get().is_some() && effectcraft_render::arcano_placa::ligada() && !FALHOU.load(Ordering::Relaxed)",
-          "FABRICA.get().is_some() && effectcraft_render::arcano_placa::capcut() && !FALHOU.load(Ordering::Relaxed)")
-    troca(r, "crates/export/src/pipeline.rs", "then(|| gpu_inflight(std::env::var(GPU_INFLIGHT_ENV).ok().as_deref()))",
-          "then(|| if effectcraft_render::arcano_placa::capcut() { 2 } else { gpu_inflight(std::env::var(GPU_INFLIGHT_ENV).ok().as_deref()) })")
-    # programa de PC: decodificador do sistema + NVENC registrados (inertes fora do modo CapCut) e conferência de admin
-    troca(r, "apps/effectcraft/src/main.rs", "    let _ = arcano_placa::ligar;\n", "    arcano_placa::ligar();\n")
-    # botão destacado na fila de render
-    copia(pathlib.Path(__file__).parent / "arquivos/ui-arcano-capcut.rs", pathlib.Path(r) / "crates/ui-egui/src/arcano_capcut.rs")
-    troca(r, "crates/ui-egui/src/lib.rs", "pub mod arcano_render;\n", "pub mod arcano_capcut;\npub mod arcano_render;\n")
-    troca(r, "crates/ui-egui/src/panels/render_queue.rs",
-          "    p.text(pos2(x0, top.min.y + 16.0), Align2::LEFT_CENTER, tr(\"Current Render\"), Tokens::semibold(12.5), t.text);\n",
-          "    p.text(pos2(x0, top.min.y + 16.0), Align2::LEFT_CENTER, tr(\"Current Render\"), Tokens::semibold(12.5), t.text);\n"
-          "    crate::arcano_capcut::botao(ui, p, pos2(x0 + 120.0, top.min.y + 5.0), rendering, &t);\n")
+def avisos_pc_em_portugues(r):
+    """0.26: o original ganhou um ajudante que avisa quando o programa fecha sozinho (grava um relatório no PC,
+    não manda nada pra lugar nenhum) e um aviso de janela que não abriu. Os dois em português, sem o link deles."""
+    troca(r, "apps/effectcraft/src/crash_report.rs",
+          '        Ok(path) => format!("A diagnostic report was saved to:\\n{}", path.display()),\n'
+          '        Err(error) => format!("A diagnostic report could not be saved: {error}"),\n',
+          '        Ok(path) => format!("Um relatório do que aconteceu foi salvo em:\\n{}", path.display()),\n'
+          '        Err(error) => format!("Não deu para salvar o relatório do que aconteceu: {error}"),\n')
+    troca(r, "apps/effectcraft/src/crash_report.rs",
+          '        if confirmed_exit { "EffectCraft stopped unexpectedly." } else { "EffectCraft lost its diagnostic control channel; process exit is not confirmed." };\n',
+          '        if confirmed_exit { "O Arcano Layers fechou sozinho." } else { "O Arcano Layers parou de responder ao aviso de erros (pode não ter fechado)." };\n')
+    troca(r, "apps/effectcraft/src/crash_report.rs",
+          '        "{incident}\\n\\n{diagnostic}\\n\\nThe exact cause is unknown. If EffectCraft has closed, reopen it to check for an existing auto-save. Changes since the last auto-save may be lost.\\n\\nNo report has been sent anywhere."\n',
+          '        "{incident}\\n\\n{diagnostic}\\n\\nSe ele fechou, abra de novo: ele oferece recuperar o projeto pelo último salvamento automático (o que foi feito depois dele pode ter se perdido).\\n\\nMande esse relatório pro suporte do ArcanoApp. Nada foi enviado sozinho."\n')
+    m = "apps/effectcraft/src/main.rs"
+    troca(r, m, '        file_dialogs::message("EffectCraft diagnostic report", description.to_owned());\n',
+          '        file_dialogs::message("Arcano Layers: o programa fechou sozinho", description.to_owned());\n')
+    troca(r, m, '    let next = if gl_next { "The next launch will try OpenGL instead. " } else { "" };\n',
+          '    let next = if gl_next { "Na próxima vez que abrir ele tenta pelo OpenGL. " } else { "" };\n')
+    troca(r, m, '        "EffectCraft couldn\'t start its window: {e}\\n\\n{next}Updating the graphics driver often helps. If it keeps happening, please report it at https://github.com/storytold/effectcraft/issues with this message."\n',
+          '        "O Arcano Layers não conseguiu abrir a janela: {e}\\n\\n{next}Atualizar o driver da placa de vídeo costuma resolver. Se continuar, mande esta mensagem pro suporte do ArcanoApp."\n')
 
 
 def desktop(app, raiz):
@@ -2484,24 +2129,25 @@ def desktop(app, raiz):
     import icones
     nomes = (("EffectCraft", None), ("PhotoCraft", None), ("ArtCraft", "ArcanoApp"), ("getartcraft.com", "arcanoapp.voxvisual.com.br"))
     if app == "effectcraft":
-        sys.exit("ERRO: a parte de PC do editor de vídeo ainda não foi portada para o EffectCraft 0.26 "
-                 "(placa de vídeo, modo CapCut, painel na janela). O programa de PC usa patches/v020/apply.py "
-                 "com EFFECTCRAFT_REF_PC (ver desktop/app.py).")
         icones.gerar("video", pathlib.Path(raiz) / "assets/app-icon", "effectcraft", "ai.storyteller.effectcraft")
         painel_pc_video(raiz)
         hd_trabalho(raiz)
         # Sem o atualizador do programa original (baixaria a versão deles, com o nome deles): quem atualiza somos nós.
-        troca(raiz, "apps/effectcraft/src/main.rs", "            app.set_startup_update_check(true);", "            app.set_startup_update_check(false);")
+        troca(raiz, "apps/effectcraft/src/main.rs", "            app.set_startup_update_check(stable_services() && startup_update_check(control_port));",
+              "            let _ = (stable_services(), startup_update_check(control_port));\n            app.set_startup_update_check(false);")
         troca(raiz, "crates/ui-egui/src/menus/frontend.rs", "            crate::updates_ui::check(app);\n            Value::Null",
               "            let _ = &app;\n            crate::ARCANO_CONFERIR_ATUALIZACAO.store(true, std::sync::atomic::Ordering::Relaxed);\n            Value::Null")
         procurar_atualizacao(raiz, "effectcraft")
         guarda_travamento(raiz)
         placa_caiu(raiz)
-        programa_leve_pc(raiz)
-        modo_capcut(raiz)
+        avisos_pc_em_portugues(raiz)
+        # (0.26: saíram o NVENC/decodificador do sistema (programa_leve_pc, desligado desde 10/11) e o modo CapCut
+        # (teste só de admin): os dois usavam os codecs do FilmCraft, que o original trocou pelo craft-video.
+        # O render é o do original. A versão antiga com eles está em patches/v020.)
         # Nome gravado no .exe (Gerenciador de Tarefas, barra de tarefas, propriedades do arquivo).
-        troca(raiz, "apps/effectcraft/build.rs", '.set("ProductName", "EffectCraft")', f'.set("ProductName", "{NOME} Vídeo")')
-        troca(raiz, "apps/effectcraft/build.rs", '.set("FileDescription", "EffectCraft motion graphics and visual effects")', f'.set("FileDescription", "{NOME} Vídeo")')
+        troca(raiz, "apps/effectcraft/build.rs", '.set("ProductName", if nightly { "EffectCraft Nightly" } else { "EffectCraft" })', f'.set("ProductName", "{NOME} Vídeo")')
+        troca(raiz, "apps/effectcraft/build.rs", '.set("FileDescription", if nightly { "EffectCraft Nightly motion graphics" } else { "EffectCraft motion graphics and visual effects" })', f'.set("FileDescription", "{NOME} Vídeo")')
+        troca(raiz, "apps/effectcraft/build.rs", '.set("LegalCopyright", "Copyright (c) 2026 The EffectCraft contributors. MIT OR Apache-2.0.")', '.set("LegalCopyright", "ArcanoApp. Feito sobre o EffectCraft (MIT OR Apache-2.0).")')
         nomes_restantes(raiz, pastas=("apps/effectcraft/src",), nomes=nomes)
     else:
         icones.gerar("imagem", pathlib.Path(raiz) / "assets/app-icon", "photocraft", "ai.storyteller.photocraft")

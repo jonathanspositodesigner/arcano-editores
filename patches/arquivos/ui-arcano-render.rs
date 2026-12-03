@@ -296,10 +296,7 @@ pub fn quadro(app: &mut EffectcraftApp, ctx: &egui::Context) {
         if pr.done >= m.0 + 150 && pr.item_elapsed > m.1 {
             let n = pr.done - m.0;
             let ms = (pr.item_elapsed - m.1) * 1000.0 / n as f64;
-            #[cfg(not(target_arch = "wasm32"))]
             let placa = placa_do_render_texto(app);
-            #[cfg(target_arch = "wasm32")]
-            let placa = String::new();
             log::info!(
                 "[render] quadro {}/{} · {:.0} ms/quadro nos últimos {n} · {} · {placa}",
                 pr.done,
@@ -475,14 +472,19 @@ pub fn previa_durante_render(app: &mut EffectcraftApp) {
     }
 }
 
-/// O render está com a conexão própria com a placa (separada da janela).
+/// O render tem conexão própria com a placa? Não: desde a 0.26 ele usa a da janela, como o original.
 pub fn render_tem_gpu_propria() -> bool {
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        effectcraft_engine::render_queue::arcano_render_tem_propria()
-    }
-    #[cfg(target_arch = "wasm32")]
-    {
-        false
-    }
+    false
+}
+
+/// Pro registro: quanto subiu pra placa e quanto voltou dela desde a última linha, e o cache de camadas.
+fn placa_do_render_texto(app: &EffectcraftApp) -> String {
+    static ANTES: std::sync::Mutex<(u64, u64, u64)> = std::sync::Mutex::new((0, 0, 0));
+    let Some(g) = &app.gpu else { return "sem placa (render pelo processador)".into() };
+    let ctx = g.context();
+    let s = ctx.transfer_stats();
+    let mut a = ANTES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let (n, b, l) = (s.uploads.saturating_sub(a.0), s.upload_bytes.saturating_sub(a.1), s.readbacks.saturating_sub(a.2));
+    *a = (s.uploads, s.upload_bytes, s.readbacks);
+    format!("cache de camadas {} MB; desde a última linha: subiu pra placa {n} imagens / {} MB, {l} leituras", ctx.upload_budget() >> 20, b >> 20)
 }
