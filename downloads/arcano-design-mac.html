@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arcano Design no Mac</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #141416; color: #eee; font: 16px/1.5 system-ui, -apple-system, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 16px; }
+  h1 { font-size: 24px; margin: 0 0 8px; }
+  ol { padding-left: 20px; } li { margin: 10px 0; }
+  .cmd { display: flex; gap: 8px; align-items: stretch; margin: 8px 0 4px; }
+  code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; padding: 12px; border-radius: 10px; background: #1f1f24; border: 1px solid #333; font: 13px ui-monospace, Menlo, monospace; }
+  button { padding: 0 16px; border-radius: 10px; border: 1px solid #7c3aed; background: #2a1747; color: #fff; font: inherit; cursor: pointer; }
+  small { color: #aaa; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Arcano Design no Mac</h1>
+  <p>Funciona em qualquer Mac (chip Apple ou Intel) com o Photoshop 2023 ou mais novo. Não precisa de Rosetta.</p>
+  <ol>
+    <li>Abra o <b>Terminal</b> (aperte Cmd + Espaço, digite <i>Terminal</i> e aperte Enter).</li>
+    <li>Copie o comando abaixo, cole no Terminal e aperte Enter:
+      <div class="cmd"><code id="c">curl -fsSL https://layers.voxvisual.com.br/downloads/instalar-mac-design.sh | bash</code><button id="b" type="button">Copiar</button></div>
+      <small>Se a Creative Cloud abrir pedindo pra instalar o Arcano Design, clique em Instalar.</small>
+    </li>
+    <li>Feche e abra o Photoshop e vá em <b>Plug-ins &gt; Arcano Design</b>.</li>
+  </ol>
+</main>
+<script>
+  document.getElementById('b').onclick = function () {
+    var t = document.getElementById('c').textContent, b = this;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = 'Copiado'; }, function () { b.textContent = 'Selecione e copie'; });
+    setTimeout(function () { b.textContent = 'Copiar'; }, 2500);
+  };
+</script>
+</body>
+</html>

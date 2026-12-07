@@ -28,6 +28,8 @@ jobs:
           mkdir fonte && unzip -q plugin.zip -d fonte
           grep -q "var VERSAO = '$V'" fonte/com.arcano.motion/js/app.js
           bash fonte/com.arcano.motion/web/gerar-espelho.sh "$PWD/site/plugin" "$V"
+          # cópia pro Arcano Design do jeito novo da Adobe (plugin UXP do Photoshop): /ui/plugin/uxp/ pelo conector
+          bash fonte/com.arcano.motion/web/gerar-espelho.sh "$PWD/site/plugin/uxp" "$V"
           echo "V=$V" >> "$GITHUB_ENV"
       - name: Publicar
         run: |

@@ -1,0 +1,89 @@
+# Arcano Conector para Mac (chip Apple e Intel): o MESMO arcano-conector.js do Windows, com o Node embutido.
+# Sem certificado pago: assinatura "ad-hoc" (a que o próprio Mac aceita pra programa instalado pelo Terminal).
+# Publica em downloads/ArcanoConector-Mac-arm64.tar.gz e downloads/ArcanoConector-Mac-x64.tar.gz
+# (o instalar-mac-design.sh baixa o certo pelo tipo do Mac).
+name: Build conector Mac
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["conector/arcano-conector.js", ".github/workflows/conector-mac.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-conector-mac
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Executáveis (Node SEA, arm64 e x64)
+        working-directory: conector
+        run: |
+          set -euo pipefail
+          node -e "require('./arcano-conector.js')" # confere que carrega sem erro
+          NV=$(node -v)
+          echo '{"main":"arcano-conector.js","output":"sea-prep.blob","disableExperimentalSEAWarning":true}' > sea-config.json
+          node --experimental-sea-config sea-config.json
+          for A in arm64 x64; do
+            curl -fsSL "https://nodejs.org/dist/$NV/node-$NV-darwin-$A.tar.gz" | tar xz
+            cp "node-$NV-darwin-$A/bin/node" "ArcanoConector-$A"
+            codesign --remove-signature "ArcanoConector-$A"
+            npx --yes postject@1.0.0-alpha.6 "ArcanoConector-$A" NODE_SEA_BLOB sea-prep.blob --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2 --macho-segment-name NODE_SEA --overwrite
+            codesign --sign - --force "ArcanoConector-$A"
+            codesign --verify "ArcanoConector-$A"
+          done
+          file ArcanoConector-arm64 ArcanoConector-x64
+      - name: Confere que abre e responde (chip Apple)
+        working-directory: conector
+        run: |
+          set -euo pipefail
+          ./ArcanoConector-arm64 > saida.log 2>&1 &
+          P=$!
+          ok=0
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:47821/status | grep -q arcano-conector; then ok=1; break; fi
+            sleep 1
+          done
+          kill $P 2>/dev/null || true
+          cat saida.log | tail -20
+          [ "$ok" = 1 ] || { echo "o conector não respondeu"; exit 1; }
+      - name: Confere o Intel (pelo Rosetta do runner, se tiver)
+        working-directory: conector
+        continue-on-error: true
+        run: |
+          softwareupdate --install-rosetta --agree-to-license >/dev/null 2>&1 || true
+          arch -x86_64 ./ArcanoConector-x64 > saida-x64.log 2>&1 &
+          P=$!
+          ok=0
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:47821/status | grep -q arcano-conector; then ok=1; break; fi
+            sleep 1
+          done
+          kill $P 2>/dev/null || true
+          tail -20 saida-x64.log
+          [ "$ok" = 1 ]
+      - name: Publicar
+        run: |
+          set -euo pipefail
+          mkdir -p downloads
+          for A in arm64 x64; do
+            tar czf "downloads/ArcanoConector-Mac-$A.tar.gz" -C conector "ArcanoConector-$A"
+          done
+          node -e "console.log(require('./conector/arcano-conector.js').VERSAO)" > downloads/ArcanoConector-Mac.versao
+          ls -la downloads/ArcanoConector-Mac-*
+          git config user.name "arcano-build"
+          git config user.email "arcano-build@users.noreply.github.com"
+          git add downloads/ArcanoConector-Mac-arm64.tar.gz downloads/ArcanoConector-Mac-x64.tar.gz downloads/ArcanoConector-Mac.versao
+          git diff --cached --quiet && exit 0
+          git commit -m "Arcano Conector para Mac"
+          ok=0; for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push && { ok=1; break; }; git rebase --abort 2>/dev/null; sleep 5; done; [ "$ok" = 1 ] || { echo "não consegui publicar"; exit 1; }

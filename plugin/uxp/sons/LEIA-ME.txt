@@ -1,0 +1,12 @@
+Sons do Arcano Motion
+
+sfx-kit.json = os dados do "SFX Kit" da Wyzowl (https://github.com/wyzowl/sfx-kit), 320 efeitos sonoros
+sintetizados por código. Licença CC0 1.0: livre para qualquer uso, comercial ou não, sem crédito obrigatório
+(crédito opcional: "SFX Kit by Wyzowl"). Os arquivos WAV não vêm no instalador: o painel baixa cada som na
+primeira vez que usa e guarda na pasta Biblioteca/SFX Kit.
+
+Sons da internet (ferramenta sons_buscar com internet): busca no Openverse (https://openverse.org), só com
+licença CC0 ou domínio público.
+
+Regras de colocação (momento de cada som) tiradas do estudo de filmes profissionais do earshot
+(https://github.com/Leonxlnx/earshot, licença MIT).
