@@ -2099,6 +2099,49 @@ def placa_caiu(r):
     (pathlib.Path(r) / m).write_text(t, encoding="utf-8")
 
 
+def sem_opengl_no_windows(r):
+    """07/12/2026: no notebook (GTX 1650 + Radeon integrada da AMD) a 0.26 fechava ao abrir com
+    "LoadLibrary failed with error 87" (código de saída 87). O retrato do travamento mostra o
+    opengl32.dll carregando o driver OpenGL da AMD (atig6pxx.dll), que é o que dá esse erro em
+    notebook com duas placas. No modo automático o wgpu procura placa em TODOS os jeitos, OpenGL
+    incluído, e só procurar já carrega esse driver. No Windows o automático agora usa só DX12 e
+    Vulkan (janela e compositor). OpenGL só se a pessoa escolher em Configurações (ou WGPU_BACKEND)."""
+    troca(r, "apps/effectcraft/src/main.rs",
+          "        if let Some(b) = backends {\n            setup.instance_descriptor.backends = b;\n        }\n",
+          "        if let Some(b) = backends {\n            setup.instance_descriptor.backends = b;\n        }"
+          " else if cfg!(target_os = \"windows\") && std::env::var_os(\"WGPU_BACKEND\").is_none() {\n"
+          "            // Arcano: sem OpenGL no automático (driver OpenGL da AMD: erro 87 em notebook com duas placas).\n"
+          "            setup.instance_descriptor.backends = eframe::wgpu::Backends::DX12 | eframe::wgpu::Backends::VULKAN;\n"
+          "        }\n")
+    troca(r, "crates/gpu/src/context.rs",
+          "            desc = desc.with_env();\n",
+          "            desc = desc.with_env();\n"
+          "            // Arcano: no Windows, sem OpenGL quando WGPU_BACKEND não escolhe (erro 87 do driver da AMD).\n"
+          "            if cfg!(target_os = \"windows\") && std::env::var_os(\"WGPU_BACKEND\").is_none() {\n"
+          "                desc.backends = wgpu::Backends::DX12 | wgpu::Backends::VULKAN;\n"
+          "            }\n")
+    # Quem já caiu nisso ficou com "OpenGL" gravado (a 0.26 troca sozinha depois da queda) e continuaria
+    # no erro: uma vez só, a versão nova volta esse ajuste pro automático e apaga a marca da abertura que caiu.
+    troca(r, "apps/effectcraft/src/main.rs",
+          "    let mut launch = launch_guard::Launch::begin(effectcraft_host::config_dir().as_deref(), backend_override.is_some());\n",
+          "    if cfg!(target_os = \"windows\")\n"
+          "        && backend_override.is_none()\n"
+          "        && let Some(dir) = effectcraft_host::config_dir()\n"
+          "        && !dir.join(\"arcano-sem-opengl\").exists()\n"
+          "    {\n"
+          "        let prefs = dir.join(\"prefs.json\");\n"
+          "        if let Ok(t) = std::fs::read_to_string(&prefs)\n"
+          "            && t.contains(\"\\\"windowGraphics\\\": \\\"gl\\\"\")\n"
+          "        {\n"
+          "            let _ = std::fs::write(&prefs, t.replace(\"\\\"windowGraphics\\\": \\\"gl\\\"\", \"\\\"windowGraphics\\\": \\\"auto\\\"\"));\n"
+          "            let _ = std::fs::remove_file(dir.join(\"launch-pending\"));\n"
+          "            log::warn!(\"Arcano: ajuste da placa de vídeo voltou do OpenGL para o automático (sem OpenGL no Windows)\");\n"
+          "        }\n"
+          "        let _ = std::fs::write(dir.join(\"arcano-sem-opengl\"), b\"1\");\n"
+          "    }\n"
+          "    let mut launch = launch_guard::Launch::begin(effectcraft_host::config_dir().as_deref(), backend_override.is_some());\n")
+
+
 def avisos_pc_em_portugues(r):
     """0.26: o original ganhou um ajudante que avisa quando o programa fecha sozinho (grava um relatório no PC,
     não manda nada pra lugar nenhum) e um aviso de janela que não abriu. Os dois em português, sem o link deles."""
@@ -2141,6 +2184,7 @@ def desktop(app, raiz):
         guarda_travamento(raiz)
         placa_caiu(raiz)
         avisos_pc_em_portugues(raiz)
+        sem_opengl_no_windows(raiz)
         # (0.26: saíram o NVENC/decodificador do sistema (programa_leve_pc, desligado desde 10/11) e o modo CapCut
         # (teste só de admin): os dois usavam os codecs do FilmCraft, que o original trocou pelo craft-video.
         # O render é o do original. A versão antiga com eles está em patches/v020.)
