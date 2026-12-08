@@ -1,0 +1,10 @@
+# .ccx (plugin do Photoshop pela Creative Cloud) por dentro é um zip: servido como text/plain o navegador
+# salvava como .zip e não abria na Creative Cloud. Agora vai como download com o nome .ccx.
+AddType application/octet-stream .ccx
+<IfModule mod_headers.c>
+<FilesMatch "\.ccx$">
+Header set Content-Type "application/octet-stream"
+Header set Content-Disposition "attachment; filename=\"ArcanoDesign.ccx\""
+Header set Cache-Control "no-cache"
+</FilesMatch>
+</IfModule>
