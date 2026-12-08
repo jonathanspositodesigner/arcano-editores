@@ -4,7 +4,7 @@ AddType application/octet-stream .ccx
 <IfModule mod_headers.c>
 <FilesMatch "\.ccx$">
 Header set Content-Type "application/octet-stream"
-Header set Content-Disposition "attachment; filename=\"ArcanoDesign.ccx\""
+Header set Content-Disposition "attachment; filename=ArcanoDesign.ccx"
 Header set Cache-Control "no-cache"
 </FilesMatch>
 </IfModule>
