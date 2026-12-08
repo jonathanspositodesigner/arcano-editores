@@ -15,8 +15,8 @@
 > Este resumo ajuda na leitura, mas **não substitui** o texto completo abaixo. Se houver diferença, vale o texto completo.
 >
 > - **O que é:** o Arcano Motion é um painel para o Adobe After Effects e o Arcano Design é um painel do mesmo plugin para o Adobe Photoshop. Ambos têm um chat com IA que anima e edita seus projetos, uma biblioteca de efeitos e materiais e presets.
-> - **Licença, não venda:** você recebe uma licença de uso pessoal, limitada e intransferível, para **um computador por vez**. O software, os presets, as instruções da IA e a biblioteca continuam sendo nossos. É proibido copiar, revender, compartilhar conta, fazer engenharia reversa ou usar o produto para criar um concorrente.
-> - **Pagamento e cancelamento:** os planos são mensais (com teste grátis de 7 dias no cartão) ou anuais. Você cancela pela área de membros ou pelo próprio plugin e mantém o acesso até o fim do período pago. Compras pela internet têm o direito de arrependimento de 7 dias previsto no Código de Defesa do Consumidor.
+> - **Licença, não venda:** você recebe uma licença de uso pessoal, limitada e intransferível, para **até 2 computadores ao mesmo tempo**. O software, os presets, as instruções da IA e a biblioteca continuam sendo nossos. É proibido copiar, revender, compartilhar conta, fazer engenharia reversa ou usar o produto para criar um concorrente.
+> - **Pagamento e cancelamento:** os planos são mensais (com teste grátis de 7 dias no cartão) ou anuais. Você cancela pela área de membros ou pelo próprio plugin e mantém o acesso até o fim do período pago. Compras pela internet têm o direito de arrependimento de 7 dias previsto no Código de Defesa do Consumidor. No plano Anual, a garantia é estendida para 15 dias.
 > - **IA tem limites:** o que a IA produz pode conter erros ou se parecer com obras de terceiros. Você deve revisar tudo antes de usar ou entregar para clientes. Os motores Claude e ChatGPT/Codex rodam na **sua própria conta** nesses serviços, com os termos deles.
 > - **Faça backup:** o plugin mexe nos seus projetos do After Effects e do Photoshop. Salve versões e mantenha cópias de segurança. Não respondemos por travamentos dos programas da Adobe.
 > - **Coletamos dados de uso para melhorar o produto:** registramos, ligados ao e-mail da sua conta, o que você usa no plugin (abas, botões, ferramentas, presets), **o texto das mensagens que você envia ao chat de IA**, as ferramentas que a IA executou (com sucesso, erro e duração), créditos gastos, versão, erros e pedidos para refazer. Também guardamos **pequenas capturas de tela em baixa resolução** da composição ou documento ao fim das tarefas de IA, por cerca de 60 dias. Você pode desligar as capturas nas configurações do plugin. Nunca coletamos senhas ou chaves.
@@ -134,9 +134,9 @@ Para facilitar a leitura, as palavras abaixo têm o seguinte significado neste d
 
 4.2. Você é responsável por manter sua senha em sigilo e por tudo o que acontecer na sua conta. Se perceber uso não autorizado, avise-nos imediatamente pelo e-mail jonathan.lifecazy@gmail.com.
 
-4.3. **Um computador por vez.** Cada Licença permite o uso em **um único computador por vez**. Para controlar isso, o plugin gera e registra um identificador da máquina. Ao ativar em outro computador, a sessão anterior pode ser encerrada.
+4.3. **Até 2 computadores ao mesmo tempo.** Cada Licença permite o uso em **até 2 computadores ao mesmo tempo**. Para controlar isso, o plugin gera e registra um identificador da máquina. Para usar num terceiro computador, você escolhe um dos dois para desconectar.
 
-4.4. A troca de computador é permitida. O uso simultâneo em mais de uma máquina, o revezamento sistemático entre pessoas diferentes ou qualquer forma de dividir uma Licença é proibido (seção 7).
+4.4. A troca de computador é permitida. O uso em mais de 2 computadores ao mesmo tempo, o revezamento sistemático entre pessoas diferentes ou qualquer forma de dividir uma Licença é proibido (seção 7).
 
 4.5. **A conta é pessoal.** Uma conta corresponde a uma pessoa. Empresas e equipes que precisem de mais de um usuário devem contratar uma Licença por pessoa.
 
@@ -242,10 +242,12 @@ j) **acesso indevido:** acessar ou tentar acessar contas, dados ou áreas que n�
 - Depois disso, os recursos pagos, as Artes editáveis e a Biblioteca deixam de estar disponíveis.
 
 8.6. **Direito de arrependimento (art. 49 do CDC).** Como a contratação é feita pela internet, você pode desistir em até **7 dias** contados da contratação ou do primeiro acesso, o que ocorrer por último, conforme o art. 49 da Lei nº 8.078/1990. Nesse caso:
-- devolvemos os valores pagos, atualizados, pelo mesmo meio de pagamento, e pedimos ao processador o estorno quando o pagamento for por cartão;
+- devolvemos os valores pagos (integral ou parcial, conforme o art. 8.7), atualizados, pelo mesmo meio de pagamento, e pedimos ao processador o estorno quando o pagamento for por cartão;
 - o pedido pode ser feito pelo e-mail jonathan.lifecazy@gmail.com ou pelos canais da área de membros.
 
-8.7. **Uso de Créditos durante o arrependimento.** O direito de arrependimento não pode ser afastado por estes Termos. Se, nesse período, você tiver consumido Créditos com gerações de IA, que geram custo real com provedores terceiros, analisaremos o caso de boa-fé. Poderemos discutir com você o abatimento proporcional apenas na medida em que a lei e a jurisprudência admitirem. Na dúvida, prevalece o direito do consumidor.
+8.6.1. **Garantia estendida do plano Anual.** No plano Anual, o prazo do art. 8.6 é estendido para **15 dias** contados da contratação ou do primeiro acesso, o que ocorrer por último, nas mesmas condições (pelo mesmo meio de pagamento, e os arts. 8.7 e 8.10). Nos planos mensais vale o prazo de 7 dias.
+
+8.7. **Uso de Créditos e reembolso.** Dentro do prazo dos arts. 8.6 e 8.6.1: se nenhum Crédito tiver sido usado depois da compra, o reembolso é integral. Se houve qualquer consumo de Créditos, mesmo parcial, o reembolso é parcial, porque o serviço digital já foi usado e gerou custo real com provedores terceiros. Os Créditos que ficaram continuam na sua conta do ArcanoApp. Esta é a regra de toda a plataforma ArcanoApp.
 
 8.8. **Reembolso fora do prazo de arrependimento.** Fora do prazo do art. 8.6:
 - valores de períodos já iniciados não são reembolsáveis, salvo previsão legal, falha do Produto que nos seja imputável ou condição diferente informada na compra;
@@ -527,7 +529,7 @@ a) **Cadastro e conta:** nome, e-mail, senha (armazenada de forma protegida pelo
 b) **Pagamento e fiscais:** valor, data, meio de pagamento, status, identificadores da transação e da assinatura, e CPF de compradores do Brasil.
 - Os dados do cartão são tratados pelo processador de pagamento (Pagar.me, Stripe ou Hotmart). Nós não armazenamos o número completo do cartão.
 
-c) **Licença e dispositivo:** identificador da máquina, versão do plugin, programa e sistema operacional, usados para o controle de "um computador por vez".
+c) **Licença e dispositivo:** identificador da máquina, versão do plugin, programa e sistema operacional, usados para o controle de "até 2 computadores ao mesmo tempo".
 
 d) **Registro de aceite:** versão dos Termos, data e hora, e-mail, identificador da máquina e versão do plugin.
 
@@ -567,7 +569,7 @@ i) **Atendimento:** mensagens e anexos que você nos envia no suporte.
 
 ### 15.5. Decisões automatizadas
 
-15.5.1. Podemos usar regras automáticas para segurança e prevenção a fraude, por exemplo para detectar uso simultâneo em várias máquinas.
+15.5.1. Podemos usar regras automáticas para segurança e prevenção a fraude, por exemplo para detectar uso em mais computadores do que a Licença permite.
 
 15.5.2. Você tem direito de pedir a revisão de decisões tomadas unicamente com base em tratamento automatizado que afetem seus interesses (art. 20 da LGPD). Medidas definitivas, como o encerramento da conta, passam por análise humana.
 

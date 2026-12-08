@@ -12,6 +12,8 @@
 <div class="carregando" id="carregando" hidden><div class="carregando-caixa"><img src="img/logo-carregando.webp" alt=""><span class="carregando-txt" id="carregando-txt">Aplicando...</span></div></div>
 
 <!-- ================= LICENÇA ================= -->
+<div class="capa-assinante" id="capa-assinante" hidden><div class="capa-assinante-cx"><div class="capa-assinante-cad" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><div class="capa-assinante-tit" id="capa-assinante-tit">Só para assinantes</div><p class="capa-assinante-txt">Assine o Arcano Motion para liberar o chat com IA, os presets, a biblioteca, a IA de imagem, vídeo e áudio e todos os efeitos.</p><button class="btn btn-teste" id="capa-assinante-btn" type="button">Assinar agora</button></div></div>
+<div class="aviso-assinante" id="aviso-assinante" role="status" hidden><p class="aviso-assinante-txt"><b id="aviso-assinante-tit"></b><span>Assine e libere tudo: todos os efeitos, o chat, os presets e a biblioteca.</span></p><button class="btn btn-teste btn-mini" id="aviso-assinante-btn" type="button">Assinar agora</button></div>
 <section id="tela-licenca" class="tela tela-licenca" hidden>
   <div class="lic-caixa">
     <div class="lic-marca"><img class="lic-logo" src="img/marca-pilula.png" alt="" aria-hidden="true"><span class="lic-nome">Arcano Motion</span></div>
@@ -20,6 +22,13 @@
     </div>
     <p class="lic-aviso" id="lic-aviso" role="status" hidden></p>
     <div id="lic-form">
+      <div class="lic-teste" id="lic-teste-cta">
+        <div class="lic-teste-tit">Teste grátis por 24 horas</div>
+        <ul class="lic-teste-lista"><li>O plugin inteiro liberado</li><li>Sem cartão, sem cobrança</li><li>Ganha os créditos de cadastro do ArcanoApp</li></ul>
+        <p class="lic-teste-req">Requisito: ter o <b>Claude Pro</b> ou o <b>ChatGPT Plus</b> (é a IA que anima por você). O teste de 24 h começa quando a IA estiver conectada.</p>
+        <button class="btn btn-teste btn-grande lic-entrar" id="lic-teste-comecar" type="button">Começar meu teste grátis</button>
+      </div>
+      <div class="lic-ou"><span>já tenho conta</span></div>
       <p class="lic-sub">Entre com a sua conta do <b>ArcanoApp</b> (o mesmo e-mail e senha do site).</p>
       <label class="lic-rotulo" for="lic-email">E-mail</label>
       <input class="campo-solo lic-campo" id="lic-email" type="email" autocomplete="username" spellcheck="false" placeholder="seu@email.com">
@@ -31,8 +40,10 @@
     </div>
     <div class="lic-outro" id="lic-outro" hidden>
       <div class="lic-outro-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="13" height="9" rx="1.5"/><path d="M6 16h5M8.5 13v3"/><rect class="a-pc2" x="13" y="10" width="9" height="7" rx="1.2"/><path class="a-pc2" d="M16 20h3M17.5 17v3"/></svg></div>
-      <div class="lic-outro-titulo">Sua licença está ativa em outro computador</div>
-      <p class="lic-outro-texto">Ela está em uso em <b id="lic-outro-pc"></b>. <span id="lic-outro-visto"></span> O Arcano Motion funciona em um computador por vez.</p>
+      <div class="lic-outro-titulo" id="lic-outro-titulo">Sua licença está ativa em outro computador</div>
+      <p class="lic-outro-texto" id="lic-outro-texto1">Ela está em uso em <b id="lic-outro-pc"></b>. <span id="lic-outro-visto"></span> O Arcano Motion funciona em até 2 computadores ao mesmo tempo.</p>
+      <p class="lic-outro-texto" id="lic-outro-texto2" hidden>A sua conta já está conectada em 2 computadores, o limite. Escolha um pra desconectar e usar aqui:</p>
+      <div class="lic-pcs" id="lic-pcs" hidden></div>
       <button class="btn btn-primario btn-grande lic-entrar" id="lic-assumir" type="button">Desconectar o outro e usar aqui</button>
       <button class="btn lic-entrar" id="lic-cancelar" type="button">Sair desta conta</button>
     </div>
@@ -44,6 +55,10 @@
       <input class="campo-solo lic-campo" id="lic-cad-email" type="email" autocomplete="email" spellcheck="false" placeholder="seu@email.com">
       <label class="lic-rotulo" for="lic-cad-senha">Senha</label>
       <div class="campo"><input id="lic-cad-senha" type="password" autocomplete="new-password" placeholder="No mínimo 6 caracteres"><button class="btn btn-campo" id="lic-cad-ver" type="button">Mostrar</button></div>
+      <div id="lic-cad-whats-bloco" hidden>
+        <label class="lic-rotulo" for="lic-cad-whats">Seu WhatsApp (com DDD)</label>
+        <input class="campo-solo lic-campo" id="lic-cad-whats" type="tel" autocomplete="tel" maxlength="20" placeholder="(11) 91234-5678">
+      </div>
       <button class="btn btn-primario btn-grande lic-entrar" id="lic-cad-criar" type="button">Criar conta</button>
       <div class="lic-links"><button class="link-inline" id="lic-cad-voltar" type="button">Já tenho conta</button><span>·</span><button class="link-inline" id="lic-cad-suporte" type="button">Suporte</button></div>
     </div>
@@ -56,11 +71,30 @@
       <div class="lic-links"><button class="link-inline" id="lic-conf-voltar" type="button">Voltar</button><span>·</span><button class="link-inline" id="lic-conf-suporte" type="button">Suporte</button></div>
     </div>
     <div class="lic-outro" id="lic-semlic" hidden>
+      <div class="lic-teste" id="lic-teste-bloco" hidden>
+        <div class="lic-teste-tit">Teste grátis por 24 horas</div>
+        <ul class="lic-teste-lista"><li>O plugin inteiro liberado por 1 dia</li><li>Sem cartão, sem cobrança</li></ul>
+        <p class="lic-teste-req">Requisito: ter o <b>Claude Pro</b> ou o <b>ChatGPT Plus</b> (é a IA que anima por você). O teste de 24 h começa quando a IA estiver conectada.</p>
+        <label class="lic-rotulo" for="lic-teste-whats">Seu WhatsApp (com DDD)</label>
+        <input class="campo-solo lic-campo" id="lic-teste-whats" type="tel" autocomplete="tel" maxlength="20" placeholder="(11) 91234-5678">
+        <button class="btn btn-teste btn-grande lic-entrar" id="lic-teste-ativar" type="button">Começar meu teste grátis</button>
+      </div>
+      <div class="lic-fim-teste" id="lic-fim-teste" hidden>
+        <div class="lic-fim-tag">Seu teste grátis acabou</div>
+        <div class="lic-fim-tit">Continue criando com o Arcano Motion</div>
+        <ul class="lic-teste-lista"><li>Chat com IA que anima e faz design por você</li><li>Todos os presets, efeitos, câmera 3D e biblioteca</li><li>Imagem, vídeo e narração com IA</li></ul>
+      </div>
       <div class="lic-acesso-titulo" id="lic-acesso-titulo" hidden>Escolha como liberar o Arcano Motion</div>
       <div class="lic-parcela" id="lic-parcela" hidden>
         <div class="lic-parcela-txt" id="lic-parcela-txt">Pagar parcela</div>
         <p class="lic-op-texto">Pague a parcela no Pix para liberar de novo. O plugin libera sozinho assim que o Pix cair.</p>
         <button class="btn btn-primario btn-grande lic-entrar" id="lic-parcela-pagar" type="button">Pagar parcela no Pix</button>
+      </div>
+      <div class="lic-opcao lic-op-anual" id="lic-op-vitalicio" hidden>
+        <div class="lic-op-cab"><span class="lic-op-nome">Arcano Motion Vitalício</span></div>
+        <p class="lic-op-texto">Pagamento único, acesso para sempre. Escolha o plano: Essencial, Pro ou Completo.</p>
+        <div class="lic-op-botoes"><button class="btn btn-primario lic-entrar" id="lic-vitalicio-ver" type="button">Ver os planos</button></div>
+        <button class="link-inline lic-op-trocar" id="lic-vitalicio-fora" type="button">Está fora do Brasil? Pagar com cartão internacional</button>
       </div>
       <div class="lic-opcao" id="lic-op-mensal" hidden>
         <div class="ia-seg lic-planos" role="tablist" aria-label="Plano">
@@ -86,14 +120,15 @@
         <p class="lic-op-texto">Tudo do Plano Completo (o plugin + mais de 600 artes editáveis) por 1 ano, num pagamento só. Não renova sozinho.</p>
         <p class="lic-op-nota" id="lic-anual-mes" hidden></p>
         <div class="lic-op-botoes" id="lic-anual-br">
-          <button class="btn btn-primario lic-entrar" id="lic-anual-pagar" type="button">Pagar o anual (Pix ou cartão em até 12x)</button>
+          <button class="btn btn-primario lic-entrar" id="lic-anual-pagar" type="button">Pagar o anual (Pix ou cartão, à vista)</button>
         </div>
         <div class="lic-op-botoes" id="lic-anual-intl" hidden>
           <button class="btn btn-primario lic-entrar" id="lic-anual-stripe" type="button">Pagar o anual com cartão internacional</button>
         </div>
       </div>
       <button class="btn lic-entrar" id="lic-ja-comprei" type="button">Já paguei, verificar de novo</button>
-      <div class="lic-links"><button class="link-inline" id="lic-outra-conta" type="button">Entrar com outra conta</button><span>·</span><button class="link-inline" id="lic-semlic-suporte" type="button">Suporte no WhatsApp</button></div>
+      <button class="link-inline lic-agora-nao" id="lic-agora-nao" type="button" hidden>Agora não, continuar no plano grátis</button>
+      <div class="lic-links"><button class="link-inline" id="lic-outra-conta" type="button">Entrar com outra conta</button><span>·</span><button class="link-inline" id="lic-semlic-suporte" type="button">Suporte</button></div>
     </div>
   </div>
 </section>
@@ -103,6 +138,7 @@
   <header class="marca"><span class="marca-simbolo" aria-hidden="true"></span><span class="marca-nome">Arcano Motion</span></header>
   <h1>Conectar o Codex (ChatGPT)</h1>
   <p class="lead">O Arcano Motion conversa com o Codex instalado no seu computador, usando o seu plano do ChatGPT. Clique no botão do passo 2: o plugin instala, abre o login e testa sozinho. Cada bolinha fica verde quando estiver certo.</p>
+    <button class="btn-aula-ia" type="button" data-aula="instalar-ia"><span class="btn-aula-ia-play" aria-hidden="true"></span>Veja a videoaula de como instalar o Claude Code ou o Codex</button>
   <ol class="passos">
     <li class="passo"><span class="passo-num">1</span><div class="passo-corpo">
       <h2>Node.js</h2>
@@ -160,6 +196,7 @@
   <header class="marca"><span class="marca-simbolo" aria-hidden="true"></span><span class="marca-nome">Arcano Motion</span></header>
   <h1>Conectar sua assinatura</h1>
   <p class="lead">O Arcano Motion conversa com o Claude pelo Claude Code instalado no seu computador. Clique no botão do passo 1: o plugin instala, abre o login e testa sozinho. Cada bolinha fica verde quando estiver certo. Precisa de uma assinatura Claude Pro, Max ou Team.</p>
+    <button class="btn-aula-ia" type="button" data-aula="instalar-ia"><span class="btn-aula-ia-play" aria-hidden="true"></span>Veja a videoaula de como instalar o Claude Code ou o Codex</button>
 
   <ol class="passos">
     <li class="passo">
@@ -213,7 +250,7 @@
 <section id="tela-api" class="tela" hidden>
   <header class="marca"><span class="marca-simbolo" aria-hidden="true"></span><span class="marca-nome">Arcano Motion</span></header>
   <h1>Conecte sua chave de API</h1>
-  <p class="lead">Leva uns 3 minutos e é feito uma vez só.</p>
+  <p class="lead">Opção avançada: o Claude roda pela sua chave da Anthropic e você paga o uso direto pra ela (não usa a assinatura do Claude nem os créditos do ArcanoApp). Leva uns 3 minutos e é feito uma vez só.</p>
   <ol class="passos">
     <li class="passo"><span class="passo-num">1</span><div class="passo-corpo">
       <h2>Crie sua conta</h2>
@@ -238,15 +275,17 @@
       </div>
       <div class="acoes">
         <button id="btn-colar" class="btn" type="button">Colar</button>
-        <button id="btn-verificar" class="btn btn-primario" type="button">Verificar chave</button>
+        <button id="btn-verificar" class="btn btn-primario" type="button">Verificar e testar</button>
       </div>
+      <p class="nota" style="margin:6px 0 0">O teste confere a chave e manda uma mensagem de 1 palavra pro Claude (custo de fração de centavo) pra garantir que a conta tem crédito.</p>
       <div class="status" id="status-chave" role="status" aria-live="polite"><span class="lampada" data-estado="vazio"></span><span class="status-texto">Nenhuma chave verificada ainda</span></div>
     </div></li>
   </ol>
   <div class="rodape-acoes">
-    <button id="btn-continuar" class="btn btn-primario btn-grande" type="button" disabled>Começar</button>
+    <button id="btn-continuar" class="btn btn-primario btn-grande" type="button" disabled>Usar a chave no chat</button>
     <button class="btn" data-ir="tela-modo" type="button">Voltar</button>
   </div>
+  <p class="nota"><button class="link-discreto" id="btn-remover-chave" type="button" hidden>Remover a chave salva</button></p>
   <p class="nota">Sua chave fica salva só neste computador e só é enviada para a Anthropic.</p>
 </section>
 
@@ -258,6 +297,7 @@
       <div class="topo-titulo"><span class="aba-titulo" id="aba-titulo">Chat IA</span><span class="aba-desc" id="aba-desc"></span></div>
       <button class="btn-plus-topo" id="btn-plus" type="button" hidden aria-label="Arcano+"><svg class="ic-plus" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="grad-plus-topo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9a0ff"/><stop offset=".55" stop-color="#9d7cff"/><stop offset="1" stop-color="#ff5cc8"/></linearGradient></defs><rect x="1" y="1" width="22" height="22" rx="7" fill="url(#grad-plus-topo)"/><path d="M6.4 17.6 10.7 6.6h1.9l4.3 11" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.4 13.7h6.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M18.6 3.6v3.8M16.7 5.5h3.8" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg></button>
       <button class="chip-creditos" id="chip-creditos" type="button" hidden><span class="chip-ic" aria-hidden="true">&#9670;</span><span class="creditos-valor">—</span><span class="chip-mais" aria-hidden="true">+</span></button>
+      <button class="btn-conta-topo" id="btn-conta-topo" type="button" aria-label="Conta e ajustes" title="Conta e ajustes"><span>?</span></button>
       <span class="motor-topo" id="motor-topo"></span>
       <span class="conexao" id="status-topo" role="status" title="Verificando..."><span class="lampada" data-estado="verificando"></span><span class="status-texto so-leitor">Verificando...</span></span>
       <div class="menu">
@@ -265,7 +305,8 @@
         <div class="menu-lista" id="menu-lista" role="menu" hidden>
           <button class="menu-item" id="btn-nova" type="button" role="menuitem">Nova conversa</button>
           <button class="menu-item" id="btn-config" type="button" role="menuitem">Ajustes</button>
-          <button class="menu-item" id="btn-suporte" type="button" role="menuitem">Suporte (WhatsApp)</button>
+          <button class="menu-item" id="btn-missao" type="button" role="menuitem" hidden>Reativar Missão Arcano</button>
+          <button class="menu-item" id="btn-suporte" type="button" role="menuitem">Suporte</button>
           <button class="menu-item" id="btn-termos" type="button" role="menuitem">Termos e privacidade</button>
         </div>
       </div>
@@ -275,14 +316,22 @@
       <nav class="abas" role="tablist" id="abas" aria-label="Ferramentas do Arcano Motion"></nav>
       <button class="abas-seta dir" id="abas-dir" type="button" aria-label="Ver mais abas" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
     </div>
+    <div class="faixa-plano" id="faixa-plano" hidden><span class="faixa-plano-txt" id="faixa-plano-txt"></span><button class="btn btn-mini btn-teste" id="faixa-plano-assinar" type="button">Assinar</button></div>
+    <!-- oferta do vitalício pra quem está no mensal do Pix (01/12/2026): preenchida por atualizarFaixaVitalicio() no app.js -->
+    <div class="faixa-vit" id="faixa-vit" hidden><button class="faixa-vit-txt" id="faixa-vit-abrir" type="button"><span class="faixa-vit-fogo" aria-hidden="true">&#128293;</span><b>Vitalício:</b> <s id="faixa-vit-de"></s> <b class="faixa-vit-por" id="faixa-vit-por"></b> <span id="faixa-vit-off"></span></button><button class="faixa-vit-ver" id="faixa-vit-ver" type="button">Ver oferta</button><button class="faixa-vit-x" id="faixa-vit-x" type="button" aria-label="Fechar">&times;</button></div>
     <!-- sub-abas do Parallax: Parallax, Pontos de foco e FX Câmera 3D -->
     <nav class="sub-abas" id="sub-abas" role="tablist" aria-label="Parallax e câmera" hidden></nav>
   </header>
 
+  <!-- primeiros passos (1ª vitória de quem acabou de assinar): montado por montarPrimeirosPassos() no app.js -->
+  <div class="pvit" id="pvit" hidden></div>
+  <button class="pvit-pilula" id="pvit-pilula" type="button" hidden><span class="pvit-anel" id="pvit-anel"></span><span id="pvit-pilula-txt">Primeiros passos</span></button>
   <!-- aba Chat sem IA configurada: escolhe a IA aqui; as outras abas funcionam normal -->
   <div class="chat-config" id="chat-config" hidden>
     <h1>Configure a IA do chat</h1>
+    <div class="chat-config-teste" id="chat-config-teste" hidden><b>Falta só isso pro seu teste grátis de 24 h começar.</b> Conecte o seu Claude ou o seu ChatGPT abaixo: o relógio do teste só começa a contar quando a IA estiver funcionando. Requisito: <b>Claude Pro</b> (ou Max) ou <b>ChatGPT Plus</b> (ou Pro). No plano grátis e no Go do ChatGPT o Codex é só um teste limitado.</div>
     <p class="lead">Para usar o chat de IA, conecte o seu Claude ou o seu ChatGPT. É o jeito certo de usar: a conversa roda no seu plano e não gasta créditos do ArcanoApp.</p>
+    <button class="btn-aula-ia" type="button" data-aula="instalar-ia"><span class="btn-aula-ia-play" aria-hidden="true"></span>Veja a videoaula de como instalar o Claude Code ou o Codex</button>
 
     <button class="opcao opcao-motor opcao-recomendada" data-motor="claude" type="button">
       <span class="motor-ic motor-ic-claude" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg></span>
@@ -294,7 +343,7 @@
       <span class="opcao-corpo"><span class="opcao-titulo">Codex (ChatGPT) <span class="motor-selo"></span></span>
       <span class="opcao-texto">Usa o seu plano do ChatGPT pelo Codex da OpenAI. A gente instala e conecta pra você em poucos cliques.</span></span>
     </button>
-    <div class="ia-nativa-bloco">
+    <div class="ia-nativa-bloco" hidden>
       <span class="ia-nativa-pergunta">Não tem Claude nem ChatGPT?</span>
       <button class="btn btn-mini ia-nativa-btn" data-motor="arcano" type="button">Usar a IA nativa (gasta créditos)</button>
     </div>
@@ -303,12 +352,7 @@
 
   <div class="mensagens" id="mensagens">
     <div class="vazio" id="chat-vazio">
-      <p class="vazio-titulo">O que vamos animar?</p>
-      <p>Clique num exemplo ou escreva o seu:</p>
-      <button class="sugestao sugestao-destaque" type="button" data-preset="propor">Analisa toda a comp e as precomps e me propõe uma animação de 15s em beats para eu aprovar</button>
-      <button class="sugestao" type="button">O que tem nessa comp?</button>
-      <button class="sugestao" type="button">Pega a layer selecionada e faz ela balançar como se estivesse pendurada numa corrente, bem realista</button>
-      <button class="sugestao" type="button">Cria uma comp 1080x1920 com o texto PROMOÇÃO entrando de baixo com um quique</button>
+      <p class="vazio-titulo vazio-arraste">Arraste um preset ou digite sua mensagem.</p>
     </div>
   </div>
 
@@ -322,8 +366,21 @@
     </div>
   </div>
 
+  <!-- Copiar uma referência (24/11/2026): entrada, fábrica de Piros e resultado, montados em app.js (crDesenhar) -->
+  <div class="painel-copiar painel-aba" id="painel-copiar" hidden></div>
+
   <!-- Monte sua animação (sub-aba de Presets): montado em app.js -->
   <div class="painel-montar painel-aba" id="painel-montar" hidden></div>
+
+  <!-- Projetos de After prontos (1.2.57): lista do banco (am_projetos_listar), montada em app.js -->
+  <div class="painel-projetos painel-aba" id="painel-projetos" hidden>
+    <div class="pj-topo" id="pj-topo"></div>
+    <div class="pp-seg" id="pj-seg" role="tablist" aria-label="Projetos grátis ou pagos"></div>
+    <div class="pp-filtros" id="pj-filtros"></div>
+    <div class="pj-assinar" id="pj-assinar" hidden><span>Estes projetos são para assinantes do Arcano Motion.</span><button class="btn btn-mini btn-teste" id="pj-assinar-btn" type="button">Assinar</button></div>
+    <div class="pj-nota nota" id="pj-nota"></div>
+    <div class="grade-presets pp-mosaico" id="pj-grade"></div>
+  </div>
 
   <div class="painel-ia painel-aba" id="painel-ia" hidden>
     <div class="ia-conexao" id="ia-conexao">
@@ -337,13 +394,28 @@
     <div class="ia-origem ia-cartoes" role="radiogroup" aria-label="Imagem de origem">
       <label><input type="radio" name="ia-origem" value="camada" checked><span>Camada selecionada</span></label>
       <label><input type="radio" name="ia-origem" value="frame"><span>Frame da comp</span></label>
+      <label id="ia-origem-texto"><input type="radio" name="ia-origem" value="nenhuma"><span>Só o texto</span></label>
     </div>
     <div class="ia-selecao" id="ia-selecao"><span class="lampada" data-estado="verificando"></span><span id="ia-selecao-txt">Clique numa camada de imagem na timeline</span></div>
 
     <div class="ia-passo"><span class="ia-num">2</span><label class="ia-passo-titulo" for="ia-prompt">O que acontece no vídeo?</label></div>
     <textarea id="ia-prompt" class="ia-texto" rows="4" placeholder="Ex.: a câmera se aproxima devagar e o cabelo dela balança com o vento."></textarea>
+    <div class="img-refs">
+      <label class="img-refs-add" for="ia-arquivos" id="ia-btn-refs"><span aria-hidden="true">+</span> Adicionar referência <span class="img-refs-cont" id="ia-refs-cont"></span></label>
+      <input type="file" id="ia-arquivos" accept="image/png,image/jpeg,image/webp" multiple hidden>
+      <div class="img-refs-lista" id="ia-refs-lista"></div>
+      <p class="nota" id="ia-refs-nota" hidden></p>
+    </div>
 
-    <div class="ia-passo"><span class="ia-num">3</span><span class="ia-passo-titulo">Duração e qualidade</span></div>
+    <div class="ia-passo"><span class="ia-num">3</span><span class="ia-passo-titulo">Modelo, duração e qualidade</span></div>
+    <div class="ia-ajuste">
+      <div class="ia-ajuste-topo"><span>Modelo</span></div>
+      <select id="ia-modelo"><option value="grok" selected>Grok 1.5 · rápido e econômico</option><option value="magi">MAGI-2 · 1080p, até 30 s, com som</option><option value="h3">MiniMax H3 · com som</option></select>
+    </div>
+    <div class="ia-ajuste" id="ia-prop-caixa" hidden>
+      <div class="ia-ajuste-topo"><span>Proporção</span></div>
+      <select id="ia-proporcao" data-segmentar="3"><option value="9:16" selected>9:16</option><option value="16:9">16:9</option><option value="1:1">1:1</option><option value="4:3">4:3</option><option value="3:4">3:4</option><option value="21:9">21:9</option></select>
+    </div>
     <div class="ia-ajuste">
       <div class="ia-ajuste-topo"><span>Duração</span></div>
       <div class="ia-dur"><input type="range" id="ia-duracao-slider" min="1" max="15" step="1" value="6" aria-label="Duração"><b id="ia-duracao-valor">6 s</b></div>
@@ -381,7 +453,11 @@
       <p class="nota" id="img-refs-nota" hidden></p>
     </div>
 
-    <div class="ia-passo"><span class="ia-num">3</span><span class="ia-passo-titulo">Formato</span></div>
+    <div class="ia-passo"><span class="ia-num">3</span><span class="ia-passo-titulo">Modelo e formato</span></div>
+    <div class="ia-ajuste">
+      <div class="ia-ajuste-topo"><span>Modelo</span></div>
+      <select id="img-modelo"><option value="gpt" selected>GPT Image 2.5</option><option value="nano">Nano Banana 2.1</option><option value="seedream">Seedream 5.5</option></select>
+    </div>
     <div class="ia-ajuste">
       <div class="ia-ajuste-topo"><span>Qualidade</span></div>
       <select id="img-resolucao" data-segmentar="1"><option value="1K" selected>1K</option><option value="2K">2K</option><option value="4K">4K</option></select>
@@ -390,7 +466,7 @@
       <div class="ia-ajuste-topo"><span>Proporção</span></div>
       <select id="img-proporcao" data-segmentar="5"><option value="auto" selected>Auto</option><option value="1:1">1:1</option><option value="16:9">16:9</option><option value="9:16">9:16</option><option value="4:5">4:5</option><option value="3:2">3:2</option><option value="4:3">4:3</option><option value="3:4">3:4</option><option value="2:3">2:3</option><option value="21:9">21:9</option><option value="9:21">9:21</option><option value="5:4">5:4</option><option value="2:1">2:1</option><option value="1:2">1:2</option></select>
     </div>
-    <div class="ia-ajuste">
+    <div class="ia-ajuste" hidden>
       <div class="ia-ajuste-topo"><span>Fundo</span></div>
       <select id="img-fundo" data-segmentar="1"><option value="auto" selected>Auto</option><option value="transparent">Transparente</option><option value="opaque">Opaco</option></select>
     </div>
@@ -468,6 +544,10 @@
         <span class="aud-clonar-txt"><b>Usar minha voz clonada</b><small id="aud-clonar-status">Clone a sua voz com a ElevenLabs v4 (teste, só admin)</small></span>
         <span class="aud-clonar-seta" aria-hidden="true">›</span>
       </button>
+      <div class="aud-campo">
+        <label class="aud-rotulo" for="aud-motor">Modelo da voz</label>
+        <select id="aud-motor"></select>
+      </div>
       <div class="aud-campo">
         <label class="aud-rotulo" for="aud-voz">Voz da narração</label>
         <div class="aud-voz-linha">
@@ -597,6 +677,8 @@
 
   <!-- ===== v0.7: novas abas ===== -->
   <div class="painel-aba painel-ferramentas" id="painel-ferramentas" hidden>
+    <button class="mv-montar-card" type="button" data-ir-aba="autoedit" id="btn-autoedit" hidden><span class="mmc-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8.2 8.3 20 16M8.2 15.7 20 8"/></svg></span><span class="mmc-txt"><b>Auto Edit (teste, só admin)</b><small>Corta os silêncios do vídeo falado e faz a legenda</small></span><span class="mmc-seta" aria-hidden="true">&#8250;</span></button>
+    <button class="mv-montar-card" type="button" data-ir-aba="montar"><span class="mmc-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></span><span class="mmc-txt"><b>Monte sua animação</b><small>Escolha as partes e a IA anima a comp</small></span><span class="mmc-seta" aria-hidden="true">&#8250;</span></button>
     <div id="lista-ferramentas"></div>
     <p class="nota dica-clique" id="dica-ferramentas">Clique num efeito para ver a prévia e ajustar. <b>Clique direito</b> aplica direto com as últimas opções. Ctrl+Z no After desfaz tudo de uma vez.</p>
     <div class="ferr-detalhe" id="ferr-detalhe" hidden></div>
@@ -611,6 +693,31 @@
     <div id="lista-presets-ps"></div>
   </div>
 
+  <!-- Auto Edit (1.5.46, teste só admin): corte de silêncio + legenda do vídeo falado -->
+  <div class="painel-aba painel-autoedit" id="painel-autoedit" hidden>
+    <div class="rh-topo"><button class="btn btn-mini" type="button" id="ae-voltar">&#8592; Efeitos</button></div>
+    <p class="nota">Selecione a camada do vídeo falado (o arquivo de vídeo, não uma precomp) e clique em Aplicar. A original fica como BACKUP desligada; Ctrl+Z desfaz.</p>
+    <div class="ae-grupo">
+      <label class="ae-linha ae-chk"><input type="checkbox" id="ae-cortar" checked> <b>Cortar os silêncios</b></label>
+      <label class="ae-linha">Sensibilidade (dB abaixo da fala) <input class="ae-num" id="ae-sens" type="number" min="8" max="45" step="1" value="24"></label>
+      <label class="ae-linha">Pausa mínima pra cortar (s) <input class="ae-num" id="ae-pausa" type="number" min="0.1" max="3" step="0.05" value="0.35"></label>
+      <label class="ae-linha">Margem antes e depois da fala (s) <input class="ae-num" id="ae-margem" type="number" min="0" max="1" step="0.02" value="0.12"></label>
+    </div>
+    <div class="ae-grupo">
+      <label class="ae-linha ae-chk"><input type="checkbox" id="ae-legenda" checked> <b>Gerar legenda</b></label>
+      <label class="ae-linha">Idioma da fala <select id="ae-idioma"><option value="pt">Português</option><option value="es">Espanhol</option><option value="en">Inglês</option></select></label>
+      <label class="ae-linha">Palavras por bloco <input class="ae-num" id="ae-palavras" type="number" min="1" max="6" step="1" value="3"></label>
+      <label class="ae-linha">Fonte (nome PostScript) <input class="ae-txt" id="ae-fonte" type="text" value="Montserrat-ExtraBold"></label>
+      <label class="ae-linha">Tamanho (% da altura) <input class="ae-num" id="ae-tamanho" type="number" min="2" max="15" step="0.5" value="5.5"></label>
+      <label class="ae-linha">Altura na tela (% de cima) <input class="ae-num" id="ae-y" type="number" min="10" max="95" step="1" value="72"></label>
+      <label class="ae-linha">Cor <input id="ae-cor" type="color" value="#ffffff"></label>
+      <label class="ae-linha ae-chk"><input type="checkbox" id="ae-caixa" checked> Caixa alta</label>
+      <label class="ae-linha ae-chk"><input type="checkbox" id="ae-pop" checked> Entrada com "pop"</label>
+    </div>
+    <button class="btn btn-primario" type="button" id="ae-aplicar">Aplicar Auto Edit</button>
+    <p class="nota ae-status" id="ae-status"></p>
+  </div>
+
   <div class="painel-aba painel-editar" id="painel-editar" hidden>
     <div class="editar-camada vazio" id="editar-camada">Clique numa camada na timeline para ver os efeitos do Arcano nela.</div>
     <div class="editar-lista" id="editar-lista"></div>
@@ -618,6 +725,7 @@
   </div>
 
   <div class="painel-aba painel-animar" id="painel-animar" hidden>
+    <button class="mv-montar-card" type="button" data-ir-aba="montar"><span class="mmc-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></span><span class="mmc-txt"><b>Monte sua animação</b><small>Escolha as partes e a IA anima a comp</small></span><span class="mmc-seta" aria-hidden="true">&#8250;</span></button>
     <div class="pp-biblio mv-biblio">
       <nav class="pp-pastas mv-pastas" id="mv-pastas" aria-label="Pastas de animações"></nav>
       <div class="pp-conteudo">
@@ -728,6 +836,11 @@
   </div>
 
   <div class="painel-aba painel-conta" id="painel-conta" hidden>
+    <div class="cartao-bloco cartao-gratis" id="conta-gratis">
+      <div class="bloco-titulo">Seu plano: grátis</div>
+      <p class="linha-info">Animar, Parallax e 11 efeitos liberados. Assine para liberar o chat com IA, os presets, a biblioteca e tudo mais.</p>
+      <div class="acoes"><button class="btn btn-mini btn-teste" id="conta-gratis-assinar" type="button">Assinar agora</button></div>
+    </div>
     <div class="cartao-bloco cartao-conta">
       <div class="bloco-titulo">Conta ArcanoApp</div>
       <div class="linha-info"><span class="lampada" data-estado="ok"></span><span id="conta-app-email"></span></div>
@@ -741,37 +854,61 @@
         <button class="idioma-op" type="button" data-idioma="pt">Português</button><button class="idioma-op" type="button" data-idioma="en">English</button><button class="idioma-op" type="button" data-idioma="es">Español</button>
       </div>
     </div>
-    <div class="cartao-bloco cartao-plus" id="conta-plus">
+    <div class="cartao-bloco so-assinante cartao-plus" id="conta-plus">
       <div class="bloco-titulo">Seu acesso</div>
       <div class="linha-info"><span id="conta-plus-status"></span></div>
       <div class="acoes" id="conta-plus-acoes"></div>
     </div>
-    <div class="cartao-bloco" id="conta-remoto">
+    <div class="cartao-bloco so-assinante" id="conta-remoto">
       <div class="bloco-titulo">Controle remoto pelo celular</div>
       <div class="linha-info"><span id="conta-remoto-status"></span></div>
       <div class="acoes"><button class="btn btn-mini btn-primario" id="conta-remoto-btn" type="button">Ligar controle remoto</button></div>
     </div>
-    <div class="cartao-bloco">
+    <div class="cartao-bloco so-assinante">
       <div class="bloco-titulo">Motor de IA do chat</div>
       <div class="motores">
         <button class="motor-mini" data-motor="claude" type="button"><span class="mm-nome">Claude <span class="selo-recomendado">RECOMENDADO</span></span><span class="motor-selo"></span></button>
         <button class="motor-mini" data-motor="codex" type="button"><span class="mm-nome">Codex</span><span class="motor-selo"></span></button>
-        <button class="motor-mini motor-mini-nativa" data-motor="arcano" type="button"><span class="mm-nome">IA nativa <span class="mm-gasta">gasta créditos</span></span><span class="motor-selo"></span></button>
+        <button class="motor-mini motor-mini-nativa" data-motor="arcano" type="button" hidden><span class="mm-nome">IA nativa <span class="mm-gasta">gasta créditos</span></span><span class="motor-selo"></span></button>
       </div>
       <div class="linha-info"><span class="lampada" id="conta-motor-luz" data-estado="vazio"></span><span id="conta-motor">...</span></div>
       <div class="acoes"><button class="btn btn-mini" id="conta-verificar" type="button">Verificar atualização do Claude Code</button><button class="btn btn-mini" id="conta-trocar-claude" type="button" hidden>Sair e entrar com outra conta do Claude</button></div>
+      <div class="api-discreto"><button class="link-discreto" id="conta-usar-api" type="button">Conectar o Claude com chave de API (avançado)</button></div>
     </div>
-    <div class="cartao-bloco">
+    <div class="cartao-bloco so-assinante">
       <div class="bloco-titulo">Gerações pedidas pela IA do chat</div>
       <p class="nota" style="margin-top:0">Quando a IA do chat quiser gerar vídeo ou imagem (gasta créditos do ArcanoApp), o painel pede a sua permissão antes.</p>
       <label class="linha-check"><input type="checkbox" id="conta-ia-sempre"> <span>Sempre aprovar sem perguntar</span></label>
     </div>
-    <div class="cartao-bloco" id="conta-revisao">
+    <div class="cartao-bloco so-assinante" id="conta-aprendizado">
+      <div class="bloco-titulo">Aprendizado</div>
+      <p class="nota" style="margin-top:0">Quando você reclama de algo que a IA fez, ela anota aqui o que não fazer e como fazer no lugar, e lê isso em toda mensagem pra não repetir o erro. Você pode ler, mudar, escrever suas próprias regras e apagar.</p>
+      <label class="linha-check"><input type="checkbox" id="ap-ligado" checked> <span>Aprender com as minhas correções</span></label>
+      <div class="linha-info"><span id="ap-resumo">Nada anotado ainda</span></div>
+      <div class="acoes"><button class="btn btn-mini btn-primario" id="ap-ver" type="button">Ver aprendizado</button></div>
+      <div id="ap-editor" hidden>
+        <textarea id="ap-texto" spellcheck="false" style="width:100%;min-height:220px;resize:vertical;box-sizing:border-box;font-size:12px;line-height:1.45;margin-top:8px"></textarea>
+        <div class="nota" id="ap-conta" style="text-align:right;margin:2px 0 0"></div>
+        <div class="acoes"><button class="btn btn-mini btn-primario" id="ap-salvar" type="button" disabled>Salvar</button><button class="btn btn-mini" id="ap-desfazer" type="button">Desfazer</button><button class="btn btn-mini" id="ap-abrir" type="button">Abrir o arquivo</button><button class="btn btn-mini" id="ap-apagar" type="button">Apagar tudo</button></div>
+        <p class="nota">Uma regra por linha, começando com "- ". Ex.: - Não usar fonte cursiva em título: usar sem serifa pesada.</p>
+      </div>
+    </div>
+    <div class="cartao-bloco so-assinante" id="conta-revisao">
       <div class="bloco-titulo">Revisão automática do vídeo</div>
       <p class="nota" style="margin-top:0">Ligada, a IA confere o que fez (olha os quadros e revisa o vídeo inteiro) antes de dizer que terminou. Fica mais caprichado, mas gasta mais do limite do seu Claude/ChatGPT. Desligada, ela termina direto e você pede a revisão quando quiser.</p>
       <label class="linha-check"><input type="checkbox" id="conta-revisao-auto"> <span>Ligar a revisão automática</span></label>
     </div>
-    <div class="cartao-bloco" id="conta-arquivos">
+    <div class="cartao-bloco" id="conta-agente" hidden>
+      <div class="bloco-titulo">MCP do Claude</div>
+      <p class="nota" style="margin-top:0">Ligado, um Claude de fora (ex.: o Agente Designer) usa as ferramentas deste painel neste computador enquanto ele estiver aberto. O app do Claude deste computador já fica configurado sozinho (feche e abra o app do Claude depois de ligar). Desligado, nada de fora mexe no painel.</p>
+      <label class="linha-check"><input type="checkbox" id="conta-agente-externo" checked> <span>Ativar MCP do Claude</span></label>
+    </div>
+    <div class="cartao-bloco" id="conta-relatorio">
+      <div class="bloco-titulo">Deu algum erro?</div>
+      <p class="nota" style="margin-top:0">O painel guarda um registro dos erros dos últimos 7 dias. Clique em "Gerar relatório de erros": ele salva o arquivo e já copia o texto, é só mandar pro suporte no WhatsApp. Senhas, chaves e tokens não vão no relatório.</p>
+      <div class="acoes" data-relatorio><button class="btn btn-mini btn-primario rel-gerar" type="button">Gerar relatório de erros</button><div class="nota rel-status" hidden style="width:100%;word-break:break-word"></div></div>
+    </div>
+    <div class="cartao-bloco so-assinante" id="conta-arquivos">
       <div class="bloco-titulo">Arquivos do Arcano Motion</div>
       <p class="nota" style="margin-top:0">Onde o painel guarda o que gera e baixa: temporários, Biblioteca, imagens e áudios da IA (quando o projeto ainda não foi salvo) e LUTs. Escolha outro HD se o seu disco estiver cheio. Conta e configurações continuam no lugar de sempre.</p>
       <div class="nota" id="arq-pasta" style="word-break:break-all;color:var(--texto,#e5e5e5)"></div>
@@ -795,9 +932,14 @@
       <div class="nota" id="arq-status"></div>
     </div>
     <div class="cartao-bloco">
+      <div class="bloco-titulo">Formas de pagamento</div>
+      <p class="nota" style="margin-top:0">Cadastre ou remova o cartão do pagamento em 1 clique (fica guardado no Pagar.me).</p>
+      <div class="acoes"><button class="btn btn-mini" id="conta-pagamento" type="button">Meus cartões</button></div>
+    </div>
+    <div class="cartao-bloco">
       <div class="bloco-titulo">Suporte</div>
-      <p class="nota" style="margin-top:0">Dúvidas, problemas ou renovação: fale com a gente no WhatsApp.</p>
-      <div class="acoes"><button class="btn btn-mini btn-whats" id="conta-suporte" type="button">Abrir WhatsApp</button></div>
+      <p class="nota" style="margin-top:0">Dúvidas, problemas ou renovação: mande um pedido de suporte (dá pra falar pelo WhatsApp também).</p>
+      <div class="acoes"><button class="btn btn-mini" id="conta-suporte" type="button">Pedir suporte</button></div>
     </div>
     <div class="cartao-bloco">
       <div class="bloco-titulo">Arcano Motion</div>
@@ -824,10 +966,25 @@
       <div class="mm-divisor"></div>
       <div id="lista-familias"></div>
       <div class="mm-divisor"></div>
-      <div class="mm-promo" id="promo-arcano" hidden><span class="selo-promo">PROMO</span><span>Preço promocional de lançamento: o Arcano Code está gastando menos créditos por resposta por tempo limitado.</span></div>
       <div class="mm-titulo">Esforço</div>
       <div class="esforcos" id="lista-esforcos" role="group" aria-label="Esforço"></div>
       <p class="mm-nota" id="nota-esforco"></p>
+    </div>
+    <div class="menu-mais" id="menu-mais" role="menu" hidden>
+      <div id="mais-raiz">
+        <button class="item-mais" id="mais-arquivos" type="button" role="menuitem"><span class="item-mais-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5 12.3 19.7a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></svg></span><span class="item-mais-txt">Adicionar arquivos ou fotos</span></button>
+        <button class="item-mais" id="mais-preset" type="button" role="menuitem"><span class="item-mais-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg></span><span class="item-mais-txt">Enviar um preset (arquivo)</span></button>
+        <button class="item-mais" id="mais-skills" type="button" role="menuitem"><span class="item-mais-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h9l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M14 3v5h5"/><path d="m9 14 2 2 4-4"/></svg></span><span class="item-mais-txt">Skills</span><span class="item-mais-seta" aria-hidden="true">&#8250;</span></button>
+      </div>
+      <div id="mais-lista-skills" hidden>
+        <button class="item-mais mais-voltar" id="mais-voltar" type="button"><span class="item-mais-seta" aria-hidden="true">&#8249;</span><span class="item-mais-txt">Skills</span></button>
+        <div id="mais-skills-nativas"></div>
+        <div id="mais-skills-minhas" hidden></div>
+        <p class="mais-vazio" id="mais-skills-vazio" hidden></p>
+        <button class="item-mais mais-ver" id="mais-ver-skills" type="button"><span class="item-mais-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span class="item-mais-txt">Ver todas as skills</span><span class="item-mais-seta" aria-hidden="true">&#8250;</span></button>
+        <button class="item-mais mais-add" id="mais-add-skill" type="button"><span class="item-mais-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="item-mais-txt">Adicionar skill</span></button>
+        <p class="mais-aviso" id="mais-aviso" hidden></p>
+      </div>
     </div>
     <div class="trabalhando" id="trabalhando" hidden><span class="lampada" data-estado="verificando"></span><span id="trabalhando-txt">O Claude está trabalhando...</span></div>
     <div class="dica-remoto" id="dica-remoto" hidden><span class="dica-remoto-ic" id="dica-remoto-ic" aria-hidden="true"></span><span class="dica-remoto-txt"><b>Novo:</b> comande este After pelo celular e receba o vídeo pronto.</span><button class="link-mini" id="dica-remoto-abrir" type="button">Ativar</button><button class="dica-remoto-x" id="dica-remoto-x" type="button" aria-label="Fechar dica">&times;</button></div>
@@ -835,7 +992,7 @@
     <textarea id="campo-msg" rows="2" placeholder="Escreva o que quer no After..." title="Enter envia · Shift+Enter quebra linha · Ctrl+Z no After desfaz" aria-label="Mensagem"></textarea>
     <div class="rodape-chat">
       <div class="info-rodape">
-        <button class="btn-anexo" id="btn-anexo" type="button" title="Mandar arquivos para o projeto: logo, PSD, imagens, vídeos, áudio, PDF/AI, fontes e textos com as cores da marca. Também dá para arrastar para o chat." aria-label="Anexar arquivos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5 12.3 19.7a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></svg></button>
+        <button class="btn-anexo btn-mais" id="btn-anexo" type="button" title="Adicionar arquivos, fotos e skills" aria-label="Adicionar arquivos, fotos e skills" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         <button class="btn-remoto" id="btn-remoto" type="button" hidden aria-label="Controle remoto ligado"></button>
         <button class="btn-modelo" id="btn-modelo" type="button" aria-haspopup="true" aria-expanded="false" title="Modelo e esforço"><span id="btn-modelo-txt">Automático</span> <span aria-hidden="true">&#9662;</span></button>
         <span class="info-item modelo-usado" id="modelo-usado" title="Modelo que respondeu por último"></span>
@@ -843,8 +1000,8 @@
           <svg class="anel" viewBox="0 0 20 20" aria-hidden="true"><circle class="anel-fundo" cx="10" cy="10" r="8"></circle><circle class="anel-valor" id="anel-valor" cx="10" cy="10" r="8"></circle></svg>
           <span class="uso-texto" id="uso5h-txt">—</span>
         </button>
-        <label class="info-item chk-skill" title="Direção de arte avançada nas artes novas: cor, fonte, composição e refino. Desligado, a IA trabalha como antes."><input type="checkbox" id="chk-skill-design"><span>Skill Arcano Design</span></label>
-        <label class="info-item chk-skill" title="Motion avançado para qualquer tipo de peça: curvas, coreografia, texto cinético, números e transições no padrão das melhores skills de animação. Desligado, a IA anima como antes."><input type="checkbox" id="chk-skill-motion"><span>Skill Arcano Motion</span></label>
+        <label class="info-item chk-skill" hidden title="Direção de arte avançada nas artes novas: cor, fonte, composição e refino. Desligado, a IA trabalha como antes."><input type="checkbox" id="chk-skill-design"><span>Skill Arcano Design</span></label>
+        <label class="info-item chk-skill" hidden title="Motion avançado para qualquer tipo de peça: curvas, coreografia, texto cinético, números e transições no padrão das melhores skills de animação. Desligado, a IA anima como antes."><input type="checkbox" id="chk-skill-motion"><span>Skill Arcano Motion</span></label>
         <span class="info-item" id="contexto-txt" title="Tokens de contexto da conversa atual"></span>
       </div>
       <button class="btn btn-mini" id="btn-parar" type="button" hidden>Parar</button>
@@ -910,8 +1067,8 @@
   <p class="lead" id="erro-texto">O painel abriu, mas o Node.js do After não está disponível. Reinstale o Arcano Motion e reinicie o After.</p>
 </section>
 
-<script>window.ARCANO_WEB_VERSAO = "1.2.36"; window.ARCANO_SCRIPTS = ["js/host.js", "js/licenca-config.js", "js/catalogo.js", "js/movimentos.js", "js/lut-psd.js", "js/i18n-dados.js", "js/i18n.js", "js/qrcode.js", "js/sinonimos.js", "js/app.js"];</script>
-<script src="web/buffer.js?v=1.2.36"></script>
-<script src="web/shim.js?v=1.2.36"></script>
+<script>window.ARCANO_WEB_VERSAO = "1.5.64"; window.ARCANO_SCRIPTS = ["js/host.js", "js/licenca-config.js", "js/catalogo.js", "js/movimentos.js", "js/lut-psd.js", "js/i18n-dados.js", "js/i18n.js", "js/qrcode.js", "js/sinonimos.js", "js/app.js"];</script>
+<script src="web/buffer.js?v=1.5.64"></script>
+<script src="web/shim.js?v=1.5.64"></script>
 </body>
 </html>
