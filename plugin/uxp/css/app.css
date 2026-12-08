@@ -720,6 +720,9 @@ textarea, .campo input, .campo-solo, select { background: #0d0b11; border-color:
 .motor-selo[data-estado="config"] { background: rgba(233, 180, 76, .16); color: var(--ambar); }
 .selo-recomendado { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 9px; font-size: 9px; font-weight: 800; letter-spacing: .04em; vertical-align: 1px; color: #fff; background: linear-gradient(135deg, #9d7cff, #ec4899); box-shadow: 0 2px 8px rgba(236,72,153,.35); }
 .opcao-recomendada { border-color: rgba(157,124,255,.55); box-shadow: 0 0 0 1px rgba(157,124,255,.25), 0 6px 22px rgba(125,92,240,.18); }
+/* Primeiros passos > Conectar agora: pisca as opções de IA pra pessoa ver onde clicar (08/12/2026) */
+.opcao-motor.opcao-chama { animation: opcaoChama .85s ease-in-out 3; }
+@keyframes opcaoChama { 0%, 100% { box-shadow: 0 0 0 1px rgba(157,124,255,.25); } 50% { box-shadow: 0 0 0 3px rgba(157,124,255,.95), 0 0 22px rgba(157,124,255,.55); } }
 .motor-mini .selo-recomendado { font-size: 8px; padding: 0 5px; }
 .motores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0 8px; }
 .motor-mini { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border: 1px solid var(--linha); border-radius: 9px; background: var(--fundo); color: var(--texto); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; transition: border-color .2s, background .2s; }
