@@ -2605,6 +2605,14 @@ html:not(.sem-plus) .ferr.item-plus .selo-plus { animation: none; opacity: .9; }
 .pa-qr { width: 200px; height: 200px; }
 .pa-espera { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0 10px; font-size: 12px; color: var(--suave); text-align: center; }
 .pa-acoes { justify-content: center; }
+/* retenção (09/12/2026, design aprovado): "Passar pro cartão" com 30% off nos 3 primeiros meses */
+.pa-acoes.pa-col { flex-direction: column; align-items: stretch; }
+.btn.pa-cartao30 { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; border-color: rgba(70, 214, 138, .5); background: rgba(70, 214, 138, .07); text-align: left; }
+.pa-cartao30 b { display: block; color: #fff; font-weight: 600; }
+.pa-cartao30 small { color: var(--suave); font-size: 10.5px; }
+.pa-tag30 { flex: none; background: linear-gradient(135deg, #46d68a, #2fb871); color: #06210f; font-weight: 800; font-size: 10.5px; padding: 4px 9px; border-radius: 999px; box-shadow: 0 0 12px rgba(70, 214, 138, .35); }
+.pa-salvo { display: flex; gap: 8px; align-items: center; background: rgba(157, 124, 255, .12); border: 1px solid rgba(157, 124, 255, .3); border-radius: 8px; padding: 8px 10px; margin: 10px 0; color: var(--texto); font-size: 12px; }
+.pa-salvo .ok { color: #46d68a; font-weight: 600; }
 .pa-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 8px; font-size: 12px; }
 .pa-escolha { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 4px; }
 

@@ -1,6 +1,6 @@
 ﻿(function () {
 var am = {};
-am.v = '1.5.65';
+am.v = '1.5.69';
 function cTID(_0) { return charIDToTypeID(_0); }
 function sTID(_1) { return stringIDToTypeID(_1); }
 function esc(_2) {
@@ -886,159 +886,169 @@ return { documento: _d0.name, slides: _cw, largura: _cx, altura: _cy, grupos: _d
 };
 function infoCarrossel() {
 var _d4 = $.global.__amCarrossel;
-if (!_d4) { throw new Error('Nenhum carrossel criado nesta sessão: use __am.carrossel(nome, n, largura, altura) primeiro.'); }
+if (!_d4) {
+try {
+var _d5 = app.activeDocument, _d6 = 0, _d7;
+for (_d7 = 0; _d7 < _d5.layerSets.length; _d7++) { if (/^Slide \d+$/.test(_d5.layerSets[_d7].name)) { _d6++; } }
+if (_d6 > 0) {
+var _d8 = Number(_d5.height.as('px')), _d9 = Math.round(Number(_d5.width.as('px')) / _d6);
+_d4 = $.global.__amCarrossel = { doc: idDe(_d5), n: _d6, w: _d9, h: _d8 };
+}
+} catch (eC) {}
+}
+if (!_d4) { throw new Error('Nenhum carrossel criado nesta sessão: use __am.carrossel(nome, n, largura, altura) primeiro (ou ative o documento do carrossel).'); }
 return _d4;
 }
-am.slide = function (_d5) {
-var _d6 = infoCarrossel(), _d7 = docPorId(_d6.doc), _d8 = 'Slide ' + (_d5 + 1 < 10 ? '0' : '') + (_d5 + 1), _d9;
-for (_d9 = 0; _d9 < _d7.layerSets.length; _d9++) { if (_d7.layerSets[_d9].name === _d8) { return _d7.layerSets[_d9]; } }
-throw new Error('Não achei o grupo "' + _d8 + '".');
+am.slide = function (_da) {
+var _db = infoCarrossel(), _dc = docPorId(_db.doc), _dd = 'Slide ' + (_da + 1 < 10 ? '0' : '') + (_da + 1), _de;
+for (_de = 0; _de < _dc.layerSets.length; _de++) { if (_dc.layerSets[_de].name === _dd) { return _dc.layerSets[_de]; } }
+throw new Error('Não achei o grupo "' + _dd + '".');
 };
-am.slideX = function (_da) { return infoCarrossel().w * _da; };
-function formaVetor(_db, _dc, _dd, _de, _df, _dg, _dh, _di) {
-var _dj = rgbDe(_dg), _dk = new ActionDescriptor(), _dl = new ActionReference(), _dm = new ActionDescriptor(), _dn = new ActionDescriptor(), _do = new ActionDescriptor(), _dp = new ActionDescriptor();
-_dl.putClass(sTID('contentLayer')); _dk.putReference(cTID('null'), _dl);
-_do.putDouble(cTID('Rd  '), _dj.r); _do.putDouble(cTID('Grn '), _dj.g); _do.putDouble(cTID('Bl  '), _dj.b);
-_dn.putObject(cTID('Clr '), cTID('RGBC'), _do);
-_dm.putObject(cTID('Type'), sTID('solidColorLayer'), _dn);
-if (_di) { _dp.putInteger(sTID('unitValueQuadVersion'), 1); }
-_dp.putUnitDouble(cTID('Top '), cTID('#Pxl'), _dd); _dp.putUnitDouble(cTID('Left'), cTID('#Pxl'), _dc);
-_dp.putUnitDouble(cTID('Btom'), cTID('#Pxl'), _dd + _df); _dp.putUnitDouble(cTID('Rght'), cTID('#Pxl'), _dc + _de);
-if (_db !== 'elipse' && _dh > 0 && _di) {
-_dp.putUnitDouble(sTID('topRight'), cTID('#Pxl'), _dh); _dp.putUnitDouble(sTID('topLeft'), cTID('#Pxl'), _dh);
-_dp.putUnitDouble(sTID('bottomLeft'), cTID('#Pxl'), _dh); _dp.putUnitDouble(sTID('bottomRight'), cTID('#Pxl'), _dh);
+am.slideX = function (_df) { return infoCarrossel().w * _df; };
+function formaVetor(_dg, _dh, _di, _dj, _dk, _dl, _dm, _dn) {
+var _do = rgbDe(_dl), _dp = new ActionDescriptor(), _dq = new ActionReference(), _dr = new ActionDescriptor(), _ds = new ActionDescriptor(), _dt = new ActionDescriptor(), _du = new ActionDescriptor();
+_dq.putClass(sTID('contentLayer')); _dp.putReference(cTID('null'), _dq);
+_dt.putDouble(cTID('Rd  '), _do.r); _dt.putDouble(cTID('Grn '), _do.g); _dt.putDouble(cTID('Bl  '), _do.b);
+_ds.putObject(cTID('Clr '), cTID('RGBC'), _dt);
+_dr.putObject(cTID('Type'), sTID('solidColorLayer'), _ds);
+if (_dn) { _du.putInteger(sTID('unitValueQuadVersion'), 1); }
+_du.putUnitDouble(cTID('Top '), cTID('#Pxl'), _di); _du.putUnitDouble(cTID('Left'), cTID('#Pxl'), _dh);
+_du.putUnitDouble(cTID('Btom'), cTID('#Pxl'), _di + _dk); _du.putUnitDouble(cTID('Rght'), cTID('#Pxl'), _dh + _dj);
+if (_dg !== 'elipse' && _dm > 0 && _dn) {
+_du.putUnitDouble(sTID('topRight'), cTID('#Pxl'), _dm); _du.putUnitDouble(sTID('topLeft'), cTID('#Pxl'), _dm);
+_du.putUnitDouble(sTID('bottomLeft'), cTID('#Pxl'), _dm); _du.putUnitDouble(sTID('bottomRight'), cTID('#Pxl'), _dm);
 }
-_dm.putObject(cTID('Shp '), _db === 'elipse' ? cTID('Elps') : cTID('Rctn'), _dp);
-_dk.putObject(cTID('Usng'), sTID('contentLayer'), _dm);
-executeAction(cTID('Mk  '), _dk, DialogModes.NO);
+_dr.putObject(cTID('Shp '), _dg === 'elipse' ? cTID('Elps') : cTID('Rctn'), _du);
+_dp.putObject(cTID('Usng'), sTID('contentLayer'), _dr);
+executeAction(cTID('Mk  '), _dp, DialogModes.NO);
 return app.activeDocument.activeLayer;
 }
-am.forma = function (_dq, _dr, _ds, _dt, _du, _dv, _dw, _dx) {
-_dx = _dx || {}; _ds = Number(_ds); _dt = Number(_dt); _du = Number(_du); _dv = Number(_dv);
-var _dy = docAtivo(), _dz = Number(_dx.raio) || 0, _e0 = null;
-try { if (_dq) { selecionar(_dq.typename === 'LayerSet' && _dq.layers.length ? _dq.layers[0] : _dq); } } catch (e0) {}
-try { _e0 = formaVetor(_dr, _ds, _dt, _du, _dv, _dw, _dz, true); } catch (e1) {
-try { _e0 = formaVetor(_dr, _ds, _dt, _du, _dv, _dw, 0, false); if (_dz > 0) { avisar('Este Photoshop não aceitou canto arredondado em forma vetorial: o canto saiu reto.'); } } catch (e2) { _e0 = null; }
+am.forma = function (_dv, _dw, _dx, _dy, _dz, _e0, _e1, _e2) {
+_e2 = _e2 || {}; _dx = Number(_dx); _dy = Number(_dy); _dz = Number(_dz); _e0 = Number(_e0);
+var _e3 = docAtivo(), _e4 = Number(_e2.raio) || 0, _e5 = null;
+try { if (_dv) { selecionar(_dv.typename === 'LayerSet' && _dv.layers.length ? _dv.layers[0] : _dv); } } catch (e0) {}
+try { _e5 = formaVetor(_dw, _dx, _dy, _dz, _e0, _e1, _e4, true); } catch (e1) {
+try { _e5 = formaVetor(_dw, _dx, _dy, _dz, _e0, _e1, 0, false); if (_e4 > 0) { avisar('Este Photoshop não aceitou canto arredondado em forma vetorial: o canto saiu reto.'); } } catch (e2) { _e5 = null; }
 }
-if (!_e0) {
-_e0 = camadaPixel(_dq, _dx.nome || 'Forma');
-_dy.selection.select(_dr === 'elipse' ? ptsElipse(_ds, _dt, _du, _dv) : ptsRetRedondo(_ds, _dt, _du, _dv, _dz));
-_dy.selection.fill(am.cor(_dw)); _dy.selection.deselect();
+if (!_e5) {
+_e5 = camadaPixel(_dv, _e2.nome || 'Forma');
+_e3.selection.select(_dw === 'elipse' ? ptsElipse(_dx, _dy, _dz, _e0) : ptsRetRedondo(_dx, _dy, _dz, _e0, _e4));
+_e3.selection.fill(am.cor(_e1)); _e3.selection.deselect();
 avisar('Formas saíram em pixels (o Photoshop recusou a camada de forma).');
 }
-noTopo(_e0, _dq);
-return nomear(_e0, _dx.nome || (_dr === 'elipse' ? 'Elipse' : 'Retângulo'), _dx.op);
+noTopo(_e5, _dv);
+return nomear(_e5, _e2.nome || (_dw === 'elipse' ? 'Elipse' : 'Retângulo'), _e2.op);
 };
-am.borda = function (_e1, _e2, _e3, _e4, _e5, _e6, _e7, _e8) {
-_e8 = _e8 || {}; var _e9 = docAtivo(), _ea = camadaPixel(_e1, _e8.nome || 'Contorno');
-_e9.selection.select(_e8.tipo === 'elipse' ? ptsElipse(Number(_e2), Number(_e3), Number(_e4), Number(_e5)) : ptsRetRedondo(Number(_e2), Number(_e3), Number(_e4), Number(_e5), _e8.raio));
-_e9.selection.stroke(am.cor(_e6), Math.max(1, Number(_e7) || 2), StrokeLocation.INSIDE); _e9.selection.deselect();
-return nomear(_ea, null, _e8.op);
+am.borda = function (_e6, _e7, _e8, _e9, _ea, _eb, _ec, _ed) {
+_ed = _ed || {}; var _ee = docAtivo(), _ef = camadaPixel(_e6, _ed.nome || 'Contorno');
+_ee.selection.select(_ed.tipo === 'elipse' ? ptsElipse(Number(_e7), Number(_e8), Number(_e9), Number(_ea)) : ptsRetRedondo(Number(_e7), Number(_e8), Number(_e9), Number(_ea), _ed.raio));
+_ee.selection.stroke(am.cor(_eb), Math.max(1, Number(_ec) || 2), StrokeLocation.INSIDE); _ee.selection.deselect();
+return nomear(_ef, null, _ed.op);
 };
-am.sombra = function (_eb, _ec, _ed, _ee, _ef, _eg) {
-_eg = _eg || {}; var _eh = docAtivo(), _ei = camadaPixel(_eb, _eg.nome || 'Sombra'), _ej = _eg.dy === undefined ? 24 : Number(_eg.dy);
-_eh.selection.select(ptsRetRedondo(Number(_ec) + 8, Number(_ed) + _ej, Number(_ee) - 16, Number(_ef), _eg.raio));
-_eh.selection.fill(am.cor(_eg.cor || '#000000')); _eh.selection.deselect();
-try { _ei.applyGaussianBlur(_eg.desfoque === undefined ? 36 : Number(_eg.desfoque)); } catch (e) {}
-_ei.opacity = _eg.op === undefined ? 30 : Number(_eg.op);
-return _ei;
+am.sombra = function (_eg, _eh, _ei, _ej, _ek, _el) {
+_el = _el || {}; var _em = docAtivo(), _en = camadaPixel(_eg, _el.nome || 'Sombra'), _eo = _el.dy === undefined ? 24 : Number(_el.dy);
+_em.selection.select(ptsRetRedondo(Number(_eh) + 8, Number(_ei) + _eo, Number(_ej) - 16, Number(_ek), _el.raio));
+_em.selection.fill(am.cor(_el.cor || '#000000')); _em.selection.deselect();
+try { _en.applyGaussianBlur(_el.desfoque === undefined ? 36 : Number(_el.desfoque)); } catch (e) {}
+_en.opacity = _el.op === undefined ? 30 : Number(_el.op);
+return _en;
 };
-am.fonte = function (_ek) {
-var _el = listaFontes(), _em;
-if (!(_ek instanceof Array)) { _ek = [_ek]; }
-for (_em = 0; _em < _ek.length; _em++) { if (_ek[_em] && _el.ps[_ek[_em]]) { return _ek[_em]; } }
-avisar('Fonte não instalada: ' + _ek.join(', ') + '. Ficou a padrão do Photoshop: troque por uma instalada (ps_fontes).');
+am.fonte = function (_ep) {
+var _eq = listaFontes(), _er;
+if (!(_ep instanceof Array)) { _ep = [_ep]; }
+for (_er = 0; _er < _ep.length; _er++) { if (_ep[_er] && _eq.ps[_ep[_er]]) { return _ep[_er]; } }
+avisar('Fonte não instalada: ' + _ep.join(', ') + '. Ficou a padrão do Photoshop: troque por uma instalada (ps_fontes).');
 return null;
 };
-am.texto = function (_en, _eo, _ep, _eq, _er, _es, _et) {
-_et = _et || {}; var _eu = docAtivo(), _ev = (_en && _en.typename === 'LayerSet') ? _en.artLayers.add() : _eu.artLayers.add(), _ew, _ex, _ey;
-noTopo(_ev, _en);
-_ev.kind = LayerKind.TEXT; _ew = _ev.textItem;
-if (_et.largura) { _ew.kind = TextType.PARAGRAPHTEXT; _ew.width = new UnitValue(Number(_et.largura), 'px'); _ew.height = new UnitValue(Number(_et.altura) || Number(_er) * 12, 'px'); }
-_ew.contents = String(_eo).replace(/\n/g, '\r');
-_ex = _et.fonte ? am.fonte(_et.fonte) : null; if (_ex) { _ew.font = _ex; }
-_ew.size = new UnitValue(ptDe(_eu, _er), 'pt');
-_ew.color = am.cor(_es || '#FFFFFF');
-if (_et.tr !== undefined) { _ew.tracking = Number(_et.tr); }
-if (_et.entrelinha) { _ew.useAutoLeading = false; _ew.leading = new UnitValue(ptDe(_eu, _et.entrelinha), 'pt'); }
-if (_et.caixaAlta) { _ew.capitalization = TextCase.ALLCAPS; }
-if (_et.alinhar === 'centro') { _ew.justification = Justification.CENTER; } else if (_et.alinhar === 'dir') { _ew.justification = Justification.RIGHT; }
-_ew.position = [new UnitValue(Number(_ep), 'px'), new UnitValue(Number(_eq) + Number(_er), 'px')];
-_ey = caixa(_ev);
-if (_ey.a > 0) { _ev.translate(new UnitValue(0, 'px'), new UnitValue(Number(_eq) - _ey.y, 'px')); }
-return nomear(_ev, _et.nome || String(_eo).replace(/[\r\n]+/g, ' ').slice(0, 40), _et.op);
+am.texto = function (_es, _et, _eu, _ev, _ew, _ex, _ey) {
+_ey = _ey || {}; var _ez = docAtivo(), _f0 = (_es && _es.typename === 'LayerSet') ? _es.artLayers.add() : _ez.artLayers.add(), _f1, _f2, _f3;
+noTopo(_f0, _es);
+_f0.kind = LayerKind.TEXT; _f1 = _f0.textItem;
+if (_ey.largura) { _f1.kind = TextType.PARAGRAPHTEXT; _f1.width = new UnitValue(Number(_ey.largura), 'px'); _f1.height = new UnitValue(Number(_ey.altura) || Number(_ew) * 12, 'px'); }
+_f1.contents = String(_et).replace(/\n/g, '\r');
+_f2 = _ey.fonte ? am.fonte(_ey.fonte) : null; if (_f2) { _f1.font = _f2; }
+_f1.size = new UnitValue(ptDe(_ez, _ew), 'pt');
+_f1.color = am.cor(_ex || '#FFFFFF');
+if (_ey.tr !== undefined) { _f1.tracking = Number(_ey.tr); }
+if (_ey.entrelinha) { _f1.useAutoLeading = false; _f1.leading = new UnitValue(ptDe(_ez, _ey.entrelinha), 'pt'); }
+if (_ey.caixaAlta) { _f1.capitalization = TextCase.ALLCAPS; }
+if (_ey.alinhar === 'centro') { _f1.justification = Justification.CENTER; } else if (_ey.alinhar === 'dir') { _f1.justification = Justification.RIGHT; }
+_f1.position = [new UnitValue(Number(_eu), 'px'), new UnitValue(Number(_ev) + Number(_ew), 'px')];
+_f3 = caixa(_f0);
+if (_f3.a > 0) { _f0.translate(new UnitValue(0, 'px'), new UnitValue(Number(_ev) - _f3.y, 'px')); }
+return nomear(_f0, _ey.nome || String(_et).replace(/[\r\n]+/g, ' ').slice(0, 40), _ey.op);
 };
-am.linha = function (_ez, _f0, _f1, _f2, _f3, _f4) {
-_f4 = _f4 || {}; var _f5 = Number(_f0), _f6 = _f4.espaco === undefined ? Number(_f3) * 0.24 : Number(_f4.espaco), _f7 = [], _f8, _f9, _fa, _fb, _fc, _fd;
-for (_f8 = 0; _f8 < _f2.length; _f8++) {
-_f9 = typeof _f2[_f8] === 'string' ? { t: _f2[_f8] } : _f2[_f8];
-_fc = _f9.fundo ? Number(_f3) * 0.12 : 0;
-_fa = am.texto(_ez, _f9.t, _f5 + _fc, _f1, _f3, _f9.cor || _f4.cor || '#FFFFFF', { fonte: _f9.fonte || _f4.fonte, tr: _f9.tr === undefined ? _f4.tr : _f9.tr, caixaAlta: _f9.caixaAlta || _f4.caixaAlta });
-_fb = caixa(_fa); _fa.translate(new UnitValue(_f5 + _fc - _fb.x, 'px'), new UnitValue(0, 'px')); _fb = caixa(_fa);
-if (_f9.fundo) {
-_fd = am.forma(_ez, 'ret', _fb.x - _fc, _fb.y - _fc * 0.8, _fb.l + _fc * 2, _fb.a + _fc * 1.6, _f9.fundo, { nome: 'Destaque', raio: _f9.raio || 0 });
-try { _fd.move(_fa, ElementPlacement.PLACEAFTER); } catch (eM) {}
-_f7.push(idDe(_fd));
+am.linha = function (_f4, _f5, _f6, _f7, _f8, _f9) {
+_f9 = _f9 || {}; var _fa = Number(_f5), _fb = _f9.espaco === undefined ? Number(_f8) * 0.24 : Number(_f9.espaco), _fc = [], _fd, _fe, _ff, _fg, _fh, _fi;
+for (_fd = 0; _fd < _f7.length; _fd++) {
+_fe = typeof _f7[_fd] === 'string' ? { t: _f7[_fd] } : _f7[_fd];
+_fh = _fe.fundo ? Number(_f8) * 0.12 : 0;
+_ff = am.texto(_f4, _fe.t, _fa + _fh, _f6, _f8, _fe.cor || _f9.cor || '#FFFFFF', { fonte: _fe.fonte || _f9.fonte, tr: _fe.tr === undefined ? _f9.tr : _fe.tr, caixaAlta: _fe.caixaAlta || _f9.caixaAlta });
+_fg = caixa(_ff); _ff.translate(new UnitValue(_fa + _fh - _fg.x, 'px'), new UnitValue(0, 'px')); _fg = caixa(_ff);
+if (_fe.fundo) {
+_fi = am.forma(_f4, 'ret', _fg.x - _fh, _fg.y - _fh * 0.8, _fg.l + _fh * 2, _fg.a + _fh * 1.6, _fe.fundo, { nome: 'Destaque', raio: _fe.raio || 0 });
+try { _fi.move(_ff, ElementPlacement.PLACEAFTER); } catch (eM) {}
+_fc.push(idDe(_fi));
 }
-_f7.push(idDe(_fa));
-_f5 = _fb.x2 + _fc + _f6;
+_fc.push(idDe(_ff));
+_fa = _fg.x2 + _fh + _fb;
 }
-return { x2: _f5 - _f6, camadas: _f7 };
+return { x2: _fa - _fb, camadas: _fc };
 };
-am.chip = function (_fe, _ff, _fg, _fh, _fi) {
-_fi = _fi || {}; var _fj = Number(_fi.tam) || 22, _fk = Number(_fi.altura) || Math.round(_fj * 2), _fl = Math.round(_fj * 0.8);
-var _fm = am.texto(_fe, _fh, Number(_ff) + _fl, 0, _fj, _fi.cor || '#FFFFFF', { fonte: _fi.fonte, tr: _fi.tr === undefined ? 20 : _fi.tr, nome: 'Chip · ' + _fh });
-var _fn = caixa(_fm); _fm.translate(new UnitValue(0, 'px'), new UnitValue(Number(_fg) + (_fk - _fn.a) / 2 - _fn.y, 'px')); _fn = caixa(_fm);
-var _fo = am.forma(_fe, 'ret', Number(_ff), Number(_fg), _fn.l + _fl * 2, _fk, _fi.fundo || '#000000', { raio: _fi.raio === undefined ? _fk / 2 : _fi.raio, nome: 'Chip · fundo', op: _fi.op });
-try { _fo.move(_fm, ElementPlacement.PLACEAFTER); } catch (e) {}
-return { x2: Number(_ff) + _fn.l + _fl * 2, id: idDe(_fm) };
+am.chip = function (_fj, _fk, _fl, _fm, _fn) {
+_fn = _fn || {}; var _fo = Number(_fn.tam) || 22, _fp = Number(_fn.altura) || Math.round(_fo * 2), _fq = Math.round(_fo * 0.8);
+var _fr = am.texto(_fj, _fm, Number(_fk) + _fq, 0, _fo, _fn.cor || '#FFFFFF', { fonte: _fn.fonte, tr: _fn.tr === undefined ? 20 : _fn.tr, nome: 'Chip · ' + _fm });
+var _fs = caixa(_fr); _fr.translate(new UnitValue(0, 'px'), new UnitValue(Number(_fl) + (_fp - _fs.a) / 2 - _fs.y, 'px')); _fs = caixa(_fr);
+var _ft = am.forma(_fj, 'ret', Number(_fk), Number(_fl), _fs.l + _fq * 2, _fp, _fn.fundo || '#000000', { raio: _fn.raio === undefined ? _fp / 2 : _fn.raio, nome: 'Chip · fundo', op: _fn.op });
+try { _ft.move(_fr, ElementPlacement.PLACEAFTER); } catch (e) {}
+return { x2: Number(_fk) + _fs.l + _fq * 2, id: idDe(_fr) };
 };
-am.imagem = function (_fp, _fq, _fr, _fs, _ft, _fu, _fv) {
-_fv = _fv || {}; var _fw = docAtivo(), _fx = null, _fy;
-_fr = Number(_fr); _fs = Number(_fs); _ft = Number(_ft); _fu = Number(_fu);
-if (!_fv.semRecorte) { _fx = am.forma(_fp, _fv.forma === 'elipse' ? 'elipse' : 'ret', _fr, _fs, _ft, _fu, '#808080', { raio: _fv.raio, nome: (_fv.nome || 'Foto') + ' · moldura' }); selecionar(_fx); }
-else if (_fp) { try { selecionar(_fp.typename === 'LayerSet' && _fp.layers.length ? _fp.layers[0] : _fp); } catch (e0) {} }
-_fy = colocarArquivo(_fq);
-if (_fx) { try { _fy.move(_fx, ElementPlacement.PLACEBEFORE); } catch (e1) {} } else { noTopo(_fy, _fp); }
-encaixar(_fy, _fr, _fs, _ft, _fu, _fv.ajuste === 'caber' ? 'caber' : 'cobrir');
-if (_fx) { try { _fy.grouped = true; } catch (e2) { avisar('Não consegui recortar a foto na moldura: confira a camada "' + _fy.name + '".'); } }
-_fy.name = _fv.nome || ('Foto · ' + nomeDoArquivo(_fq));
-return _fy;
+am.imagem = function (_fu, _fv, _fw, _fx, _fy, _fz, _g0) {
+_g0 = _g0 || {}; var _g1 = docAtivo(), _g2 = null, _g3;
+_fw = Number(_fw); _fx = Number(_fx); _fy = Number(_fy); _fz = Number(_fz);
+if (!_g0.semRecorte) { _g2 = am.forma(_fu, _g0.forma === 'elipse' ? 'elipse' : 'ret', _fw, _fx, _fy, _fz, '#808080', { raio: _g0.raio, nome: (_g0.nome || 'Foto') + ' · moldura' }); selecionar(_g2); }
+else if (_fu) { try { selecionar(_fu.typename === 'LayerSet' && _fu.layers.length ? _fu.layers[0] : _fu); } catch (e0) {} }
+_g3 = colocarArquivo(_fv);
+if (_g2) { try { _g3.move(_g2, ElementPlacement.PLACEBEFORE); } catch (e1) {} } else { noTopo(_g3, _fu); }
+encaixar(_g3, _fw, _fx, _fy, _fz, _g0.ajuste === 'caber' ? 'caber' : 'cobrir');
+if (_g2) { try { _g3.grouped = true; } catch (e2) { avisar('Não consegui recortar a foto na moldura: confira a camada "' + _g3.name + '".'); } }
+_g3.name = _g0.nome || ('Foto · ' + nomeDoArquivo(_fv));
+return _g3;
 };
-am.seta = function (_fz, _g0, _g1, _g2, _g3, _g4, _g5) {
-_g5 = _g5 || {}; var _g6 = docAtivo(), _g7 = camadaPixel(_fz, _g5.nome || 'Seta'), _g8 = (Number(_g4) || 0) * Math.PI / 180, _g9 = Number(_g2), _ga = Math.max(1.6, _g9 * 0.09);
-var _gb = [[-_g9 / 2, -_ga], [_g9 / 2 - _g9 * 0.32, -_ga], [_g9 / 2 - _g9 * 0.32, -_g9 * 0.3], [_g9 / 2, 0], [_g9 / 2 - _g9 * 0.32, _g9 * 0.3], [_g9 / 2 - _g9 * 0.32, _ga], [-_g9 / 2, _ga]], _gc = [], _gd;
-for (_gd = 0; _gd < _gb.length; _gd++) { _gc.push([Number(_g0) + _gb[_gd][0] * Math.cos(_g8) - _gb[_gd][1] * Math.sin(_g8), Number(_g1) + _gb[_gd][0] * Math.sin(_g8) + _gb[_gd][1] * Math.cos(_g8)]); }
-_g6.selection.select(_gc); _g6.selection.fill(am.cor(_g3)); _g6.selection.deselect();
-return nomear(_g7, null, _g5.op);
+am.seta = function (_g4, _g5, _g6, _g7, _g8, _g9, _ga) {
+_ga = _ga || {}; var _gb = docAtivo(), _gc = camadaPixel(_g4, _ga.nome || 'Seta'), _gd = (Number(_g9) || 0) * Math.PI / 180, _ge = Number(_g7), _gf = Math.max(1.6, _ge * 0.09);
+var _gg = [[-_ge / 2, -_gf], [_ge / 2 - _ge * 0.32, -_gf], [_ge / 2 - _ge * 0.32, -_ge * 0.3], [_ge / 2, 0], [_ge / 2 - _ge * 0.32, _ge * 0.3], [_ge / 2 - _ge * 0.32, _gf], [-_ge / 2, _gf]], _gh = [], _gi;
+for (_gi = 0; _gi < _gg.length; _gi++) { _gh.push([Number(_g5) + _gg[_gi][0] * Math.cos(_gd) - _gg[_gi][1] * Math.sin(_gd), Number(_g6) + _gg[_gi][0] * Math.sin(_gd) + _gg[_gi][1] * Math.cos(_gd)]); }
+_gb.selection.select(_gh); _gb.selection.fill(am.cor(_g8)); _gb.selection.deselect();
+return nomear(_gc, null, _ga.op);
 };
-am.anotar = function (_ge, _gf, _gg, _gh, _gi, _gj, _gk) {
-_gk = _gk || {}; var _gl = _gk.cor || '#2EE6D6', _gm = am.grupo('Anotação' + (_gj ? ' · ' + _gj : ''), _ge), _gn, _go = [[_gf, _gg], [_gf + _gh, _gg], [_gf, _gg + _gi], [_gf + _gh, _gg + _gi]];
-am.borda(_gm, _gf, _gg, _gh, _gi, _gl, 2, { nome: 'Seleção' });
-for (_gn = 0; _gn < 4; _gn++) { am.forma(_gm, 'ret', _go[_gn][0] - 7, _go[_gn][1] - 7, 14, 14, '#FFFFFF', { nome: 'Alça' }); am.borda(_gm, _go[_gn][0] - 7, _go[_gn][1] - 7, 14, 14, _gl, 2, { nome: 'Alça · borda' }); }
-if (_gj) { am.chip(_gm, _gf, _gg - 40, _gj, { tam: 16, altura: 32, raio: 4, fundo: _gl, cor: _gk.corTexto || '#00141A', fonte: _gk.fonte }); }
-return _gm;
+am.anotar = function (_gj, _gk, _gl, _gm, _gn, _go, _gp) {
+_gp = _gp || {}; var _gq = _gp.cor || '#2EE6D6', _gr = am.grupo('Anotação' + (_go ? ' · ' + _go : ''), _gj), _gs, _gt = [[_gk, _gl], [_gk + _gm, _gl], [_gk, _gl + _gn], [_gk + _gm, _gl + _gn]];
+am.borda(_gr, _gk, _gl, _gm, _gn, _gq, 2, { nome: 'Seleção' });
+for (_gs = 0; _gs < 4; _gs++) { am.forma(_gr, 'ret', _gt[_gs][0] - 7, _gt[_gs][1] - 7, 14, 14, '#FFFFFF', { nome: 'Alça' }); am.borda(_gr, _gt[_gs][0] - 7, _gt[_gs][1] - 7, 14, 14, _gq, 2, { nome: 'Alça · borda' }); }
+if (_go) { am.chip(_gr, _gk, _gl - 40, _go, { tam: 16, altura: 32, raio: 4, fundo: _gq, cor: _gp.corTexto || '#00141A', fonte: _gp.fonte }); }
+return _gr;
 };
-am.exportarSlides = function (_gp, _gq) {
-var _gr = infoCarrossel(), _gs = docPorId(_gr.doc), _gt = pastaPara(_gs, _gq, 'Exportados/' + nomeSeguro(_gp || semExtensao(_gs.name))), _gu = [], _gv, _gw, _gx;
-for (_gv = 0; _gv < _gr.n; _gv++) {
-_gw = null;
+am.exportarSlides = function (_gu, _gv) {
+var _gw = infoCarrossel(), _gx = docPorId(_gw.doc), _gy = pastaPara(_gx, _gv, 'Exportados/' + nomeSeguro(_gu || semExtensao(_gx.name))), _gz = [], _h0, _h1, _h2;
+for (_h0 = 0; _h0 < _gw.n; _h0++) {
+_h1 = null;
 try {
-_gw = copiaAchatada(_gs, '__arcano_slide');
-_gw.crop([new UnitValue(_gv * _gr.w, 'px'), new UnitValue(0, 'px'), new UnitValue((_gv + 1) * _gr.w, 'px'), new UnitValue(_gr.h, 'px')]);
-paraRGB8(_gw);
-_gx = arquivoLivre(_gt, nomeSeguro(_gp || 'slide') + '_' + (_gv < 9 ? '0' : '') + (_gv + 1), 'png');
-salvarPNG(_gw, _gx.fsName); _gu.push(_gx.fsName);
-} finally { if (_gw) { fechar(_gw); } ativar(_gs); }
+_h1 = copiaAchatada(_gx, '__arcano_slide');
+_h1.crop([new UnitValue(_h0 * _gw.w, 'px'), new UnitValue(0, 'px'), new UnitValue((_h0 + 1) * _gw.w, 'px'), new UnitValue(_gw.h, 'px')]);
+paraRGB8(_h1);
+_h2 = arquivoLivre(_gy, nomeSeguro(_gu || 'slide') + '_' + (_h0 < 9 ? '0' : '') + (_h0 + 1), 'png');
+salvarPNG(_h1, _h2.fsName); _gz.push(_h2.fsName);
+} finally { if (_h1) { fechar(_h1); } ativar(_gx); }
 }
-return { pasta: _gt.fsName, arquivos: _gu };
+return { pasta: _gy.fsName, arquivos: _gz };
 };
 am.pastaDocumentos = function () { return { pasta: Folder.myDocuments.fsName }; };
-am.call = function (_gy, _gz) {
+am.call = function (_h3, _h4) {
 try {
-if (typeof am[_gy] !== 'function') { throw new Error('Função desconhecida no Arcano Design: ' + _gy); }
-if (SEM_AMBIENTE[_gy]) { return ser({ ok: true, resultado: am[_gy].apply(null, _gz || []) }); }
-return ser({ ok: true, resultado: comAmbiente(function () { return am[_gy].apply(null, _gz || []); }) });
+if (typeof am[_h3] !== 'function') { throw new Error('Função desconhecida no Arcano Design: ' + _h3); }
+if (SEM_AMBIENTE[_h3]) { return ser({ ok: true, resultado: am[_h3].apply(null, _h4 || []) }); }
+return ser({ ok: true, resultado: comAmbiente(function () { return am[_h3].apply(null, _h4 || []); }) });
 } catch (e) {
 return ser({ ok: false, erro: String(e && e.message ? e.message : e), linha: (e && e.line) ? e.line : null });
 }
