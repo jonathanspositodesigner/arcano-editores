@@ -29,7 +29,7 @@ const path = require('path');
 const crypto = require('crypto');
 const cp = require('child_process');
 
-const VERSAO = '0.4.5';
+const VERSAO = '0.4.6';
 const PORTAS = [47821, 47822, 47823, 47824, 47825];
 const ORIGENS = [
   'https://layers.voxvisual.com.br',
@@ -168,7 +168,21 @@ function abrirJanela(linhasBat, comandoMac) {
     fs.writeFileSync(bat, ['@echo off', 'chcp 65001 >nul', ...linhasBat].join('\r\n') + '\r\n', 'utf8');
     cp.exec('start "" ' + aspas(bat), { windowsHide: false });
   } else {
-    cp.execFile('osascript', ['-e', 'tell application "Terminal" to do script ' + JSON.stringify(comandoMac), '-e', 'tell application "Terminal" to activate']);
+    // 0.4.6 (10/12/2026): o "tell application Terminal" (AppleScript) depende da permissão de Automação, que o Mac
+    // não dá a um programa de fundo como o conector: a janela não abria e ninguém via erro. Agora vai por um arquivo
+    // .command aberto com o "open -a Terminal" (não pede essa permissão); o AppleScript fica de reserva.
+    const arq = path.join(os.tmpdir(), 'arcano-conector-' + Date.now() + '.command');
+    try {
+      fs.writeFileSync(arq, '#!/bin/zsh -l\n' + comandoMac + '\nrm -f ' + aspas(arq) + '\n', { mode: 0o755 });
+      cp.execFile('open', ['-a', 'Terminal', arq], (e, so, se) => {
+        if (!e) return;
+        log('janela: open -a Terminal falhou', String(se || e.message));
+        cp.execFile('osascript', ['-e', 'tell application "Terminal" to do script ' + JSON.stringify(comandoMac), '-e', 'tell application "Terminal" to activate'], (e2, so2, se2) => { if (e2) log('janela: AppleScript falhou', String(se2 || e2.message)); });
+      });
+    } catch (e) {
+      log('janela: não consegui gravar o .command', e.message);
+      cp.execFile('osascript', ['-e', 'tell application "Terminal" to do script ' + JSON.stringify(comandoMac), '-e', 'tell application "Terminal" to activate'], (e2, so2, se2) => { if (e2) log('janela: AppleScript falhou', String(se2 || e2.message)); });
+    }
   }
 }
 
