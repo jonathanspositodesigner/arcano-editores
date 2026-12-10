@@ -29,7 +29,7 @@ const path = require('path');
 const crypto = require('crypto');
 const cp = require('child_process');
 
-const VERSAO = '0.4.4';
+const VERSAO = '0.4.5';
 const PORTAS = [47821, 47822, 47823, 47824, 47825];
 const ORIGENS = [
   'https://layers.voxvisual.com.br',
@@ -838,7 +838,8 @@ function exigir(cond, msg) { if (!cond) throw codigoErro('EACCES', 'programa ou 
 function regraClaude(args) {
   if (args.length === 1 && args[0] === '--version') return;
   if (args.length === 1 && args[0] === 'update') return;
-  if (args.length === 2 && args[0] === 'auth' && (args[1] === 'status' || args[1] === 'logout')) return;
+  // 'login' (10/12/2026): o painel do Mac faz o login do Claude sem Terminal (lê o link e manda o código pelo stdin)
+  if (args.length === 2 && args[0] === 'auth' && (args[1] === 'status' || args[1] === 'logout' || args[1] === 'login')) return;
   exigir(args[0] === '-p', 'claude ' + args[0]);
   const comValor = { '--output-format': /^stream-json$/, '--mcp-config': 'arquivo-mcp', '--tools': /^(|Read)$/, '--allowedTools': /^(mcp__arcano__\*|Read)$/,
     '--permission-mode': /^dontAsk$/, '--append-system-prompt-file': 'arquivo', '--setting-sources': /^user$/, '--max-turns': /^\d{1,3}$/,
