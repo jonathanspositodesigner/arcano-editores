@@ -29,7 +29,7 @@ const path = require('path');
 const crypto = require('crypto');
 const cp = require('child_process');
 
-const VERSAO = '0.4.6';
+const VERSAO = '0.4.7';
 const PORTAS = [47821, 47822, 47823, 47824, 47825];
 const ORIGENS = [
   'https://layers.voxvisual.com.br',
@@ -1354,8 +1354,83 @@ function escutar(i = 0) {
   });
 }
 
+// ─── Atualização sozinha (0.4.7, dono 10/12/2026: "óbvio que se atualiza sozinho") ───
+// Ao abrir e a cada 6 h confere a versão publicada no site. Mais nova e nada rodando pelo painel:
+//  Mac: baixa o .tar.gz do Mac, confere que o programa novo responde "--versao" com a versão certa, troca o arquivo e
+//       sai; o LaunchAgent (KeepAlive) abre o novo sozinho.
+//  Windows: baixa o instalador e roda calado (/S): ele fecha este, troca o .exe e abre de novo.
+const SITE_DOWNLOADS = 'https://layers.voxvisual.com.br/downloads';
+function versaoMaior(a, b) {
+  const x = String(a).trim().split('.').map((n) => parseInt(n, 10) || 0), y = String(b).trim().split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); }
+  return false;
+}
+function baixarArquivo(url, destino, max = 200 * 1048576, voltas = 0) {
+  const https = require('https');
+  return new Promise((resolve, reject) => {
+    https.get(url, { timeout: 60000, headers: { 'User-Agent': 'ArcanoConector/' + VERSAO } }, (r) => {
+      if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location && voltas < 5) { r.resume(); resolve(baixarArquivo(new URL(r.headers.location, url).href, destino, max, voltas + 1)); return; }
+      if (r.statusCode !== 200) { r.resume(); reject(new Error('HTTP ' + r.statusCode)); return; }
+      const f = fs.createWriteStream(destino); let n = 0;
+      r.on('data', (c) => { n += c.length; if (n > max) { r.destroy(new Error('arquivo grande demais')); } });
+      r.on('error', reject); f.on('error', reject);
+      r.pipe(f); f.on('finish', () => f.close(() => resolve(n)));
+    }).on('error', reject).on('timeout', function () { this.destroy(new Error('tempo esgotado')); });
+  });
+}
+function textoDoSite(url) {
+  const https = require('https');
+  return new Promise((resolve, reject) => {
+    https.get(url, { timeout: 15000 }, (r) => { if (r.statusCode !== 200) { r.resume(); reject(new Error('HTTP ' + r.statusCode)); return; } let d = ''; r.on('data', (c) => { d += c; if (d.length > 100) r.destroy(); }); r.on('end', () => resolve(d.trim())); r.on('error', reject); })
+      .on('error', reject).on('timeout', function () { this.destroy(new Error('tempo esgotado')); });
+  });
+}
+let atualizando = false;
+async function atualizarSozinho() {
+  if (atualizando || !process.execPath || /(^|[\\/])node(\.exe)?$/i.test(process.execPath)) return; // rodando pelo node (teste), não pelo programa
+  if (process.platform !== 'darwin' && !WIN) return;
+  try {
+    const nova = await textoDoSite(SITE_DOWNLOADS + '/ArcanoConector-' + (WIN ? 'Win' : 'Mac') + '.versao?t=' + Date.now());
+    if (!/^\d+\.\d+\.\d+$/.test(nova) || !versaoMaior(nova, VERSAO)) return;
+    if (procsPlugin.size > 0) { log('Atualização ' + nova + ' disponível: espero o painel terminar o que está rodando'); setTimeout(atualizarSozinho, 10 * 60000); return; }
+    atualizando = true;
+    log('Atualizando o Arcano Conector de ' + VERSAO + ' para ' + nova);
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'arcano-conector-atualiza-'));
+    if (WIN) {
+      const exe = path.join(tmp, 'ArcanoConector-Instalador.exe');
+      const n = await baixarArquivo(SITE_DOWNLOADS + '/ArcanoConector-Instalador.exe?t=' + Date.now(), exe);
+      if (n < 1048576) throw new Error('instalador baixado veio pequeno (' + n + ' bytes)');
+      log('Rodando o instalador novo (calado)');
+      cp.spawn(exe, ['/S'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+      return; // o instalador fecha este programa
+    }
+    const arq = process.arch === 'arm64' ? 'arm64' : 'x64';
+    const tgz = path.join(tmp, 'conector.tar.gz');
+    const n = await baixarArquivo(SITE_DOWNLOADS + '/ArcanoConector-Mac-' + arq + '.tar.gz?t=' + Date.now(), tgz);
+    if (n < 1048576) throw new Error('arquivo baixado veio pequeno (' + n + ' bytes)');
+    cp.execFileSync('tar', ['xzf', tgz, '-C', tmp], { timeout: 120000 });
+    const novo = path.join(tmp, 'ArcanoConector-' + arq);
+    fs.chmodSync(novo, 0o755);
+    try { cp.execFileSync('xattr', ['-cr', novo], { timeout: 20000 }); } catch (e) { /* sem atributo */ }
+    const v = String(cp.execFileSync(novo, ['--versao'], { timeout: 30000 })).trim();
+    if (v !== nova) throw new Error('o programa novo respondeu "' + v.slice(0, 40) + '" em vez de ' + nova);
+    const destino = process.execPath, provisorio = destino + '.novo';
+    fs.copyFileSync(novo, provisorio); fs.chmodSync(provisorio, 0o755);
+    fs.renameSync(provisorio, destino);
+    try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* tanto faz */ }
+    log('Arcano Conector ' + nova + ' instalado. Reabrindo.');
+    setTimeout(() => process.exit(0), 300);
+  } catch (e) {
+    atualizando = false;
+    log('Atualização sozinha falhou:', e.message);
+  }
+}
+
+if (require.main === module && process.argv.includes('--versao')) { console.log(VERSAO); process.exit(0); }
 if (require.main === module) {
   escutar();
+  setTimeout(atualizarSozinho, 20000);
+  setInterval(atualizarSozinho, 6 * 3600 * 1000);
   verificarClaudeCode().then((s) => log('Claude Code:', JSON.stringify(s))).catch(() => {});
 }
 
