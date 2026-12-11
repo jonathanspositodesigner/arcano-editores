@@ -570,9 +570,13 @@ function janelaArquivos(a) {
     if (WIN) {
       const filtro = Array.isArray(exts) && exts.length ? 'Arquivos|' + exts.filter((e) => /^[a-z0-9]{1,8}$/i.test(e)).map((e) => '*.' + e).join(';') + '|Todos|*.*' : 'Todos|*.*';
       const t = String(titulo || 'Escolher arquivos').replace(/[`$"']/g, '');
+      // 11/12/2026 (dono): pasta = a janela PADRÃO do Windows (Explorer, com Acesso rápido), não a FolderBrowserDialog
+      // pequena (árvore); truque do OpenFileDialog sem conferir o arquivo e devolvendo a pasta. Saída em UTF-8: sem isso
+      // o PowerShell devolvia acento estragado ("TEMPOR�RIOS") e a pasta "não existia".
+      const utf8 = '[Console]::OutputEncoding=[Text.Encoding]::UTF8;';
       const ps = soPasta
-        ? `Add-Type -AssemblyName System.Windows.Forms;$d=New-Object System.Windows.Forms.FolderBrowserDialog;$d.Description='${t}';if($d.ShowDialog((New-Object System.Windows.Forms.Form -Property @{TopMost=$true}))-eq 'OK'){$d.SelectedPath}`
-        : `Add-Type -AssemblyName System.Windows.Forms;$d=New-Object System.Windows.Forms.OpenFileDialog;$d.Multiselect=$${multi ? 'true' : 'false'};$d.Title='${t}';$d.Filter='${filtro}';if($d.ShowDialog((New-Object System.Windows.Forms.Form -Property @{TopMost=$true}))-eq 'OK'){$d.FileNames -join [char]10}`;
+        ? `${utf8}Add-Type -AssemblyName System.Windows.Forms;$d=New-Object System.Windows.Forms.OpenFileDialog;$d.Title='${t}';$d.ValidateNames=$false;$d.CheckFileExists=$false;$d.CheckPathExists=$true;$d.FileName='Selecionar esta pasta';$d.Filter='Pastas|*.selecionar-pasta';if($d.ShowDialog((New-Object System.Windows.Forms.Form -Property @{TopMost=$true}))-eq 'OK'){Split-Path -Parent $d.FileName}`
+        : `${utf8}Add-Type -AssemblyName System.Windows.Forms;$d=New-Object System.Windows.Forms.OpenFileDialog;$d.Multiselect=$${multi ? 'true' : 'false'};$d.Title='${t}';$d.Filter='${filtro}';if($d.ShowDialog((New-Object System.Windows.Forms.Form -Property @{TopMost=$true}))-eq 'OK'){$d.FileNames -join [char]10}`;
       lista = cp.execFileSync('powershell', ['-NoProfile', '-STA', '-Command', ps], { encoding: 'utf8', windowsHide: true }).split(/\r?\n/);
     } else if (process.platform === 'darwin') {
       const tipo = soPasta ? 'choose folder' : 'choose file' + (multi ? ' with multiple selections allowed' : '');
