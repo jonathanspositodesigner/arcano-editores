@@ -3,7 +3,7 @@
  *
  * O Claude da pessoa abre https://layers.voxvisual.com.br/imagem/ numa aba do Chrome (extensão Claude in
  * Chrome) e, pelo javascript_tool, carrega este arquivo:
- *     await import('https://layers.voxvisual.com.br/maquina/design.js?v=1'); await MaquinaDesign.pronto()
+ *     await import('https://layers.voxvisual.com.br/maquina/design.js?t=' + Date.now()); await MaquinaDesign.pronto()
  * Daí em diante monta o carrossel com a MESMA biblioteca do plugin Arcano Design (arcano-ps.jsx: __am.carrossel,
  * __am.texto, __am.imagem...) rodando em cima do editor de imagem (ps-dom, igual ao painel do plugin no navegador).
  * Os arquivos ficam na memória da aba (nada vai pro PC da pessoa). Mesma origem do editor: sem CORS.
@@ -104,7 +104,7 @@
     pronta = esperar(function () { return window.photocraftArcano && window.photocraftArcano.arcanoPedido; }, 90000, 'O Arcano Layers Imagem não abriu nesta aba. Recarregue a página e tente de novo.')
       .then(function () { return window.Buffer ? null : script(BASE + '/web/buffer.js'); })
       .then(function () { return window.ArcanoPS ? null : script(BASE + '/web/ps-dom.js'); })
-      .then(function () { return window.ArcanoPSDOM ? null : script(location.origin + '/maquina/ps-dom-camadas.js?v=' + VERSAO); })
+      .then(function () { return window.ArcanoPSDOM ? null : script(location.origin + '/maquina/ps-dom-camadas.js?v=' + VERSAO + '&t=' + Date.now()); })
       .then(function () { return fetch(BASE + '/jsx/arcano-ps.jsx', { cache: 'no-cache' }); })
       .then(function (r) { if (!r.ok) { throw new Error('não baixou a biblioteca do Arcano Design'); } return r.text(); })
       .then(function (jsx) {
