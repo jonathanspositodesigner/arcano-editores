@@ -365,7 +365,10 @@ function pastasArcano() {
   const comum = WIN || process.platform === 'darwin' ? path.join(appdata, 'ArcanoMotion') : path.join(casa, '.arcanomotion');
   const design = WIN || process.platform === 'darwin' ? path.join(appdata, 'ArcanoDesign') : path.join(casa, '.arcanodesign');
   const escrita = [comum, design, path.join(docs, 'Arcano Motion'), path.join(docs, 'Arcano Motion IA'), path.join(docs, 'Arcano Motion LUTs'),
-    path.join(docs, 'Arcano Design'), path.join(casa, 'Downloads', 'Arcano')];
+    path.join(docs, 'Arcano Design'), path.join(casa, 'Downloads', 'Arcano'),
+    // 0.4.8 (dono, 11/12/2026): a pasta única do plugin, "Arcano Plugin" (C:\Arcano Plugin; no Mac, na pasta da pessoa)
+    WIN ? String(process.env.SystemDrive || 'C:').replace(/[\\/]+$/, '') + '\\' + NOME_PASTA_PLUGIN : path.join(casa, NOME_PASTA_PLUGIN),
+    path.join(docs, NOME_PASTA_PLUGIN)];
   const escolhida = pastaArquivosEscolhida(comum);
   if (escolhida) escrita.push(escolhida);
   return {
@@ -383,6 +386,7 @@ function pastasArcano() {
 // <comum>/pastas.json. Só vale uma pasta chamada "Arcano Motion Arquivos" (o painel cria com esse
 // nome dentro do HD/pasta escolhido), fora da raiz do disco e das pastas do sistema.
 const NOME_PASTA_ARQUIVOS = 'Arcano Motion Arquivos';
+const NOME_PASTA_PLUGIN = 'Arcano Plugin';
 let pastasLidas = { m: -1, arq: '', v: null };
 function pastaArquivosEscolhida(comum) {
   const arq = path.join(comum, 'pastas.json');
@@ -397,7 +401,7 @@ function pastaArquivosEscolhida(comum) {
       const pai = path.dirname(n);
       const sistema = [process.env.SystemRoot, process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.ProgramData, '/System', '/usr', '/bin', '/etc', '/Library']
         .filter(Boolean).some((d) => dentro(n, d));
-      if (path.basename(n) === NOME_PASTA_ARQUIVOS && pai !== n && !sistema) v = n;
+      if ((path.basename(n) === NOME_PASTA_ARQUIVOS || path.basename(n) === NOME_PASTA_PLUGIN) && pai !== n && !sistema) v = n;
     }
   } catch (e) { v = null; }
   pastasLidas = { m, arq, v };
