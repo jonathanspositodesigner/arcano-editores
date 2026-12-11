@@ -7,3 +7,5 @@ com as correções de 11/12/2026 (grupo novo acima do grupo ativo; largura da ca
 plugin: `npx terser .../ps-dom-camadas.js -c -m -o maquina/ps-dom-camadas.js`.
 As instruções que o Claude segue ficam no banco do ArcanoApp (maquina_textos 'design').
 Push aqui NÃO dispara build nenhum.
+
+Projeto editável (11/12/2026): `MaquinaDesign.salvarProjeto(link)` grava o PSD no bucket privado `maquina-projetos` (link do `maquina_link_do_projeto`) e `MaquinaDesign.abrirProjeto(caminho)` abre de volta pra alteração. O botão "Abrir no Arcano Layers" do CRM abre `imagem/?projeto=<uid>/<codigo>/projeto.psd`: quem abre é o `painel/montar-imagem.js`, com a sessão da porta (só a própria conta lê o arquivo).

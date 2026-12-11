@@ -16,11 +16,13 @@
  *   MaquinaDesign.ver(i)                 mostra o card i (0 = primeiro) em tela cheia pra conferir (tire o print). ver(-1) = a tira toda
  *   MaquinaDesign.fecharVer()
  *   MaquinaDesign.enviar(i, link)        exporta o card i em JPG 1080 e manda pro link_de_envio do maquina_link_do_card
+ *   MaquinaDesign.salvarProjeto(link)    grava o PSD editável do carrossel aberto no link_de_envio do maquina_link_do_projeto
+ *   MaquinaDesign.abrirProjeto(caminho)  abre o PSD editável salvo (<uid>/<codigo>/projeto.psd) pra fazer alteração
  */
 (function () {
   'use strict';
   if (window.MaquinaDesign && window.MaquinaDesign.versao) { return; }
-  var VERSAO = '1.0.0';
+  var VERSAO = '1.1.0';
   var BASE = location.origin + '/plugin';
   var pronta = null, ps = null, avisos = [];
 
@@ -228,5 +230,51 @@
     }).catch(function (e) { return { ok: false, erro: String(e.message || e) }; });
   }
 
-  window.MaquinaDesign = { versao: VERSAO, pronto: pronto, jsx: jsx, fontes: fontes, carregarFontes: carregarFontes, foto: foto, ver: ver, fecharVer: fecharVer, enviar: enviar, avisos: avisos };
+  // ── projeto editável (PSD) do carrossel: vai pro bucket privado maquina-projetos ──
+  var SUPA = 'https://jooojbaljrshgpaxdlou.supabase.co';
+  var ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impvb29qYmFsanJzaGdwYXhkbG91Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ2MDY2NzgsImV4cCI6MjA4MDE4MjY3OH0.BtfO6nYtDomQEqkX3mQyL4S0U8IPz1xzNAz0nbfy9Q0';
+  function salvarProjeto(link) {
+    if (!/^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/upload\/sign\/maquina-projetos\//.test(String(link))) {
+      return Promise.resolve({ ok: false, erro: 'Use o link_de_envio que o maquina_link_do_projeto devolveu.' });
+    }
+    return pronto().then(function () {
+      infoCarrossel();
+      var e = editor(), psd = e.arcanoExportar(undefined, 'projeto.psd');
+      if (!psd) { throw new Error(e.arcanoErro() || 'não consegui gravar o PSD'); }
+      return fetch(link, { method: 'PUT', headers: { 'Content-Type': 'image/vnd.adobe.photoshop', 'x-upsert': 'true' }, body: new Blob([psd]) })
+        .then(function (r) { return r.text().then(function (t) { return r.ok ? { ok: true, bytes: psd.length, aviso: 'Agora chame maquina_projeto_enviado.' } : { ok: false, status: r.status, erro: t.slice(0, 300) }; }); });
+    }).catch(function (e) { return { ok: false, erro: String(e.message || e) }; });
+  }
+  // sessão do Arcano Layers (porta.js): mesmo login do ArcanoApp; renova se estiver perto de vencer
+  function sessao() {
+    var s = null; try { s = JSON.parse(localStorage.getItem('arcano-layers-sessao') || 'null'); } catch (e) {}
+    if (!s || !s.refresh_token) { return Promise.reject(new Error('Entre no Arcano Layers com a conta do ArcanoApp (recarregue a página).')); }
+    if (s.access_token && s.expires_at && s.expires_at * 1000 > Date.now() + 60000) { return Promise.resolve(s.access_token); }
+    return fetch(SUPA + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: s.refresh_token }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) { throw new Error('a sessão venceu: entre de novo no Arcano Layers'); } return j; }); })
+      .then(function (j) {
+        try { localStorage.setItem('arcano-layers-sessao', JSON.stringify({ access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at, email: j.user && j.user.email })); } catch (e) {}
+        return j.access_token;
+      });
+  }
+  function baixarProjeto(caminho) {
+    if (!/^[0-9a-f-]{36}\/L\d+-\d{2,3}\/projeto\.psd$/.test(String(caminho))) { return Promise.reject(new Error('caminho do projeto inválido (esperado <uid>/<codigo>/projeto.psd)')); }
+    return sessao().then(function (token) {
+      return fetch(SUPA + '/storage/v1/object/authenticated/maquina-projetos/' + caminho, { headers: { apikey: ANON, Authorization: 'Bearer ' + token }, cache: 'no-store' });
+    }).then(function (r) {
+      if (r.status === 400 || r.status === 404) { throw new Error('esse projeto não existe ou é de outra conta (entre no Arcano Layers com a mesma conta do ArcanoApp)'); }
+      if (!r.ok) { throw new Error('o projeto respondeu ' + r.status); }
+      return r.arrayBuffer();
+    });
+  }
+  function abrirProjeto(caminho) {
+    return pronto().then(function () { return baixarProjeto(caminho); }).then(function (b) {
+      resposta(editor().arcanoAbrir(String(caminho).split('/')[1] + '.psd', new Uint8Array(b)));
+      jsx('$.global.__amCarrossel = null; return true;');
+      return { ok: true, bytes: b.byteLength, carrossel: infoCarrossel() };
+    }).catch(function (e) { return { ok: false, erro: String(e.message || e) }; });
+  }
+  window.MaquinaDesignBaixarProjeto = baixarProjeto;
+
+  window.MaquinaDesign = { versao: VERSAO, pronto: pronto, jsx: jsx, fontes: fontes, carregarFontes: carregarFontes, foto: foto, ver: ver, fecharVer: fecharVer, enviar: enviar, salvarProjeto: salvarProjeto, abrirProjeto: abrirProjeto, avisos: avisos };
 })();

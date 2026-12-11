@@ -90,4 +90,44 @@
     aplicar();
   }
   if (document.body) { montar(); } else { document.addEventListener('DOMContentLoaded', montar); }
+
+  // Máquina de Vendas · "Abrir no Arcano Layers" (?projeto=<uid>/<codigo>/projeto.psd, dono 11/12/2026):
+  // abre o PSD editável do carrossel que o Claude salvou no bucket privado maquina-projetos.
+  // Só a própria conta lê (login da porta.js = o mesmo do ArcanoApp).
+  var PROJETO = (location.search.match(/[?&]projeto=([^&]+)/) || [])[1];
+  if (PROJETO) {
+    PROJETO = decodeURIComponent(PROJETO);
+    var SUPA = 'https://jooojbaljrshgpaxdlou.supabase.co', ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impvb29qYmFsanJzaGdwYXhkbG91Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ2MDY2NzgsImV4cCI6MjA4MDE4MjY3OH0.BtfO6nYtDomQEqkX3mQyL4S0U8IPz1xzNAz0nbfy9Q0';
+    var aviso = function (txt, erro) {
+      var a = document.getElementById('arcano-projeto-aviso');
+      if (!a) { a = document.createElement('div'); a.id = 'arcano-projeto-aviso'; document.body.appendChild(a); }
+      a.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483645;padding:10px 16px;border-radius:10px;font:14px system-ui,sans-serif;color:#fff;box-shadow:0 8px 30px rgba(0,0,0,.4);background:' + (erro ? '#7a1f2b' : '#2a1f45');
+      a.textContent = txt;
+      if (!erro) { clearTimeout(a._t); a._t = setTimeout(function () { a.remove(); }, txt === 'Projeto aberto. Pode editar.' ? 4000 : 600000); }
+    };
+    var lerSessao = function () { try { return JSON.parse(localStorage.getItem('arcano-layers-sessao') || 'null'); } catch (e) { return null; } };
+    var tentativas = 0;
+    var abrirProjeto = function () {
+      var s = lerSessao(), ed = window.photocraftArcano;
+      // espera o editor abrir e a pessoa entrar (a porta.js grava a sessão)
+      if (!ed || !s || !s.access_token || !s.expires_at || s.expires_at * 1000 < Date.now() + 30000) {
+        if (++tentativas < 1500) { setTimeout(abrirProjeto, 400); } return;
+      }
+      if (!/^[0-9a-f-]{36}\/L\d+-\d{2,3}\/projeto\.psd$/.test(PROJETO)) { aviso('Link de projeto inválido.', true); return; }
+      aviso('Abrindo o projeto do carrossel…');
+      fetch(SUPA + '/storage/v1/object/authenticated/maquina-projetos/' + PROJETO, { headers: { apikey: ANON, Authorization: 'Bearer ' + s.access_token }, cache: 'no-store' })
+        .then(function (r) {
+          if (r.status === 400 || r.status === 404) { throw new Error('Esse projeto não está nesta conta. Entre com a mesma conta do ArcanoApp onde está a Máquina de Vendas.'); }
+          if (!r.ok) { throw new Error('O projeto não baixou (' + r.status + '). Recarregue a página.'); }
+          return r.arrayBuffer();
+        })
+        .then(function (b) {
+          var res = JSON.parse(ed.arcanoAbrir(PROJETO.split('/')[1] + '.psd', new Uint8Array(b)));
+          if (!res.ok) { throw new Error(res.error || 'o editor não abriu o PSD'); }
+          aviso('Projeto aberto. Pode editar.');
+        })
+        .catch(function (e) { aviso(String(e.message || e), true); });
+    };
+    abrirProjeto();
+  }
 })();
