@@ -55,7 +55,10 @@ jobs:
       - name: Copiar para imagem/
         run: |
           OUT=$(ls -d src/target/web-package/photocraft-web-*/ | head -1)
+          # As fontes servidas (imagem/fonts, manifest.txt + Google Fonts) não vêm do build: guarda e devolve.
+          [ -d site/imagem/fonts ] && mv site/imagem/fonts /tmp/fontes-imagem || true
           rm -rf site/imagem && cp -R "$OUT" site/imagem
+          [ -d /tmp/fontes-imagem ] && rm -rf site/imagem/fonts && mv /tmp/fontes-imagem site/imagem/fonts || true
           # O pacote oficial procura os snippets em app/ (bug deles na 0.19.0).
           [ -d site/imagem/snippets ] && cp -R site/imagem/snippets site/imagem/app/ || true
           cp site/patches/assets/imagem-64.png site/imagem/icone.png
