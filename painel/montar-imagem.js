@@ -80,7 +80,11 @@
     recados.push(e.data.arcanoBarra);
   });
 
+  // Máquina de Vendas (?maquina=1): quem monta os carrosséis é o Claude da pessoa pela extensão do Chrome
+  // (maquina/design.js); a pessoa pode nem ter o plugin, então o painel do Arcano Design não abre aqui.
+  var MAQUINA = /[?&]maquina=1\b/.test(location.search);
   function montar() {
+    if (MAQUINA) { document.body.classList.remove('arcano-com-painel'); window.dispatchEvent(new Event('resize')); return; }
     document.body.appendChild(painel);
     document.body.appendChild(alca);
     aplicar();
