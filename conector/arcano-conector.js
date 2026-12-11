@@ -29,7 +29,7 @@ const path = require('path');
 const crypto = require('crypto');
 const cp = require('child_process');
 
-const VERSAO = '0.4.7';
+const VERSAO = '0.4.8';
 const PORTAS = [47821, 47822, 47823, 47824, 47825];
 const ORIGENS = [
   'https://layers.voxvisual.com.br',
@@ -410,10 +410,21 @@ function normal(p) {
   if (typeof p !== 'string' || !p || p.indexOf('\0') >= 0) throw codigoErro('EACCES', 'caminho inválido');
   return path.resolve(p);
 }
-function dentro(p, raiz) {
+function dentroBruto(p, raiz) {
   const r = path.resolve(raiz);
   const a = WIN ? p.toLowerCase() : p, b = WIN ? r.toLowerCase() : r;
   return a === b || a.startsWith(b + path.sep);
+}
+/**
+ * 0.4.8 (11/12/2026, cliente Karina, Mac): a pasta liberada também vale pelo caminho REAL dela. No Mac a pasta
+ * temporária é /var/folders/... e /var é atalho do sistema pra /private/var: o arquivo era conferido pelo caminho
+ * real (/private/var/...) contra a pasta liberada escrita /var/... e TODA gravação no temporário dava EACCES
+ * ("o Arcano não tem acesso a /var/folders/.../arcano-design") no Arcano Design do Mac.
+ */
+function dentro(p, raiz) {
+  if (dentroBruto(p, raiz)) return true;
+  const rr = real(path.resolve(raiz));
+  return rr !== path.resolve(raiz) && dentroBruto(p, rr);
 }
 // O caminho real (atalhos/links resolvidos) do arquivo ou da pasta mais próxima que existe.
 function real(p) {
@@ -436,7 +447,8 @@ function conferirCaminho(caminho, modo) {
   const P = pastasArcano();
   const tmpOk = (x) => {
     if (!dentro(x, P.tmp)) return false;
-    const primeiro = path.relative(P.tmp, x).split(path.sep)[0] || '';
+    const base = dentroBruto(x, P.tmp) ? P.tmp : real(path.resolve(P.tmp));
+    const primeiro = path.relative(base, x).split(path.sep)[0] || '';
     return /^arcano/i.test(primeiro);
   };
   const ok = (x) => {
