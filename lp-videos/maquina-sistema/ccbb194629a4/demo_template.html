@@ -177,7 +177,8 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .pnq{flex:1;min-width:0;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pnchev{display:flex;transform:rotate(-90deg);transition:transform .15s;opacity:.6}.pnchev svg{width:14px;height:14px}
 .pnitem.ab .pnchev{transform:rotate(90deg)}.pnitem.ab{background:color-mix(in srgb,var(--marca) 4%,var(--card))}
-.pnopen{padding:4px 16px 16px}
+.pnopen{padding:2px 16px 14px}.pnitem.ab .pnq{visibility:hidden}.pnopen .m2chat{max-height:none;min-height:0}
+.pnacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.pnacts .btn{background:none}
 .pnitem.pnurg .pnrow b{color:var(--r)}
 .pnrow{min-height:44px}
 .m3undo{display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--inv);border-radius:10px;padding:8px 8px 8px 14px;font-size:13px}.m3undo span{flex:1}
@@ -560,11 +561,9 @@ const pnAssuntos=()=>DS.assuntos.map(a=>`<div class="it"><div class="t">${t(a[0]
 const pnAbrir=a=>a.canal==="Instagram"
  ?`<a class="btn sm" href="https://www.instagram.com/direct/inbox/" target="_blank" rel="noopener">${s("ig")}Abrir no Instagram</a>`
  :`<a class="btn sm" href="#w" data-abrewa="${a.cli}">${s("wa")}Abrir a conversa</a>`;
-const pnEsperando=()=>$.perg.length?`<div class="pnacc">${$.perg.map(a=>{const ab=String($.espAb)===String(a.id);return`<div class="pnitem ${ab?"ab":""} ${a.urg?"pnurg":""}"><button class="pnrow" data-espab="${a.id}" aria-expanded="${ab}"><span class="dot ${a.urg?"r":"a"}"></span><b>${t(h(a.cli))}</b><span class="pnq">${t(a.q)}</span><span class="pill hideM">${a.canal}</span><span class="note">${a.hora}</span><span class="pnchev">${s("back")}</span></button>${ab?`<div class="pnopen">
- <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${a.urg?'<span class="pill" style="color:var(--r)">Urgente</span>':""}<span class="pill">${a.canal}</span><span class="r" style="margin-left:auto">${pnAbrir(a)}</span></div>
- <div class="g2" style="gap:12px;margin-top:10px"><div class="qb"><small>${a.urg?"O que aconteceu":"O cliente perguntou"}</small>${t(a.q)}</div><div class="qb"><small>Por que a IA chamou você</small>${t(a.d)}</div></div>
- <textarea id="rr_${a.id}" placeholder="${t(a.ph||"Sua resposta, do seu jeito. A IA manda pro cliente.")}" style="margin-top:10px"></textarea>
- <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap"><button class="btn pri" data-resp="${a.id}">${s("send")}Enviar ao cliente</button>${a.urg?`<button class="btn" data-tel>${s("phone")}Ligar</button>`:`<label style="display:flex;gap:8px;align-items:center;font-size:13px"><span class="sw"><input type="checkbox" checked id="en_${a.id}"><i></i></span>Ensinar a IA (da próxima vez ela responde sozinha)</label>`}<button class="btn" data-ign="${a.id}" style="margin-left:auto">Ignorar</button></div></div>`:""}</div>`}).join("")}</div>`
+const pnEsperando=()=>$.perg.length?`<div class="pnacc">${$.perg.map(a=>{const ab=String($.espAb)===String(a.id);return`<div class="pnitem ${ab?"ab":""} ${a.urg?"pnurg":""}"><button class="pnrow" data-espab="${a.id}" aria-expanded="${ab}"><span class="dot ${a.urg?"r":"a"}"></span><b>${t(h(a.cli))}</b><span class="pnq">${t(a.q)}</span><span class="pill hideM">${a.canal}</span><span class="note">${a.hora}</span><span class="pnchev">${s("back")}</span></button>${ab?`<div class="pnopen"><div class="m2chat"><div class="m2b c"><small>${t(h(a.cli))} · ${a.canal} · ${a.hora}</small>${t(a.q)}</div></div>
+ <div class="m3in"><input id="rr_${a.id}" placeholder="${t(a.ph||"Sua resposta. A IA manda pro cliente.")}" autocomplete="off"><button class="btn pri" data-resp="${a.id}" aria-label="Enviar">${s("send")}</button></div>${a.urg?"":`<input type="checkbox" checked id="en_${a.id}" hidden>`}
+ <div class="pnacts">${pnAbrir(a)}${a.urg?`<button class="btn sm" data-tel>${s("phone")}Ligar</button>`:""}<button class="btn sm" data-ign="${a.id}">Ignorar</button></div></div>`:""}</div>`}).join("")}</div>`
  :`<div class="pad"><b style="font-weight:500">Nada esperando você.</b><p class="note" style="margin:4px 0 0">A IA está resolvendo sozinha.</p></div>`;
 function pnHoje(){const an=$.cli.filter(c=>pnAniv(c)===0),sem=$.cli.filter(c=>{const n=pnAniv(c);return n!==null&&n>0&&n<=7});
  return`<div class="it"><span class="pnic m">${s("star")}</span><div class="t">${an.length?`Aniversário de ${an.map(c=>t(c.nome.split(" ")[0])).join(", ")} hoje`:"Nenhum aniversário hoje"}<small>${sem.length} na semana</small></div>${an.length?`<button class="btn sm pri" data-aniv="${an[0].id}">Mandar parabéns</button>`:`<a class="btn sm" href="#g/clientes" data-cliaba="aniv">Ver</a>`}</div>
@@ -830,7 +829,7 @@ document.addEventListener("click",ev=>{const el=ev.target.closest("[data-chenv],
  if(D.metadel){$.metas=$.metas.filter(g=>g.id!==+D.metadel);return render()}
  if(D.igens!==void 0){const x=$.ig[+D.igens],v=(i("#igr_"+D.igens).value||"").trim();if(!v)return n("Escreva a resposta.");x.acao="ia";x.det="Respondeu com o que você ensinou";$.perg=$.perg.filter(p=>!(p.canal==="Instagram"&&h(p.cli)===x.quem));$.aprend.unshift([r.agora,"Resposta sua",v]);n("A IA respondeu e aprendeu.");return render()}
  if(D.waens){const w=$.wa.find(x=>x.id===+D.waens),v=(i("#waens_"+D.waens).value||"").trim();if(!v)return n("Escreva a resposta.");w.msgs.push(["ia",v,"agora"]);w.ia="ia";w.urg=!1;$.perg=$.perg.filter(p=>p.wa!==w.id);$.aprend.unshift([r.agora,"Resposta sua",v]);n("A IA respondeu e aprendeu.");return render()}},!0);
-document.addEventListener("keydown",ev=>{const x=ev.target;if(ev.key!=="Enter"||!x.id)return;if(x.id.startsWith("ch_")){ev.preventDefault();i(`[data-chenv="${x.id.slice(3)}"]`).click()}},!0);
+document.addEventListener("keydown",ev=>{const x=ev.target;if(ev.key!=="Enter"||!x.id)return;if(x.id.startsWith("rr_")&&x.tagName==="INPUT"){ev.preventDefault();i(`[data-resp="${x.id.slice(3)}"]`).click();return}if(x.id.startsWith("ch_")){ev.preventDefault();i(`[data-chenv="${x.id.slice(3)}"]`).click()}},!0);
 
 /* ── Base da IA: ensinar = conversa aberta; embaixo a base que ela já tem e o que aprendeu, com editar, excluir e desfazer ── */
 const baseLinhas=()=>String($.base||"").split("\n").map(x=>x.trim()).filter(Boolean);
