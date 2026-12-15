@@ -182,8 +182,47 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .pnitem.pnurg .pnrow b{color:var(--r)}
 .pnrow{min-height:44px}
 .m3undo{display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--inv);border-radius:10px;padding:8px 8px 8px 14px;font-size:13px}.m3undo span{flex:1}
+/* mk4 funil */
+.fn4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.fn4i{display:flex;flex-direction:column;gap:4px}.fn4i b{font-size:28px;font-weight:600;letter-spacing:-.02em}.fn4i small{font-size:12px;color:var(--mute)}
+.fn4b{height:8px;background:var(--soft);border-radius:6px;overflow:hidden}.fn4b i{display:block;height:100%;background:var(--marca);border-radius:6px}
+@media(max-width:760px){.fn4{grid-template-columns:1fr 1fr}}
+.lpbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.lpbar select{width:auto;border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:var(--card);font-size:13px}
+.lpurl{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:var(--soft);border-radius:6px;padding:3px 7px;word-break:break-all}
+.lpwrap{display:flex;justify-content:center;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:22px 12px}
+.lpwrap.cel .lpdev{width:390px;max-width:100%;height:760px;border-radius:34px;border:10px solid #111;overflow:auto;background:#fff;position:relative}
+.lpwrap.pc .lpdev{width:100%;max-width:1120px;height:760px;border-radius:10px;border:1px solid var(--line);overflow:auto;background:#fff;position:relative}
+.lp{--lpt:#1b1b1f;color:var(--lpt);font-size:15px;line-height:1.5;background:#fff;position:relative;container-type:inline-size}
+.lp svg{width:18px;height:18px}
+.lp-top{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:12px 18px;background:rgba(255,255,255,.94);backdrop-filter:blur(6px);border-bottom:1px solid #eee}
+.lp-top b{flex:1;font-weight:600}.lp-logo{width:32px;height:32px;border-radius:50%;background:var(--lp);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
+.lp-btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;background:var(--lp);color:#fff;font-weight:600;padding:14px 22px;font-size:15px;cursor:pointer}
+.lp-btn.sm{padding:8px 14px;font-size:13px}.lp-btn svg{width:18px;height:18px}
+.lp-hero{display:grid;grid-template-columns:1fr;gap:20px;padding:34px 20px 30px;background:linear-gradient(180deg,color-mix(in srgb,var(--lp) 9%,#fff),#fff)}
+.lp-k{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--lp);font-weight:600}
+.lp-hero h1{font-size:34px;line-height:1.08;letter-spacing:-.02em;margin:10px 0 12px;font-weight:700}
+.lp-hero p{margin:0 0 20px;color:#55555c;font-size:16px}
+.lp-selos{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:18px;font-size:13px;color:#55555c}.lp-selos span{display:flex;align-items:center;gap:5px}.lp-selos svg{width:14px;height:14px;color:var(--lp)}
+.lp-ft{border-radius:18px;overflow:hidden;aspect-ratio:4/3;background:#eee}.lp-ft img{width:100%;height:100%;object-fit:cover;display:block}
+.lp-ph{display:flex;align-items:flex-end;padding:12px;background:linear-gradient(135deg,color-mix(in srgb,var(--lp) calc(60% - var(--k)*12%),#fff),color-mix(in srgb,var(--lp) 25%,#f3eee9))}.lp-ph span{font-size:12px;color:#fff;background:rgba(0,0,0,.28);border-radius:6px;padding:3px 8px}
+.lp-sec{padding:34px 20px}.lp-sec h2{font-size:24px;letter-spacing:-.01em;margin:0 0 18px;font-weight:700}
+.lp-alt{background:color-mix(in srgb,var(--lp) 6%,#faf8f6)}
+.lp-sv,.lp-av{display:grid;grid-template-columns:1fr;gap:12px}
+.lp-c{background:#fff;border:1px solid #ece8e4;border-radius:14px;padding:16px}.lp-c b{font-weight:600}.lp-c p{margin:6px 0 0;color:#55555c;font-size:14px}.lp-c small{display:block;margin-top:8px;color:#8a8a90;font-size:12px}
+.lp-ps{display:grid;gap:12px}.lp-ps>div{display:flex;gap:12px;align-items:center}.lp-ps span{width:34px;height:34px;flex:none;border-radius:50%;background:var(--lp);color:#fff;display:grid;place-items:center;font-weight:700}.lp-ps p{margin:0;font-weight:500}
+.lp-gal{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lp-gal .lp-ft:first-child{grid-column:1/-1}
+.lp-nota{display:flex;align-items:center;gap:14px;margin-bottom:16px}.lp-nota b{font-size:44px;font-weight:700;line-height:1}.lp-nota small{display:block;color:#55555c;font-size:13px}
+.lp-st{display:inline-flex;gap:2px}.lp-st i{color:#d8d2cc;display:flex}.lp-st i.on{color:#e3a008}.lp-st svg{width:15px;height:15px;fill:currentColor}
+.lp-fq{border-bottom:1px solid #ece8e4;padding:12px 0}.lp-fq summary{cursor:pointer;font-weight:600;list-style:none}.lp-fq summary::-webkit-details-marker{display:none}.lp-fq p{margin:8px 0 0;color:#55555c}
+.lp-fim{text-align:center;background:var(--lp);color:#fff}.lp-fim h2{color:#fff}.lp-fim p{opacity:.85;margin:0 0 20px}.lp-fim .lp-btn{background:#fff;color:var(--lp)}
+.lp-ft2{padding:18px;text-align:center;font-size:12px;color:#8a8a90}
+.lp-flt{position:sticky;bottom:16px;margin:-60px 16px 16px auto;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;border:0;background:#25d366;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer;z-index:4}.lp-flt svg{width:26px;height:26px}
+@container (min-width:720px){.lp-hero{grid-template-columns:1.1fr 1fr;align-items:center;padding:56px 48px}.lp-hero h1{font-size:46px}.lp-sec{padding:48px}.lp-sv{grid-template-columns:repeat(3,1fr)}.lp-av{grid-template-columns:repeat(3,1fr)}.lp-ps{grid-template-columns:repeat(3,1fr)}.lp-gal{grid-template-columns:2fr 1fr 1fr}.lp-gal .lp-ft:first-child{grid-column:auto}}
+.lkr .t{min-width:0}.lku{word-break:break-all;font-family:ui-monospace,Menlo,monospace;font-size:11.5px}
 </style>
 </head>
+
+
 <body>
 <style>
 /* barra da demonstração: separa os dois produtos */
@@ -847,6 +886,91 @@ document.addEventListener("click",ev=>{const el=ev.target.closest("[data-espab],
  if(D.adel!==void 0){const j=+D.adel,x=$.aprend.splice(j,1)[0];$.desfazer={msg:"A IA esqueceu: "+x[2].slice(0,60)+(x[2].length>60?"...":""),volta:()=>$.aprend.splice(j,0,x)};return render()}
  if(D.m3undo!==void 0){$.desfazer&&$.desfazer.volta();$.desfazer=null;n("Voltou.");return render()}},!0);
 window.addEventListener("hashchange",()=>{$.desfazer=null;$.espAb=null;$.baseEd=null});
+
+/* ===== FUNIL (dono, 15/12/2026): landing page do negócio + rastreio de cada visita, clique e conversa até virar cliente ===== */
+if(CFG.site){
+const SITE=CFG.site,DOM=SITE.dominio||"seunegocio.com.br",ETQ=m.map(x=>x[0]);
+const CIX=Math.max(0,ETQ.indexOf(CFG.etapaCliente||ETQ[Math.min(3,ETQ.length-1)]));
+const virouCli=c=>ETQ.indexOf(c.etapa)>=CIX;
+const slug=x=>String(x).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const fN=x=>Math.round(x).toLocaleString("pt-BR"),pc=(a,b2)=>b2?(a/b2*100).toFixed(1).replace(".",",")+"%":"0%";
+// origens: chave, nome, source, medium, visitas, cliques, conversas, clientes (30 dias)
+const FO=[["bio","Link da bio","instagram","bio",1240,214,171,9],["comentario","Comentário em post (Direct automático)","instagram","comentario",640,248,205,8],["stories","Stories","instagram","stories",410,63,51,3],["direct","Direct (resposta da IA)","instagram","direct",230,96,84,4],["pago","Anúncio pago (Meta)","meta","pago",880,121,93,5],["google","Perfil no Google","google","perfil",360,72,60,4],["outro","Sem origem marcada","direto","",150,22,17,1]];
+const FOn=k=>(FO.find(x=>x[0]===k)||FO[6])[1];
+if(!$.funDias)$.funDias=30;if(!$.funExtra)$.funExtra={};if(!$.funLeads)$.funLeads=[];if(!$.lpModo)$.lpModo="cel";if(!$.lpOrig)$.lpOrig="bio";if(!$.links)$.links=[];
+const fator=()=>({7:.24,30:1,90:2.9})[$.funDias];
+const linha=o=>{const k=fator(),e=$.funExtra[o[0]]||{v:0,c:0,w:0,k:0};return[o[0],o[1],o[2],o[3],Math.round(o[4]*k)+e.v,Math.round(o[5]*k)+e.c,Math.round(o[6]*k)+e.w,Math.round(o[7]*k)+e.k]};
+const MK4=CFG.mkt||{},PO=(MK4.posts||[]).slice(0,3),AU=MK4.automacoes||[],SV=SITE.servicos||[];
+// de onde veio cada cliente da demonstração
+const ORC=["comentario","bio","pago","stories","bio","google","comentario","direct","pago"];
+const detOrig=(k,j)=>k==="comentario"?"Post: "+(PO[j%Math.max(1,PO.length)]||{titulo:"post do feed"}).titulo:k==="pago"?"Anúncio: "+((SV[j%Math.max(1,SV.length)]||["Avaliação"])[0]):k==="stories"?"Stories do dia "+String(Math.max(1,r.hoje-2-j)).padStart(2,"0")+"/"+r.mm:k==="direct"?"Automação: "+((AU[j%Math.max(1,AU.length)]||{nome:"Direct"}).nome):FOn(k);
+const origCli=c=>{const j=$.cli.indexOf(c),k=ORC[j%ORC.length];return[k,detOrig(k,j)]};
+const lnk=(src,med,camp)=>`https://${DOM}/?utm_source=${src}${med?"&utm_medium="+med:""}${camp?"&utm_campaign="+camp:""}`;
+
+// ── Painel do funil ──
+q.funil=()=>{const L=FO.map(linha),T=[4,5,6,7].map(j=>L.reduce((a,x)=>a+x[j],0)),nm=["Visitas na página","Clicaram no WhatsApp","Começaram a conversa","Viraram cliente"],mx=T[0]||1;
+ const ord=[...L].sort((a,b2)=>b2[7]-a[7]||b2[4]-a[4]),mxv=Math.max(...L.map(x=>x[4]));
+ const porPost=PO.map((p,j)=>{const k=fator(),v=Math.round([260,190,120][j]*k),w=Math.round([92,61,38][j]*k);return[p.titulo,"Comentário com palavra-chave · "+((AU[j%Math.max(1,AU.length)]||{}).nome||"Direct automático"),v,w,Math.round([4,3,1][j]*k)]});
+ const anun=SV.slice(0,2).map((x,j)=>{const k=fator();return["Avaliação gratuita",x[0],Math.round([520,360][j]*k),Math.round([58,35][j]*k),Math.round([3,2][j]*k)]});
+ const leads=[...$.funLeads,...$.cli.slice().reverse().map(c=>{const o=origCli(c);return{cli:c.id,nome:c.nome,o:o[0],det:o[1],quando:"",etapa:c.etapa}})].slice(0,9);
+ return`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="note" style="flex:1">Cada visita, cada clique no WhatsApp e cada conversa ficam ligados à origem. Quando a conversa vira cliente, o sistema sabe de onde ela veio.</span>${[7,30,90].map(d2=>`<button class="btn sm ${d2===$.funDias?"pri":""}" data-fundias="${d2}">${d2} dias</button>`).join("")}</div>
+ <div class="card"><div class="ch"><h2>Funil da página</h2><div class="r"><a class="btn sm" href="#g/site">Ver a página</a></div></div><div class="pad"><div class="fn4">${T.map((v,j)=>`<div class="fn4i"><span class="note">${nm[j]}</span><b>${fN(v)}</b><div class="fn4b"><i style="width:${Math.max(3,v/mx*100).toFixed(1)}%"></i></div><small>${j?pc(v,T[j-1])+" da etapa anterior":"todas as origens"}</small></div>`).join("")}</div>
+ <p class="note" style="margin:12px 0 0">De cada 100 pessoas que entram na página, ${(T[3]/T[0]*100).toFixed(1).replace(".",",")} viram cliente.</p></div></div>
+ <div class="card"><div class="ch"><h2>De onde vieram</h2><div class="r"><span class="note hideM">ordenado por quem virou cliente</span></div></div><div class="scroll"><table class="tbl" style="min-width:640px"><thead><tr><th>Origem</th><th class="n">Visitas</th><th class="n">Cliques no WhatsApp</th><th class="n">Conversas</th><th class="n">Clientes</th><th class="n">Viraram cliente</th></tr></thead><tbody>${ord.map(x=>`<tr><td><b style="font-weight:500">${t(x[1])}</b><span class="sub">${x[2]}${x[3]?" / "+x[3]:""}</span><div class="mkbar" style="margin-top:5px;max-width:180px"><i style="width:${(x[4]/mxv*100).toFixed(0)}%"></i></div></td><td class="n">${fN(x[4])}</td><td class="n">${fN(x[5])}</td><td class="n">${fN(x[6])}</td><td class="n"><b>${fN(x[7])}</b></td><td class="n">${pc(x[7],x[4])}</td></tr>`).join("")}</tbody></table></div></div>
+ <div class="g2"><div class="card"><div class="ch"><h2>Posts que trouxeram cliente</h2></div><div class="cb">${porPost.map(x=>`<div class="it"><div class="t">${t(x[0])}<small>${t(x[1])} · ${fN(x[2])} visitas · ${fN(x[3])} conversas</small></div><span class="pill"><span class="dot g"></span>${fN(x[4])} ${x[4]===1?"cliente":"clientes"}</span></div>`).join("")||'<div class="it note">Nenhum post com automação ainda.</div>'}</div></div>
+ <div class="card"><div class="ch"><h2>Anúncios</h2><div class="r"><span class="note hideM">pelo nome do anúncio na Meta</span></div></div><div class="cb">${anun.map(x=>`<div class="it"><div class="t">${t(x[1])}<small>Campanha ${t(x[0])} · ${fN(x[2])} visitas · ${fN(x[3])} conversas</small></div><span class="pill"><span class="dot g"></span>${fN(x[4])} ${x[4]===1?"cliente":"clientes"}</span></div>`).join("")}</div></div></div>
+ <div class="card"><div class="ch"><h2>Últimos contatos e de onde vieram</h2></div><div class="cb">${leads.map(x=>{const cl=x.cli&&b(x.cli),vc=cl&&virouCli(cl);return`<div class="it"><div class="t"><b style="font-weight:500">${t(x.nome)}</b><small>${t(FOn(x.o))} · ${t(x.det)}${x.quando?" · "+t(x.quando):""}</small></div><span class="pill"><span class="dot ${vc?"g":x.cli?"a":""}"></span>${x.cli?(vc?"Virou cliente":M(x.etapa)):"Conversa começou"}</span>${cl?`<a class="btn sm hideM" href="#g/cliente/${cl.id}">Ficha</a>`:""}</div>`}).join("")}</div></div>
+ <p class="note">A página manda a visita e o clique pro sistema. O clique no WhatsApp leva um código curto na mensagem; quando ela chega, a extensão liga a conversa à origem. Anúncio pago também avisa o Pixel da Meta.</p>`};
+
+// ── Landing page do negócio (navegável) ──
+const lpEstrela=n2=>Array.from({length:5},(_,j)=>`<i class="${j<n2?"on":""}">${s("star")}</i>`).join("");
+const lpFoto=(j,txt)=>{const f=(SITE.fotos||[])[j];return f?`<div class="lp-ft"><img src="${t(/^https?:/.test(f)?f:"https://www.instagram.com/p/"+f+"/media/?size=l")}" alt="${t(txt)}" loading="lazy"></div>`:`<div class="lp-ft lp-ph" style="--k:${j}"><span>${t(txt)}</span></div>`};
+function lpHTML(){const o2=o;return`<div class="lp" style="--lp:${o2.cor}">
+ <header class="lp-top"><span class="lp-logo">${t(o2.sigla)}</span><b>${t(o2.nome)}</b><button class="lp-btn sm" data-lpzap>WhatsApp</button></header>
+ <section class="lp-hero"><div class="lp-hx"><span class="lp-k">${t(o2.sub)} · ${t(o2.cidade||"")}</span><h1>${t(SITE.titulo)}</h1><p>${t(SITE.sub)}</p><button class="lp-btn" data-lpzap>${s("wa")}${t(SITE.cta)}</button><div class="lp-selos">${(SITE.selos||[]).map(x=>`<span>${s("check")}${t(x)}</span>`).join("")}</div></div>${lpFoto(0,"Foto do espaço")}</section>
+ <section class="lp-sec"><h2>O que a gente faz</h2><div class="lp-sv">${SV.map(x=>`<div class="lp-c"><b>${t(x[0])}</b><p>${t(x[1])}</p></div>`).join("")}</div></section>
+ <section class="lp-sec lp-alt"><h2>Como funciona</h2><div class="lp-ps">${(SITE.passos||[]).map((x,j)=>`<div><span>${j+1}</span><p>${t(x)}</p></div>`).join("")}</div></section>
+ <section class="lp-sec"><h2>Por dentro ${t(o2.doNeg)}</h2><div class="lp-gal">${lpFoto(1,"Atendimento")}${lpFoto(2,"Procedimento")}${lpFoto(3,"Resultado")}</div></section>
+ <section class="lp-sec lp-alt"><div class="lp-nota"><b>${t(SITE.nota||"")}</b><div><span class="lp-st">${lpEstrela(5)}</span><small>${fN(SITE.totalAval||0)} avaliações no Google</small></div></div><div class="lp-av">${(SITE.avaliacoes||[]).map(x=>`<div class="lp-c"><span class="lp-st">${lpEstrela(x[1])}</span><p>${t(x[2])}</p><small>${t(x[0])}</small></div>`).join("")}</div></section>
+ <section class="lp-sec"><h2>Perguntas que sempre chegam</h2>${(SITE.faq||[]).map(x=>`<details class="lp-fq"><summary>${t(x[0])}</summary><p>${t(x[1])}</p></details>`).join("")}</section>
+ <section class="lp-sec lp-fim"><h2>Vem fazer sua avaliação</h2><p>${t(SITE.endereco||"")}<br>${t(o2.horario||"")}</p><button class="lp-btn" data-lpzap>${s("wa")}${t(SITE.cta)}</button></section>
+ <footer class="lp-ft2">${t(o2.nome)} · ${t(o2.instagram||"")}</footer>
+ <button class="lp-flt" data-lpzap aria-label="Chamar no WhatsApp">${s("wa")}</button></div>`}
+q.site=()=>{const o3=FO.find(x=>x[0]===$.lpOrig);return`<div class="lpbar"><div class="m3tabs"><button class="${$.lpModo==="cel"?"on":""}" data-lpmodo="cel">Celular</button><button class="${$.lpModo==="pc"?"on":""}" data-lpmodo="pc">Computador</button></div>
+ <label class="note" for="lpO" style="margin-left:auto">Simular visita vinda de</label><select id="lpO" data-lporig>${FO.slice(0,6).map(x=>`<option value="${x[0]}" ${x[0]===$.lpOrig?"selected":""}>${t(x[1])}</option>`).join("")}</select></div>
+ <div class="note" style="margin:-4px 0 0">Endereço desta visita: <code class="lpurl">${t(lnk(o3[2],o3[3],o3[0]==="comentario"?slug((AU[0]||{nome:"automacao"}).nome):o3[0]==="pago"?"avaliacao-gratuita":""))}</code></div>
+ <div class="lpwrap ${$.lpModo}"><div class="lpdev">${lpHTML()}</div></div>
+ <p class="note">Página feita com os dados reais ${t(o.doNeg)}: serviços, fotos do Instagram, avaliações do Google, endereço e horário. Toda chamada termina no WhatsApp, onde a IA atende.</p>`};
+function lpClique(){const o3=FO.find(x=>x[0]===$.lpOrig),cod=String(o.sigla||"CL").toUpperCase()+"-"+Math.random().toString(36).slice(2,5).toUpperCase(),msg=(SITE.msg||"Oi! Vim pelo site.")+" (código "+cod+")";$.lpCod={cod,o:o3[0]};
+ C(`${k("O que acontece no clique")}<div class="mc"><p class="note" style="margin-top:0">O WhatsApp ${t(o.doNeg)} abre com a mensagem pronta:</p><div class="m2chat" style="max-height:none"><div class="m2b u">${t(msg)}</div></div>
+ <div class="cb" style="margin-top:12px"><div class="it"><span class="dot g"></span><div class="t">Origem guardada<small>${t(o3[1])} · ${o3[2]}${o3[3]?" / "+o3[3]:""}</small></div></div><div class="it"><span class="dot g"></span><div class="t">Clique contado no funil<small>Código ${cod} liga o clique à conversa</small></div></div>${o3[0]==="pago"?'<div class="it"><span class="dot g"></span><div class="t">Pixel da Meta avisado<small>Evento de contato, com o anúncio que trouxe a pessoa</small></div></div>':""}</div></div>
+ <div class="mf"><button class="btn" data-x>Fechar</button><button class="btn pri" data-lpchega>Simular a mensagem chegando</button></div>`)}
+
+// ── Links rastreáveis ──
+const LK=()=>[["Bio do Instagram",lnk("instagram","bio")],["Link nos stories",lnk("instagram","stories")],...AU.map(a=>["Direct automático: "+a.nome,lnk("instagram","comentario",slug(a.nome))]),["Perfil no Google",lnk("google","perfil")],["QR code no balcão",lnk("qrcode","impresso")],...$.links];
+q.links=()=>{const L=LK(),cl=[214,63,...AU.map((_,j)=>[131,74,43][j%3]),72,18];
+ return`<p class="note" style="margin:0">Um link pra cada lugar. Quem clica cai na mesma página, mas o sistema sabe de onde veio. Os links do Direct automático já entram sozinhos nas mensagens da automação.</p>
+ <div class="card"><div class="ch"><h2>Links da sua página</h2></div><div class="cb">${L.map((x,j)=>`<div class="it lkr"><div class="t">${t(x[0])}<small class="lku">${t(x[1])}</small></div><span class="note hideM">${cl[j]!==void 0?fN(cl[j])+" cliques":"novo"}</span><button class="btn sm" data-lkcopia="${j}">Copiar</button></div>`).join("")}</div></div>
+ <div class="g2"><div class="card"><div class="ch"><h2>Anúncios na Meta</h2></div><div class="pad"><p class="note" style="margin-top:0">Cola isto em "Parâmetros de URL" do anúncio. A Meta preenche o nome da campanha e do anúncio sozinha.</p><code class="lpurl" style="display:block;white-space:normal;word-break:break-all">utm_source=meta&amp;utm_medium=pago&amp;utm_campaign={{campaign.name}}&amp;utm_content={{ad.name}}&amp;ad_id={{ad.id}}</code><button class="btn sm" style="margin-top:10px" data-lkmeta>Copiar</button></div></div>
+ <div class="card"><div class="ch"><h2>Criar link novo</h2></div><div class="pad"><label class="f" for="lkO" style="margin-top:0">Onde vai usar</label><select id="lkO"><option value="instagram|post">Post ou reels</option><option value="instagram|stories">Stories</option><option value="parceria|influencer">Parceria ou influenciador</option><option value="qrcode|impresso">QR code ou impresso</option><option value="whatsapp|status">Status do WhatsApp</option></select><label class="f" for="lkN">Nome pra reconhecer</label><input id="lkN" placeholder="Ex.: Reels limpeza de pele dezembro"><button class="btn pri" style="margin-top:12px" data-lknovo>${s("plus")}Criar link</button></div></div></div>`};
+
+// ── menu ──
+const iM=A.findIndex(x=>x[0]==="concorrentes");if(iM>=0&&!A.some(x=>x[0]==="funil"))A.splice(iM+1,0,["g","Funil de vendas"],["funil","Painel do funil","col"],["site","Landing page","file"],["links","Links rastreáveis","clip"]);
+
+// ── origem na ficha do cliente ──
+const m4Pag0=clientePag;clientePag=function(a){const o4=origCli(a);return m4Pag0(a).replace(`veio pelo ${a.canal}`,`veio pelo ${t(a.canal)} · origem: ${t(FOn(o4[0]))}`)};
+
+const copia=v=>{try{navigator.clipboard.writeText(v)}catch(e){}n("Link copiado.")};
+document.addEventListener("click",ev=>{const el=ev.target.closest("[data-fundias],[data-lpmodo],[data-lpzap],[data-lpchega],[data-lkcopia],[data-lkmeta],[data-lknovo]");if(!el)return;const D=el.dataset;ev.preventDefault();ev.stopPropagation();
+ if(D.fundias){$.funDias=+D.fundias;return render()}
+ if(D.lpmodo){$.lpModo=D.lpmodo;return render()}
+ if(D.lpzap!==void 0)return lpClique();
+ if(D.lpchega!==void 0){const c4=$.lpCod;if(!c4)return E();const e=$.funExtra[c4.o]||($.funExtra[c4.o]={v:0,c:0,w:0,k:0});e.v++;e.c++;e.w++;$.funLeads.unshift({nome:"Novo contato",o:c4.o,det:"código "+c4.cod,quando:"agora",etapa:""});$.lpCod=null;E();n("Conversa ligada à origem: "+FOn(c4.o)+".");return}
+ if(D.lkcopia!==void 0)return copia(LK()[+D.lkcopia][1]);
+ if(D.lkmeta!==void 0)return copia("utm_source=meta&utm_medium=pago&utm_campaign={{campaign.name}}&utm_content={{ad.name}}&ad_id={{ad.id}}");
+ if(D.lknovo!==void 0){const nm=(i("#lkN").value||"").trim();if(!nm)return n("Dá um nome pro link.");const p2=i("#lkO").value.split("|");$.links.push([nm,lnk(p2[0],p2[1],slug(nm))]);n("Link criado.");return render()}},!0);
+document.addEventListener("change",ev=>{const x=ev.target;if(x&&x.matches&&x.matches("[data-lporig]")){$.lpOrig=x.value;render()}},!0);
+}
 
 render()}</script>
 </body>

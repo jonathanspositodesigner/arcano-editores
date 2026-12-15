@@ -112,5 +112,28 @@
   "nome": "Claude Pro",
   "texto": "A inteligência que responde os clientes e cria os posts. Você assina no seu nome, direto no site do Claude.",
   "custo": "US$ 20 por mês"
+ },
+ "funil": {
+  "titulo": "Uma página da clínica que vira conversa no WhatsApp",
+  "texto": "Hoje quem acha a clínica no Instagram não tem uma página pra conhecer os procedimentos e chamar. A página vem junto com o sistema:",
+  "itens": [
+   [
+    "Página da clínica",
+    "Feita com as fotos, os procedimentos, as avaliações do Google, o endereço e o horário de vocês. Todo botão chama no WhatsApp, onde a IA atende."
+   ],
+   [
+    "Sabe de onde veio cada cliente",
+    "Link da bio, stories, comentário em post, anúncio ou Google: cada um tem um link próprio, e o sistema mostra quantos viraram cliente de cada lugar."
+   ],
+   [
+    "Painel do funil",
+    "Visitas, cliques no WhatsApp, conversas e clientes fechados, por origem, por post e por anúncio."
+   ],
+   [
+    "Pronto pra anúncio",
+    "Já sai ligado ao Pixel da Meta, com o anúncio que trouxe cada pessoa."
+   ]
+  ],
+  "nota": "A demonstração mostra essa parte na área Funil de vendas."
  }
 }

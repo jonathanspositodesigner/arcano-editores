@@ -26,6 +26,16 @@ def valida(c):
     if c.get('agenda') is False and c.get('dados', {}).get('agenda'): e.append('agenda false: dados.agenda tem que ser []')
     for g in c.get('metas', []):
         if len(g) != 3 or g[0] not in ('seguidores','alcance','visualizacoes','interacoes','cliques','visitas') or not isinstance(g[1], (int, float)): e.append('metas: [metrica, alvo, aaaa-mm-dd]')
+    st = c.get('site')
+    if not st: e.append('site: falta a landing page (titulo, sub, cta, msg, servicos, avaliacoes, endereco)')
+    else:
+        for k in ('titulo', 'sub', 'cta', 'msg', 'servicos', 'avaliacoes', 'endereco', 'dominio'):
+            if not st.get(k): e.append('site.%s: obrigatorio' % k)
+        for x in st.get('servicos', []):
+            if len(x) != 2: e.append('site.servicos: [nome, frase curta]')
+        for x in st.get('avaliacoes', []):
+            if len(x) != 3 or not isinstance(x[1], int): e.append('site.avaliacoes: [nome, nota 1-5, texto REAL do Google]')
+    if c.get('etapaCliente') not in et: e.append('etapaCliente: tem que ser uma das etapas (a partir de qual a pessoa conta como cliente)')
     m = c.get('mkt', {})
     for p in m.get('posts', []):
         if p.get('tipo') not in ('arte', 'carrossel', 'stories'): e.append('mkt.posts: tipo invalido')

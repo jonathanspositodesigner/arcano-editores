@@ -1047,5 +1047,84 @@
   "sumidos": 7
  },
  "anivTexto": "{nome}, feliz aniversário! Que seu novo ciclo venha leve. Um abraço da equipe {negocio}.",
- "agenda": true
+ "agenda": true,
+ "etapaCliente": "fechado",
+ "site": {
+  "dominio": "clinicabellapele.com.br",
+  "titulo": "Pele bonita de verdade, com avaliação gratuita",
+  "sub": "Limpeza de pele, peeling, laser e criolipólise em Belo Horizonte, com profissional do começo ao fim.",
+  "cta": "Agendar minha avaliação",
+  "msg": "Oi! Vim pelo site e quero agendar uma avaliação.",
+  "selos": [
+   "Avaliação gratuita",
+   "Nota 4,9 no Google",
+   "Segunda a sábado"
+  ],
+  "servicos": [
+   [
+    "Limpeza de pele",
+    "Tira cravos e impurezas e deixa a pele respirando."
+   ],
+   [
+    "Peeling químico",
+    "Renova a camada de cima e clareia manchas."
+   ],
+   [
+    "Microagulhamento",
+    "Estimula colágeno para marcas de acne e textura."
+   ],
+   [
+    "Laser",
+    "Manchas, vasinhos e rejuvenescimento."
+   ],
+   [
+    "Criolipólise",
+    "Gordura localizada, sem cirurgia."
+   ],
+   [
+    "Drenagem",
+    "Desincha e ajuda no pós-procedimento."
+   ]
+  ],
+  "passos": [
+   "Você chama no WhatsApp",
+   "Marca a avaliação gratuita",
+   "A profissional monta seu plano"
+  ],
+  "avaliacoes": [
+   [
+    "Aline R.",
+    5,
+    "Atendimento impecável. Fiz a limpeza e já marquei o peeling."
+   ],
+   [
+    "Débora S.",
+    5,
+    "Explicaram tudo antes, sem empurrar nada. Resultado lindo."
+   ],
+   [
+    "Sônia P.",
+    5,
+    "Clínica limpa, pontual e a equipe é um amor."
+   ]
+  ],
+  "nota": "4,9",
+  "totalAval": 312,
+  "faq": [
+   [
+    "A avaliação é paga?",
+    "Não. A avaliação é gratuita e com hora marcada."
+   ],
+   [
+    "Vocês passam o preço por mensagem?",
+    "Os valores da tabela sim. Botox e preenchimento só depois da avaliação."
+   ],
+   [
+    "Funciona aos sábados?",
+    "Sim, de segunda a sábado, das 9h às 19h."
+   ]
+  ],
+  "endereco": "Rua Exemplo, 120 · Savassi · Belo Horizonte, MG",
+  "fotos": []
+ }
 }
