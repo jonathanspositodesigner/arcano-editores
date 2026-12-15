@@ -966,5 +966,56 @@
     "Caixinha de perguntas toda segunda, as respostas viram os posts da semana"
    ]
   ]
+ },
+ "dash": {
+  "conversas": 46,
+  "wa": 31,
+  "ig": 15,
+  "ia": 39,
+  "resposta": "18 s",
+  "novos": 12,
+  "devolveu": 1,
+  "semana": [
+   38,
+   42,
+   51,
+   47,
+   46,
+   29,
+   12
+  ],
+  "semanaAnt": [
+   33,
+   36,
+   44,
+   41,
+   40,
+   27,
+   14
+  ],
+  "assuntos": [
+   [
+    "Preço e pacotes",
+    34
+   ],
+   [
+    "Horário e disponibilidade",
+    22
+   ],
+   [
+    "Limpeza de pele",
+    18
+   ],
+   [
+    "Endereço e estacionamento",
+    11
+   ],
+   [
+    "Outros",
+    15
+   ]
+  ],
+  "alcanceAnt": 31200,
+  "engaj": 8.1
  }
 }
