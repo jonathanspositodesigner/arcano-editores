@@ -134,7 +134,7 @@ function casca(tela, miolo) {
       ${it('funil', 'funil', 'Funil de vendas')}
       ${ad ? '<div class="sep"></div>' + it('config', 'sliders', 'Configurações') : ''}
       <div class="sep"></div>
-      ${(ad || S.negs.length > 1) ? `<a href="#/">${ic('folder')}Todos os negócios</a>` : ''}
+      ${(ad || S.negs.length > 1) ? `<a href="#/">${ic('folder')}${ad ? 'Seus clientes (criar, editar, excluir)' : 'Todos os negócios'}</a>` : ''}
       <button data-sair>${ic('out')}Sair</button>
     </nav></aside>
     <section class="main"><header class="top"><button class="btn sm mob" data-menu aria-label="Menu">${ic('menu')}</button><h1>${esc(nome)}</h1></header>
@@ -366,7 +366,8 @@ TELAS.clientes = async (sub) => {
 };
 function linhasClientes(l) {
   if (!l.length) return '<div class="vazio">Nenhum cliente ainda. Quem falar no WhatsApp ou no Instagram entra aqui sozinho.</div>';
-  return l.map(c => `<a class="li" href="#/n/${N()}/clientes/${c.id}"><div class="av">${esc(ini(c.nome))}</div><div class="grow"><b>${esc(c.nome)}</b><div class="mute small">${esc(c.telefone ? telBonito(c.telefone) : (c.instagram ? '@' + c.instagram : ''))}${c.origem?.o ? ' · veio por ' + esc(c.origem.o) : ''}</div></div><span class="pill">${esc(nomeEtapa(c.etapa))}</span><span class="mute small" style="width:90px;text-align:right">${esc(c.ultima_conversa ? quando(c.ultima_conversa) : '')}</span></a>`).join('');
+  return l.map(c => `<div class="li"><a class="row grow" style="gap:12px;text-decoration:none;align-items:center" href="#/n/${N()}/clientes/${c.id}"><div class="av">${esc(ini(c.nome))}</div><div class="grow"><b>${esc(c.nome)}</b><div class="mute small">${esc(c.telefone ? telBonito(c.telefone) : (c.instagram ? '@' + c.instagram : ''))}${c.origem?.o ? ' · veio por ' + esc(c.origem.o) : ''}</div></div><span class="pill">${esc(nomeEtapa(c.etapa))}</span><span class="mute small" style="width:90px;text-align:right">${esc(c.ultima_conversa ? quando(c.ultima_conversa) : '')}</span></a>
+    <a class="btn sm" href="#/n/${N()}/clientes/${c.id}">Editar</a><button class="btn sm" data-cliexc="${c.id}" data-clinome="${esc(c.nome)}">Excluir</button></div>`).join('');
 }
 function telaClienteNovo() {
   return `<div><a class="btn sm" href="#/n/${N()}/clientes">${ic('back')}Clientes</a></div>
@@ -399,7 +400,7 @@ async function telaFicha(id) {
         <div class="g2"><label class="fld">Aniversário<input type="date" name="nascimento" value="${esc(c.nascimento || '')}"></label><label class="fld">Cidade<input name="cidade" value="${esc(c.cidade || '')}"></label></div>
         <label class="fld">Interesse<input name="interesse" value="${esc(c.interesse || '')}"></label>
         <label class="fld">Observação<textarea name="obs">${esc(c.obs || '')}</textarea></label>
-        <div><button class="btn pri">Salvar</button></div></form></div>
+        <div class="row" style="gap:8px"><button class="btn pri">Salvar</button><span class="grow"></span><button class="btn" type="button" data-cliexc="${c.id}" data-clinome="${esc(c.nome)}">Excluir cliente</button></div></form></div>
     <div style="display:flex;flex-direction:column;gap:16px">
       <div class="card cp"><h2>Mandar mensagem depois</h2><p class="mute small" style="margin:4px 0 10px">Sai pelo WhatsApp no dia e hora, com o PC ligado. Use {primeiro_nome} pro nome.</p>
         ${c.ja_falou ? `<form class="form" id="fmsg"><textarea name="texto" placeholder="Ex.: Oi {primeiro_nome}, passando pra lembrar..." required></textarea>
@@ -744,6 +745,9 @@ function depois(tela) {
       if (d.regraspadrao !== undefined) { await q(sb.from('textos').delete().eq('negocio_id', N()).eq('chave', 'regras_atendente')); aviso('Voltou pro padrão.'); return render(); }
       if (d.radd) { const g = GATILHOS.find(x => x[0] === d.radd); await q(sb.from('mensagens_regras').insert({ negocio_id: N(), nome: g[1], gatilho: g[0], dias: g[2], texto: g[3], hora: '09:00' })); aviso('Adicionada. Confira o texto.'); return render(); }
       if (d.rsalva) { const id = +d.rsalva; await q(sb.from('mensagens_regras').update({ texto: $('#rt_' + id).value.trim(), dias: +$('#rd_' + id).value || 0, precisa_aprovar: $('#ra_' + id).checked }).eq('id', id)); return aviso('Salvo.'); }
+      if (d.cliexc) { if (!confirm('Excluir ' + d.clinome + '? Some da lista com o histórico dele. Não tem como desfazer.')) return;
+        b.disabled = true; await q(sb.from('clientes').delete().eq('id', +d.cliexc).eq('negocio_id', N())); aviso(d.clinome + ' foi excluído.');
+        if (rota()[3]) return vai(`#/n/${N()}/clientes`); return render(); }
       if (d.rdel) { if (!confirm('Apagar essa mensagem automática?')) return; await q(sb.from('mensagens_regras').delete().eq('id', +d.rdel)); aviso('Apagada.'); return render(); }
       if (d.tirar) { if (!confirm('Tirar essa pessoa do negócio?')) return; await q(sb.from('membros').delete().eq('negocio_id', N()).eq('user_id', d.tirar)); aviso('Tirada.'); return render(); }
       if (d.cvdel) { await q(sb.from('convites').delete().eq('id', +d.cvdel)); aviso('Convite cancelado.'); return render(); }
