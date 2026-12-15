@@ -187,12 +187,50 @@ function telaNegocios() {
       <div class="g2"><label class="fld">Nome do negócio<input name="nome" required placeholder="Ex.: Clínica Bella Pele"></label>
       <label class="fld">Endereço curto<input name="slug" required pattern="[a-z0-9-]{3,40}" placeholder="clinica-bella-pele"><small>Só letras minúsculas, números e traço.</small></label></div>
       <label class="chk"><input type="checkbox" name="agenda"> Esse negócio marca horário (agenda)</label>
-      <div><button class="btn pri">${ic('plus')}Criar e configurar</button></div></form></div>` : ''}
+      <div><button class="btn pri">${ic('plus')}Criar e configurar</button></div></form></div>
+    <div class="card cp"><h2>Cliente que aprovou a proposta</h2><p class="mute small" style="margin:4px 0 12px">Escolha o arquivo da demonstração que ele aprovou (.html). O cliente já nasce com a marca, as etapas, a agenda, a página de vendas, o que a IA sabe e a mensagem de aniversário.</p>
+      <form class="form" id="fdemo"><label class="fld">Arquivo da demonstração<input type="file" name="arq" accept=".html,.htm,.json"></label>
+      <label class="fld">Ou cole aqui o conteúdo<textarea name="txt" placeholder="Cole o arquivo da demonstração inteiro"></textarea></label>
+      <div><button class="btn pri">${ic('plus')}Criar a partir da demonstração</button></div></form></div>` : ''}
     <div class="card"><div class="ch"><h2>${S.admin ? 'Clientes' : 'Negócios'}</h2><span class="mute small">${S.negs.length}</span></div>
     <div class="lista">${lis || `<div class="vazio">${S.admin ? 'Nenhum cliente ainda. Crie o primeiro acima.' : 'Sua conta ainda não está em nenhum negócio. Peça o convite pra quem cuida do sistema.'}</div>`}</div></div>
   </div></section></div>`;
 }
+function cfgDaDemo(txt) {
+  const m = String(txt || '').match(/\/\*__CFG_INICIO__\*\/([\s\S]*?)\/\*__CFG_FIM__\*\//);
+  let c; try { c = JSON.parse(m ? m[1] : txt); } catch { throw Object.assign(new Error('Não achei os dados da demonstração nesse arquivo.'), { amigavel: true }); }
+  if (!c?.marca?.nome) throw Object.assign(new Error('Esse arquivo não é de uma demonstração do sistema.'), { amigavel: true });
+  return c;
+}
+// Tudo o que a demonstração já tinha vira configuração do cliente de verdade (nada é inventado aqui)
+async function criarDaDemo(c) {
+  const site = { ...(c.site || {}) }; const dominio = site.dominio; delete site.dominio;
+  if (site.totalAval) { site.total_avaliacoes = String(site.totalAval); delete site.totalAval; }
+  if (site.nota && !/google/i.test(site.nota)) site.nota = site.nota + ' no Google';
+  const marca = { ...c.marca }; delete marca.oNeg; delete marca.doNeg;
+  if (!marca.endereco && site.endereco) marca.endereco = site.endereco;
+  let slug = slugDe(marca.nome), id = null;
+  for (let i = 0; i < 4 && !id; i++) {
+    try { id = await rpc('negocio_criar', { _slug: i ? slug + '-' + (i + 1) : slug, _nome: marca.nome, _dono: null, _config: { marca, etapas: c.etapas, etapaCliente: c.etapaCliente, agenda: !!c.agenda, site } }); }
+    catch (e) { if (!/duplicate|unique/i.test(String(e.message))) throw e; }
+  }
+  if (!id) throw Object.assign(new Error('Já existe um cliente com esse nome.'), { amigavel: true });
+  const ins = [];
+  (site.servicos || []).forEach(x => { const [n, d] = Array.isArray(x) ? x : String(x).split('|'); ins.push(`Serviço: ${String(n).trim()}${d ? ' – ' + String(d).trim() : ''}`); });
+  (site.faq || []).forEach(x => { const [p2, r] = Array.isArray(x) ? x : String(x).split('|'); if (r) ins.push(`Se perguntarem "${String(p2).trim()}": ${String(r).trim()}`); });
+  if (marca.endereco) ins.push('Endereço: ' + marca.endereco);
+  if (marca.horario) ins.push('Horário de atendimento: ' + marca.horario);
+  if (ins.length) await q(sb.from('instrucoes').insert(ins.map(texto => ({ negocio_id: id, texto }))));
+  if (c.anivTexto) await q(sb.from('mensagens_regras').insert({ negocio_id: id, nome: 'Aniversário', gatilho: 'aniversario', dias: 0, hora: '09:00', texto: String(c.anivTexto).replace(/\{nome\}/g, '{primeiro_nome}') }));
+  return { id, dominio };
+}
 function ligarNegocios() {
+  const fd = $('#fdemo');
+  if (fd) fd.onsubmit = async ev => { ev.preventDefault(); const b = fd.querySelector('button'); b.disabled = true;
+    try { const arq = fd.arq.files[0]; const txt = arq ? await arq.text() : fd.txt.value; if (!String(txt).trim()) throw Object.assign(new Error('Escolha o arquivo ou cole o conteúdo.'), { amigavel: true });
+      const r = await criarDaDemo(cfgDaDemo(txt)); S.negs = await rpc('meus_negocios');
+      aviso('Cliente criado com tudo da demonstração.' + (r.dominio ? ' O domínio ' + r.dominio + ' entra quando estiver apontado.' : '') + ' Confira as configurações.'); vai(`#/n/${r.id}/config`); }
+    catch (e) { aviso(msgErro(e), true); b.disabled = false; } };
   const f = $('#fneg'); if (!f) return;
   f.nome.oninput = () => { if (!f.slug.dataset.mexeu) f.slug.value = slugDe(f.nome.value); };
   f.slug.oninput = () => { f.slug.dataset.mexeu = 1; };
@@ -392,6 +430,7 @@ TELAS.instagram = async () => {
     rpc('metas_situacao', { _negocio: N() }),
     q(sb.from('automacoes').select('*').eq('negocio_id', N()).order('id')),
     q(sb.from('concorrentes').select('*').eq('negocio_id', N()).gte('semana', new Date(Date.now() - 21 * 864e5).toISOString().slice(0, 10)).order('semana', { ascending: false }).order('id'))]);
+  const entradas = await q(sb.from('instagram_entrada').select('*').eq('negocio_id', N()).neq('status', 'ignorada').order('criado_em', { ascending: false }).limit(30));
   const ex = k => (extras.find(x => x.chave === k) || {}).dados || {};
   const tot = ex('totais_30d'), seg = dias.map(d => d.seguidores).reverse(), atual = dias.find(d => d.seguidores != null)?.seguidores;
   const ganhos = dias.reduce((a, d) => a + (Number(d.bruto?.ganhos) || 0), 0);
@@ -419,6 +458,10 @@ TELAS.instagram = async () => {
       <div class="row"><label class="chk"><input type="checkbox" name="seg" ${ed.so_seguidores !== false ? 'checked' : ''}> Só pra quem segue (pede pra seguir antes)</label><label class="chk"><input type="checkbox" name="liga" ${ed.ligada !== false ? 'checked' : ''}> Ligada</label></div>
       <div class="row"><button class="btn pri">Salvar e ligar no Instagram</button><button type="button" class="btn" data-autoed="">Cancelar</button></div></form>`
     : `<div class="cp" style="border-top:1px solid var(--line)"><button class="btn" data-autoed="0">${ic('plus')}Nova automação</button></div>`}</div>
+  <div class="card"><div class="ch"><h2>Atendimento no Instagram</h2><span class="mute small">Direct e comentários respondidos pela IA com o PC ligado</span></div>
+    <div class="lista">${entradas.map(e => { const st = { respondida: ['g', 'IA respondeu'], pergunta: ['a', 'Perguntou pra você'], passou: ['a', 'Passou pra você'], erro: ['r', 'Não respondeu'], nova: ['', 'Chegou agora'] }[e.status] || ['', e.status];
+      return `<div class="li" style="align-items:flex-start"><span class="pill ${st[0]}">${st[1]}</span><div class="grow"><b>@${esc(e.autor)}</b> <span class="mute small">${e.tipo === 'dm' ? 'Direct' : 'comentário'} · ${esc(quando(e.criado_em))}</span><div class="small">${esc(e.texto)}</div>${e.resposta ? `<div class="small mute">Resposta: ${esc(e.resposta)}</div>` : ''}${e.erro ? `<div class="aviso r small">${esc(e.erro)}</div>` : ''}
+        ${['passou', 'erro'].includes(e.status) ? `<div class="envio"><input id="igens_${e.id}" placeholder="Ensine a IA o que responder nesse caso"><button class="btn" data-igens="${e.id}">Ensinar</button></div>` : ''}</div><a class="btn sm" target="_blank" rel="noopener" href="https://instagram.com/${esc(e.autor)}">Abrir no Instagram</a></div>`; }).join('') || '<div class="vazio">Nenhum Direct ou comentário ainda. Eles chegam aqui depois que o Instagram estiver conectado.</div>'}</div></div>
   <div class="card"><div class="ch"><h2>Concorrentes e ideias</h2><span class="mute small">O Claude do cliente pesquisa toda semana</span></div>
     <div class="lista">${conc.map(c => `<div class="li"><div class="grow"><b><a href="https://instagram.com/${esc(c.perfil)}" target="_blank" rel="noopener">@${esc(c.perfil)}</a></b>${c.seguidores ? ` <span class="mute small">${esc(c.seguidores)} seguidores</span>` : ''}${c.post?.titulo ? `<div class="small">Post que mais engajou: ${esc(c.post.titulo)}${c.post.tipo ? ' (' + esc(c.post.tipo) + ')' : ''}</div>` : ''}${c.ideia ? `<div class="small"><b>Ideia:</b> ${esc(c.ideia)}</div>` : ''}<div class="mute small">semana de ${esc(dataBR(c.semana + 'T12:00'))}</div></div>${c.ideia ? `<button class="btn sm" data-ideia="${c.id}">Pedir post com essa ideia</button>` : ''}</div>`).join('') || '<div class="vazio">Ainda sem pesquisa. Ela chega quando o Claude do cliente estiver conectado (Configurações > Claude do cliente).</div>'}</div></div>`;
 };
@@ -560,6 +603,7 @@ CONFIG.whatsapp = async () => {
   const pcs = await q(sb.from('computadores').select('*').eq('negocio_id', N()).order('visto_em', { ascending: false }));
   return `<div class="card"><div class="ch"><h2>Extensão no PC</h2></div><div class="lista">${pcs.map(p => { const ok = Date.now() - new Date(p.visto_em) < 30 * 60e3; return `<div class="li"><span class="pill ${ok ? 'g' : 'r'}">${ok ? 'ligada' : 'desligada'}</span><div class="grow">${esc(p.pc)}${p.versao ? ' · versão ' + esc(p.versao) : ''}</div><span class="mute small">${esc(quando(p.visto_em))}</span></div>`; }).join('') || '<div class="vazio">A extensão ainda não foi ligada em nenhum PC deste negócio.</div>'}</div>
     <div class="cp" style="border-top:1px solid var(--line)"><a class="btn pri" href="https://layers.voxvisual.com.br/sistemas/extensao/SistemaAtendimento.zip?_force=1" download>Baixar a extensão</a></div></div>
+  <div class="card cp"><div class="row" style="justify-content:space-between;align-items:center"><span class="mute small">Guia pro cliente fazer a parte dele sozinho (extensão, Zernio e Claude)</span><a class="btn sm" target="_blank" rel="noopener" href="https://layers.voxvisual.com.br/sistemas/guia/?_force=1">Abrir o guia</a><button class="btn sm" type="button" data-copiar="https://layers.voxvisual.com.br/sistemas/guia/">${ic('copy')}Copiar o link</button></div></div>
   <div class="card"><div class="ch"><h2>Como instalar no computador que atende</h2></div><div class="pad"><ol class="passos">
     <li>Baixe a extensão no botão acima e descompacte o arquivo numa pasta fixa (por exemplo, Documentos). Não apague essa pasta depois.</li>
     <li>No Chrome, abra <b>chrome://extensions</b>, ligue o <b>Modo do desenvolvedor</b> (canto de cima, à direita) e clique em <b>Carregar sem compactação</b>. Escolha a pasta <b>sistema-atendimento</b>.</li>
@@ -621,6 +665,7 @@ function depois(tela) {
       if (d.igatual !== undefined) { b.disabled = true; await Promise.all([zernio('metricas', { forcar: true }), zernio('automacoes_numeros')]); aviso('Números atualizados.'); return render(); }
       if (d.autoed !== undefined) { S.cache.autoEd = d.autoed === '' ? null : +d.autoed; return render(); }
       if (d.autodel) { if (!confirm('Apagar essa automação? Ela para de mandar Direct na hora.')) return; b.disabled = true; await zernio('automacao_apagar', { id: +d.autodel }); aviso('Apagada.'); return render(); }
+      if (d.igens) { const t = $('#igens_' + d.igens).value.trim(); if (!t) return aviso('Escreva o que a IA deve saber.', true); await q(sb.from('instrucoes').insert({ negocio_id: N(), texto: t })); await q(sb.from('instagram_entrada').update({ status: 'ignorada' }).eq('id', +d.igens)); aviso('Entrou na base da IA. Na próxima ela responde sozinha.'); return render(); }
       if (d.metadel) { await q(sb.from('metas').delete().eq('id', +d.metadel)); aviso('Meta tirada.'); return render(); }
       if (d.ideia) { const c = await q(sb.from('concorrentes').select('ideia').eq('id', +d.ideia).single()); b.disabled = true; await rpc('post_pedir_ideia', { _negocio: N(), _ideia: c.ideia, _tipo: 'carrossel' }); aviso('Pedido feito. O Claude do cliente faz e manda pra você aprovar em Posts.'); return; }
       if (d.zconectar !== undefined) { b.disabled = true; const z = await zernio('conectar'); S.neg = null; aviso(z.ok ? 'Conectado: @' + z.instagram_usuario : (z.zernio_erro || 'Não achei Instagram nessa conta do Zernio.'), !z.ok); return render(); }
