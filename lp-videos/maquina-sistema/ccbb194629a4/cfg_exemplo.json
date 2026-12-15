@@ -817,56 +817,61 @@
    {
     "tipo": "carrossel",
     "titulo": "Peeling ou limpeza de pele: qual é pra você",
-    "texto": [
-     "Os dois limpam, só um renova"
+    "cards": [
+     "Peeling ou limpeza de pele: qual é pra você?",
+     "Limpeza tira o que entope os poros",
+     "Peeling renova a camada de cima da pele",
+     "Na avaliação a gente vê qual combina com a sua",
+     "Chama no WhatsApp e marca sua avaliação"
     ],
     "legenda": "Peeling ou limpeza de pele? Arrasta pro lado e descobre qual combina com a sua pele.",
     "hora": "18:00"
    },
    {
-    "tipo": "stories",
-    "titulo": "Horários livres da semana",
-    "hora": "09:00"
-   },
-   {
     "tipo": "arte",
     "titulo": "Criolipólise em 3 sessões",
-    "texto": [
+    "cards": [
+     "Criolipólise em 3 sessões",
      "Avaliação gratuita na clínica"
     ],
     "legenda": "Criolipólise com avaliação gratuita. Chama no WhatsApp e marca a sua.",
     "hora": "18:00"
    },
    {
+    "tipo": "stories",
+    "titulo": "Ainda dá tempo essa semana",
+    "cards": [
+     "Ainda dá tempo essa semana",
+     "Limpeza de pele",
+     "Peeling",
+     "Microagulhamento",
+     "Chama no WhatsApp"
+    ],
+    "legenda": "",
+    "hora": "10:00"
+   },
+   {
     "tipo": "carrossel",
     "titulo": "5 cuidados depois do microagulhamento",
-    "texto": [
-     "O resultado depende do pós"
+    "cards": [
+     "5 cuidados depois do microagulhamento",
+     "1. Nada de maquiagem por 24 horas",
+     "2. Protetor solar o dia todo",
+     "3. Hidratante que a gente indicar",
+     "4. Sem academia no primeiro dia",
+     "5. Qualquer dúvida, chama a gente"
     ],
     "legenda": "Fez microagulhamento? Salva esses 5 cuidados pros próximos dias.",
     "hora": "18:00"
    },
    {
-    "tipo": "stories",
-    "titulo": "Ainda dá tempo essa semana",
-    "hora": "09:00"
-   },
-   {
     "tipo": "arte",
     "titulo": "Botox: quando refazer",
-    "texto": [
+    "cards": [
+     "Botox: quando refazer?",
      "Em média a cada 4 a 6 meses"
     ],
     "legenda": "Botox dura quanto tempo? Vem tirar a dúvida na avaliação.",
-    "hora": "18:00"
-   },
-   {
-    "tipo": "carrossel",
-    "titulo": "Antes de agendar, veja isto",
-    "texto": [
-     "3 perguntas que a gente sempre faz"
-    ],
-    "legenda": "Antes de agendar, veja isto. Fica mais fácil escolher o procedimento certo.",
     "hora": "18:00"
    }
   ],
@@ -952,6 +957,41 @@
     "Caixinha de perguntas nos stories respondida em posts",
     "Caixinha de perguntas toda segunda, as respostas viram os posts da semana"
    ]
+  ],
+  "proximos": [
+   {
+    "tipo": "stories",
+    "titulo": "Caixinha de perguntas",
+    "cards": [
+     "Manda sua dúvida sobre pele",
+     "Respondo amanhã nos stories",
+     "Chama no WhatsApp"
+    ],
+    "hora": "10:00"
+   },
+   {
+    "tipo": "carrossel",
+    "titulo": "Antes de agendar, veja isto",
+    "cards": [
+     "Antes de agendar, veja isto",
+     "Toda pele é diferente",
+     "Por isso a avaliação é gratuita",
+     "A gente monta o tratamento certo pra você",
+     "Chama no WhatsApp"
+    ],
+    "legenda": "Antes de agendar, veja isto. Fica mais fácil escolher o procedimento certo.",
+    "hora": "18:00"
+   },
+   {
+    "tipo": "arte",
+    "titulo": "Limpeza de pele de fim de ano",
+    "cards": [
+     "Pele pronta pras festas",
+     "Limpeza de pele com hidratação"
+    ],
+    "legenda": "Pele pronta pras festas. Chama no WhatsApp e garante seu horário.",
+    "hora": "18:00"
+   }
   ]
  },
  "dash": {
@@ -1006,5 +1046,6 @@
   "engaj": 8.1,
   "sumidos": 7
  },
- "anivTexto": "{nome}, feliz aniversário! Que seu novo ciclo venha leve. Um abraço da equipe {negocio}."
+ "anivTexto": "{nome}, feliz aniversário! Que seu novo ciclo venha leve. Um abraço da equipe {negocio}.",
+ "escolherPainelIg": true
 }
