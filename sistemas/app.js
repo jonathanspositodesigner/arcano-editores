@@ -37,7 +37,7 @@ const ERROS = {
   'Invalid login credentials': 'E-mail ou senha errados.', ja_tem_conta: 'Esse e-mail já tem conta. Use "Entrar".', email_invalido: 'Confira o e-mail.', senha_curta: 'A senha precisa ter pelo menos 6 caracteres.', muitos_cadastros: 'Muitos cadastros agora. Tente de novo daqui a pouco.', 'User already registered': 'Esse e-mail já tem conta. Use "Entrar".',
   'duplicate key': 'Já existe um igual.', 'Cannot coerce the result to a single JSON object': 'Só o administrador pode mudar isso.', 'Database error saving new user': 'O cadastro é só por convite. Peça o link pra quem cuida do sistema.'
 };
-const msgErro = e => { const t = String(e?.message || e || ''); for (const k in ERROS) if (t.includes(k)) return ERROS[k];
+const msgErro = e => { if (e?.amigavel) return e.message; const t = String(e?.message || e || ''); for (const k in ERROS) if (t.includes(k)) return ERROS[k];
   if (/password/i.test(t) && /6/.test(t)) return 'A senha precisa ter pelo menos 6 caracteres.';
   if (/fetch|network/i.test(t)) return 'Sem conexão. Confira a internet e tente de novo.';
   return 'Não deu certo: ' + t; };
@@ -52,6 +52,15 @@ function ofereceDesfazer(texto, acao) { document.querySelectorAll('.desfazer').f
 
 async function rpc(nome, args) { const { data, error } = await sb.rpc(nome, args || {}); if (error) throw error; return data; }
 async function q(promessa) { const { data, error } = await promessa; if (error) throw error; return data; }
+async function zernio(acao, extra = {}) {
+  const { data, error } = await sb.functions.invoke('zernio', { body: { negocio: N(), acao, ...extra } });
+  if (error) { let t = ''; try { const j = await error.context.json(); t = j.texto || (j.erro === 'sem_acesso' ? 'Sem acesso a este negócio.' : j.erro); } catch { /* sem corpo */ } throw Object.assign(new Error(t || 'O Zernio não respondeu. Tente de novo.'), { amigavel: true }); }
+  return data;
+}
+// Lê do Zernio no fundo, no máximo a cada 20 min por negócio (nada de relógio: só quando a tela abre)
+function noFundo(chave, fn) { const k = chave + ':' + N(), ag = Date.now(); S.cache.fundo = S.cache.fundo || {};
+  if (S.cache.fundo[k] && ag - S.cache.fundo[k] < 20 * 60e3) return; S.cache.fundo[k] = ag;
+  const tela = location.hash; fn().then(() => { if (location.hash === tela) render(); }).catch(() => { /* aparece na próxima vez */ }); }
 async function copiar(t) { try { await navigator.clipboard.writeText(t); aviso('Copiado.'); } catch { prompt('Copie:', t); } }
 
 /* ───────── estado ───────── */
@@ -111,7 +120,7 @@ async function render() {
 function casca(tela, miolo) {
   const n = S.neg, ad = S.admin, m = n?.marca || {};
   const it = (t, icone, nome, extra = '') => `<a href="#/n/${n.id}/${t}" class="${tela === t ? 'on' : ''}">${ic(icone)}${nome}${extra}</a>`;
-  const nome = { painel: 'Painel', clientes: 'Clientes', agenda: 'Agenda', base: 'Base da IA', posts: 'Posts', funil: 'Funil de vendas', config: 'Configurações' }[tela] || '';
+  const nome = { painel: 'Painel', clientes: 'Clientes', agenda: 'Agenda', base: 'Base da IA', posts: 'Posts', funil: 'Funil de vendas', config: 'Configurações', instagram: 'Instagram' }[tela] || '';
   return `<div class="app"><aside class="side">
     <div class="marca"><div class="mk">${esc(m.sigla || ini(n?.nome))}</div><div><b>${esc(n?.nome || '')}</b><small>${esc(m.sub || '')}</small></div></div>
     <nav class="nav">
@@ -120,7 +129,8 @@ function casca(tela, miolo) {
       ${n?.agenda_ligada ? it('agenda', 'cal', 'Agenda') : ''}
       ${it('base', 'book', 'Base da IA')}
       <div class="lb">Marketing</div>
-      ${it('posts', 'ig', 'Posts')}
+      ${it('instagram', 'ig', 'Instagram')}
+      ${it('posts', 'layout', 'Posts')}
       ${it('funil', 'funil', 'Funil de vendas')}
       ${ad ? '<div class="sep"></div>' + it('config', 'sliders', 'Configurações') : ''}
       <div class="sep"></div>
@@ -349,7 +359,8 @@ TELAS.base = async () => {
 /* Posts */
 TELAS.posts = async () => {
   const ps = await q(sb.from('posts').select('*').eq('negocio_id', N()).neq('status', 'recusado').order('dia', { ascending: false }).limit(60));
-  const grupos = [['aprovar', 'Esperando você aprovar'], ['ajustando', 'Pedido de ajuste (o Claude refaz)'], ['agendado', 'Agendados'], ['publicado', 'Publicados'], ['erro', 'Com erro']];
+  if ((S.neg.redes || {}).instagram_account_id) noFundo('posts', () => zernio('posts_situacao'));
+  const grupos = [['criando', 'Pedidos pro Claude (ele faz e manda pra aprovar)'], ['aprovar', 'Esperando você aprovar'], ['ajustando', 'Pedido de ajuste (o Claude refaz)'], ['agendado', 'Agendados'], ['publicado', 'Publicados'], ['erro', 'Com erro']];
   const amanha = new Date(Date.now() + 864e5); const am = new Date(amanha.getTime() - amanha.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   const card = p => { const img = Array.isArray(p.midias) ? p.midias[0] : null; const espera = p.status === 'aprovar' || p.status === 'agendado';
     return `<div class="card post">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}<div class="cp"><div class="row"><span class="pill">${esc(p.tipo)}${Array.isArray(p.midias) && p.midias.length > 1 ? ' · ' + p.midias.length + ' cards' : ''}</span><span class="mute small">${esc(dataBR(p.dia + 'T12:00'))} ${esc(String(p.hora).slice(0, 5))}</span></div>
@@ -362,11 +373,62 @@ TELAS.posts = async () => {
   return corpo || '<div class="card"><div class="vazio">Nenhum post ainda. Quando o Claude do cliente estiver conectado, os posts do dia aparecem aqui pra aprovar.</div></div>';
 };
 
+/* Instagram: números, metas, automações e concorrentes */
+const MET = { seguidores: 'Seguidores', alcance: 'Alcance', visualizacoes: 'Visualizações', interacoes: 'Interações', cliques: 'Cliques no WhatsApp', visitas: 'Visitas na página' };
+const SIT = { batida: ['g', 'Batida'], no_caminho: ['g', 'No caminho'], atrasada: ['a', 'Atrasada'], nao_bateu: ['r', 'Não bateu'] };
+const fN = v => v == null ? '–' : Number(v).toLocaleString('pt-BR');
+function horaLocal(dia, horaUTC, fuso) { const base = new Date(Date.UTC(2026, 0, 5 + dia, horaUTC)); return new Intl.DateTimeFormat('pt-BR', { weekday: 'long', hour: '2-digit', minute: '2-digit', timeZone: fuso || 'America/Sao_Paulo' }).format(base); }
+function linhaSeg(vals) { const v = vals.filter(x => x != null); if (v.length < 2) return ''; const mn = Math.min(...v), mx = Math.max(...v), w = 300, h = 60, dx = w / (v.length - 1);
+  const pts = v.map((x, i) => `${(i * dx).toFixed(1)},${(h - 4 - ((x - mn) / ((mx - mn) || 1)) * (h - 8)).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:60px;display:block" aria-label="Seguidores nos últimos dias"><polyline points="${pts}" fill="none" stroke="var(--marca)" stroke-width="2"/></svg>`; }
+TELAS.instagram = async () => {
+  const r = S.neg.redes || {};
+  if (!r.instagram_account_id) return `<div class="card cp"><h2>Instagram não conectado</h2><p class="mute">Conecte o Instagram do negócio pelo Zernio pra ver números, automações e agendar posts.</p>${S.admin ? `<a class="btn pri" href="#/n/${N()}/config/instagram">Conectar agora</a>` : ''}</div>`;
+  noFundo('metricas', () => Promise.all([zernio('metricas'), zernio('automacoes_numeros')]));
+  const semana = (() => { const d = new Date(); const dia = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dia); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); })();
+  const [dias, extras, metas, autos, conc] = await Promise.all([
+    q(sb.from('metricas_dia').select('*').eq('negocio_id', N()).order('dia', { ascending: false }).limit(30)),
+    q(sb.from('metricas_extras').select('*').eq('negocio_id', N())),
+    rpc('metas_situacao', { _negocio: N() }),
+    q(sb.from('automacoes').select('*').eq('negocio_id', N()).order('id')),
+    q(sb.from('concorrentes').select('*').eq('negocio_id', N()).gte('semana', new Date(Date.now() - 21 * 864e5).toISOString().slice(0, 10)).order('semana', { ascending: false }).order('id'))]);
+  const ex = k => (extras.find(x => x.chave === k) || {}).dados || {};
+  const tot = ex('totais_30d'), seg = dias.map(d => d.seguidores).reverse(), atual = dias.find(d => d.seguidores != null)?.seguidores;
+  const ganhos = dias.reduce((a, d) => a + (Number(d.bruto?.ganhos) || 0), 0);
+  const slots = (ex('melhor_horario').slots || []).filter(x => x.post_count > 0).sort((a, b) => b.avg_engagement - a.avg_engagement).slice(0, 3);
+  const fmt = (ex('por_formato').itens || []).slice().sort((a, b) => b.value - a.value);
+  const ult = dias[0]?.lido_em;
+  const ed = S.cache.autoEd != null ? autos.find(a => a.id === S.cache.autoEd) || {} : null;
+  const linkPadrao = paginaURL();
+  return `<div class="row" style="justify-content:space-between"><span class="mute small">@${esc(r.instagram_usuario)}${ult ? ' · números de ' + esc(quando(ult)) : ''}</span><button class="btn sm" data-igatual>Atualizar</button></div>
+  <div class="g4"><div class="card kpi"><b>${fN(atual)}</b><span>seguidores${ganhos ? ' · +' + fN(ganhos) + ' em 30 dias' : ''}</span></div><div class="card kpi"><b>${fN(tot.reach)}</b><span>contas alcançadas (30 dias)</span></div>
+    <div class="card kpi"><b>${fN(tot.views)}</b><span>visualizações (30 dias)</span></div><div class="card kpi"><b>${fN((tot.profile_links_taps || 0) + (tot.website_clicks || 0))}</b><span>cliques no link e botões</span></div></div>
+  <div class="g2"><div class="card"><div class="ch"><h2>Crescimento</h2></div><div class="cp">${linhaSeg(seg) || '<div class="vazio">Os números aparecem depois da primeira leitura do Zernio.</div>'}</div></div>
+    <div class="card"><div class="ch"><h2>O que mais funciona</h2></div><div class="lista">${fmt.map(f => `<div class="li"><div class="grow">${esc({ REELS: 'Reels', FEED: 'Posts e carrosséis', POST: 'Posts e carrosséis', STORY: 'Stories', CAROUSEL_CONTAINER: 'Carrossel', AD: 'Anúncios' }[f.dimension] || f.dimension)}</div><b>${fN(f.value)}</b><span class="mute small">visualizações</span></div>`).join('') || '<div class="vazio">Sem dados por formato ainda.</div>'}
+      ${slots.length ? `<div class="li"><div class="grow"><b>Melhores horários</b><div class="mute small">${slots.map(x => esc(horaLocal(x.day_of_week, x.hour, S.neg.fuso))).join(' · ')}</div></div></div>` : ''}</div></div></div>
+  <div class="card"><div class="ch"><h2>Metas</h2></div><div class="lista">${metas.map(m => { const st = SIT[m.situacao] || ['', m.situacao]; return `<div class="li"><span class="pill ${st[0]}">${st[1]}</span><div class="grow"><b>${esc(MET[m.metrica] || m.metrica)}: ${fN(m.atual)} de ${fN(m.alvo)}</b><div class="mute small">até ${esc(dataBR(m.ate + 'T12:00'))} · hoje devia estar em ${fN(m.esperado_hoje)}</div></div><button class="btn sm perigo" data-metadel="${m.id}">Tirar</button></div>`; }).join('') || '<div class="vazio">Nenhuma meta.</div>'}</div>
+    <form class="form cp" id="fmeta" style="border-top:1px solid var(--line)"><div class="g3"><label class="fld">Meta de<select name="metrica">${Object.entries(MET).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label><label class="fld">Chegar em<input name="alvo" type="number" min="1" required></label><label class="fld">Até<input name="ate" type="date" required></label></div><div><button class="btn">${ic('plus')}Criar meta</button></div></form></div>
+  <div class="card"><div class="ch"><h2>Direct automático</h2><span class="mute small">Comentou a palavra ou respondeu o story, recebe o Direct</span></div>
+    <div class="lista">${autos.map(a => `<div class="li"><span class="pill ${a.erro ? 'r' : a.ligada ? 'g' : ''}">${a.erro ? 'erro' : a.ligada ? 'ligada' : 'parada'}</span><div class="grow"><b>${esc(a.nome)}</b><div class="mute small">${a.gatilho === 'story_reply' ? 'Resposta ao story' : 'Comentário'} · ${esc((a.palavras || []).join(', ') || 'qualquer palavra')}${a.so_seguidores ? ' · só quem segue' : ''} · ${fN(a.disparos)} disparos · ${fN(a.conversas)} Directs</div>${a.erro ? `<div class="aviso r small">${esc(a.erro)}</div>` : ''}</div><button class="btn sm" data-autoed="${a.id}">Editar</button><button class="btn sm perigo" data-autodel="${a.id}">Apagar</button></div>`).join('') || '<div class="vazio">Nenhuma automação ainda.</div>'}</div>
+    ${ed ? `<form class="form cp" id="fauto" style="border-top:1px solid var(--line)"><input type="hidden" name="id" value="${ed.id || ''}">
+      <div class="g2"><label class="fld">Nome<input name="nome" required value="${esc(ed.nome || '')}" placeholder="Ex.: Guia grátis"></label><label class="fld">Quando dispara<select name="gatilho"><option value="comment" ${ed.gatilho !== 'story_reply' ? 'selected' : ''}>Comentário num post</option><option value="story_reply" ${ed.gatilho === 'story_reply' ? 'selected' : ''}>Resposta ao story</option></select></label></div>
+      <div class="g2"><label class="fld">Palavras (separadas por vírgula)<input name="palavras" required value="${esc((ed.palavras || []).join(', '))}" placeholder="eu quero, guia"></label><label class="fld">Só num post (link ou código do post, opcional)<input name="post" value="${esc(ed.post_plataforma || '')}" placeholder="Vazio = todos os posts"></label></div>
+      <label class="fld">Mensagem do Direct<textarea name="dm" required maxlength="640">${esc(ed.mensagem_dm || '')}</textarea></label>
+      <div class="g2"><label class="fld">Texto do botão (até 20 letras)<input name="btxt" maxlength="20" value="${esc(ed.botao_texto || 'Quero saber mais')}"></label><label class="fld">Link do botão<input name="blink" value="${esc(ed.botao_link || linkPadrao)}"></label></div>
+      <label class="fld">Respostas no comentário (uma por linha, sorteadas)<textarea name="pub">${esc((ed.respostas_publicas || ['Te mandei no Direct!']).join('\n'))}</textarea></label>
+      <div class="row"><label class="chk"><input type="checkbox" name="seg" ${ed.so_seguidores !== false ? 'checked' : ''}> Só pra quem segue (pede pra seguir antes)</label><label class="chk"><input type="checkbox" name="liga" ${ed.ligada !== false ? 'checked' : ''}> Ligada</label></div>
+      <div class="row"><button class="btn pri">Salvar e ligar no Instagram</button><button type="button" class="btn" data-autoed="">Cancelar</button></div></form>`
+    : `<div class="cp" style="border-top:1px solid var(--line)"><button class="btn" data-autoed="0">${ic('plus')}Nova automação</button></div>`}</div>
+  <div class="card"><div class="ch"><h2>Concorrentes e ideias</h2><span class="mute small">O Claude do cliente pesquisa toda semana</span></div>
+    <div class="lista">${conc.map(c => `<div class="li"><div class="grow"><b><a href="https://instagram.com/${esc(c.perfil)}" target="_blank" rel="noopener">@${esc(c.perfil)}</a></b>${c.seguidores ? ` <span class="mute small">${esc(c.seguidores)} seguidores</span>` : ''}${c.post?.titulo ? `<div class="small">Post que mais engajou: ${esc(c.post.titulo)}${c.post.tipo ? ' (' + esc(c.post.tipo) + ')' : ''}</div>` : ''}${c.ideia ? `<div class="small"><b>Ideia:</b> ${esc(c.ideia)}</div>` : ''}<div class="mute small">semana de ${esc(dataBR(c.semana + 'T12:00'))}</div></div>${c.ideia ? `<button class="btn sm" data-ideia="${c.id}">Pedir post com essa ideia</button>` : ''}</div>`).join('') || '<div class="vazio">Ainda sem pesquisa. Ela chega quando o Claude do cliente estiver conectado (Configurações > Claude do cliente).</div>'}</div></div>`;
+};
+
 /* Funil */
 TELAS.funil = async () => {
   const [f, links] = await Promise.all([rpc('funil_painel', { _negocio: N(), _dias: 30 }), q(sb.from('links').select('*').eq('negocio_id', N()).order('id'))]);
   const dom = S.neg.dominio;
-  const url = l => dom ? `https://${dom.replace(/^https?:\/\//, '').replace(/\/$/, '')}/?utm_source=${encodeURIComponent(l.source)}&utm_medium=${encodeURIComponent(l.medium)}${l.campaign ? '&utm_campaign=' + encodeURIComponent(l.campaign) : ''}` : '';
+  const base = paginaURL();
+  const url = l => `${base}${base.includes('?') ? '&' : '?'}utm_source=${encodeURIComponent(l.source)}&utm_medium=${encodeURIComponent(l.medium)}${l.campaign ? '&utm_campaign=' + encodeURIComponent(l.campaign) : ''}`;
   const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '';
   return `<div class="g4">
     <div class="card kpi"><b>${f.visitas}</b><span>visitas na página</span></div><div class="card kpi"><b>${f.cliques}</b><span>chamaram no WhatsApp ${pct(f.cliques, f.visitas)}</span></div>
@@ -374,14 +436,18 @@ TELAS.funil = async () => {
   <div class="card"><div class="ch"><h2>De onde vieram (30 dias)</h2></div>${f.origens.length ? `<table class="t"><thead><tr><th>Origem</th><th class="num">Visitas</th><th class="num">Cliques</th><th class="num">Conversas</th><th class="num">Clientes</th></tr></thead><tbody>
     ${f.origens.map(o => `<tr><td>${esc(o.source)}${o.medium ? ' · ' + esc(o.medium) : ''}</td><td class="num">${o.visitas}</td><td class="num">${o.cliques}</td><td class="num">${o.conversas}</td><td class="num"><b>${o.clientes}</b></td></tr>`).join('')}</tbody></table>` : '<div class="vazio">Ainda sem visitas. Quando a página estiver no ar, cada visita aparece aqui com a origem.</div>'}</div>
   ${f.campanhas.length ? `<div class="card"><div class="ch"><h2>Campanhas e anúncios</h2></div><table class="t"><thead><tr><th>Campanha</th><th>Anúncio</th><th class="num">Cliques</th><th class="num">Clientes</th></tr></thead><tbody>${f.campanhas.map(c => `<tr><td>${esc(c.campaign)}</td><td>${esc(c.content || '')}</td><td class="num">${c.cliques}</td><td class="num"><b>${c.clientes}</b></td></tr>`).join('')}</tbody></table></div>` : ''}
-  <div class="card"><div class="ch"><h2>Links rastreados</h2></div>${dom ? '' : '<div class="cp"><div class="aviso">Falta o domínio da página de vendas (Configurações). Sem ele os links não ficam prontos.</div></div>'}
-    <div class="lista">${links.map(l => `<div class="li"><div class="grow"><b>${esc(l.nome)}</b><div class="mute small" style="word-break:break-all">${esc(url(l) || (l.source + ' · ' + l.medium))}</div></div>${dom ? `<button class="btn sm" data-copiar="${esc(url(l))}">${ic('copy')}Copiar</button>` : ''}</div>`).join('')}</div>
+  <div class="card"><div class="ch"><h2>Links rastreados</h2><div class="r"><a class="btn sm" href="${esc(base)}" target="_blank" rel="noopener">Ver a página</a></div></div>${dom ? '' : '<div class="cp"><div class="mute small">Os links usam o endereço do sistema. Quando o domínio do cliente estiver apontado, eles passam a usar o domínio.</div></div>'}
+    <div class="lista">${links.map(l => `<div class="li"><div class="grow"><b>${esc(l.nome)}</b><div class="mute small" style="word-break:break-all">${esc(url(l))}</div></div><button class="btn sm" data-copiar="${esc(url(l))}">${ic('copy')}Copiar</button></div>`).join('')}</div>
     <form class="form cp" id="flink" style="border-top:1px solid var(--line)"><div class="g3"><label class="fld">Nome<input name="nome" required placeholder="Ex.: Post do dia 10"></label><label class="fld">De onde<input name="source" required value="instagram"></label><label class="fld">Onde dentro<input name="medium" required placeholder="post, bio, stories..."></label></div>
-    <div class="row"><label class="fld grow">Campanha (opcional)<input name="campaign" placeholder="Ex.: promo-dezembro"></label><button class="btn" style="align-self:flex-end">${ic('plus')}Criar link</button></div></form></div>`;
+    <div class="row"><label class="fld grow">Campanha (opcional)<input name="campaign" placeholder="Ex.: promo-dezembro"></label><button class="btn" style="align-self:flex-end">${ic('plus')}Criar link</button></div></form></div>
+  <div class="card"><div class="ch"><h2>Anúncios na Meta</h2></div><div class="cp"><p class="mute small" style="margin:0 0 8px">Cole isto em "Parâmetros de URL" do anúncio, com o link da página como destino. A Meta preenche sozinha o nome da campanha e do anúncio, e o funil mostra cada um.</p>
+    <div class="li" style="padding:0"><code class="grow" style="word-break:break-all;font-size:12px">${esc(PARAMS_META)}</code><button class="btn sm" data-copiar="${esc(PARAMS_META)}">${ic('copy')}Copiar</button></div></div></div>`;
 };
+const PARAMS_META = 'utm_source=meta&utm_medium=pago&utm_campaign={{campaign.name}}&utm_content={{ad.name}}&ad_id={{ad.id}}';
+function paginaURL() { const d = (S.neg.dominio || '').replace(/^https?:\/\//, '').replace(/\/$/, ''); return d ? `https://${d}/` : `https://layers.voxvisual.com.br/sistemas/p/?n=${encodeURIComponent(S.neg.slug)}`; }
 
 /* Configurações (só admin) */
-const SECOES = [['implantacao', 'Implantação'], ['dados', 'Dados do negócio'], ['etapas', 'Etapas'], ['agenda', 'Agenda'], ['ia', 'IA'], ['mensagens', 'Mensagens automáticas'], ['freio', 'Freio contra bloqueio'], ['instagram', 'Instagram'], ['whatsapp', 'WhatsApp'], ['pagina', 'Página de vendas'], ['equipe', 'Equipe']];
+const SECOES = [['implantacao', 'Implantação'], ['dados', 'Dados do negócio'], ['etapas', 'Etapas'], ['agenda', 'Agenda'], ['ia', 'IA'], ['mensagens', 'Mensagens automáticas'], ['freio', 'Freio contra bloqueio'], ['instagram', 'Instagram'], ['claude', 'Claude do cliente'], ['whatsapp', 'WhatsApp'], ['pagina', 'Página de vendas'], ['equipe', 'Equipe']];
 TELAS.config = async (sub) => {
   if (!S.admin) return '<div class="aviso">Só o administrador mexe nas configurações.</div>';
   const sec = sub[0] || 'implantacao';
@@ -393,6 +459,7 @@ const n = () => S.neg;
 async function salvarNegocio(campos, msg) { const r = await q(sb.from('negocios').update({ ...campos, atualizado_em: new Date().toISOString() }).eq('id', N()).select('*').single()); S.neg = r; document.documentElement.style.setProperty('--marca', r.marca?.cor || '#0a0a0a'); aviso(msg || 'Salvo.'); render(); }
 
 CONFIG.implantacao = async () => {
+  const cl = await rpc('conector_situacao', { _negocio: N() }).catch(() => null);
   const [eq, ins, regras, pcs] = await Promise.all([rpc('equipe_listar', { _negocio: N() }), q(sb.from('instrucoes').select('id').eq('negocio_id', N()).eq('ativo', true)), q(sb.from('mensagens_regras').select('id').eq('negocio_id', N()).eq('ligada', true)), q(sb.from('computadores').select('visto_em').eq('negocio_id', N()).order('visto_em', { ascending: false }).limit(1))]);
   const m = n().marca || {}, s = n().site || {};
   const itens = [
@@ -402,8 +469,9 @@ CONFIG.implantacao = async () => {
     ['ia', 'Base da IA', ins.length >= 3, `${ins.length} instruções (pelo menos 3: serviços, preços, endereço)`],
     ['mensagens', 'Mensagens automáticas', regras.length >= 1, `${regras.length} ligada${regras.length === 1 ? '' : 's'}`],
     ['instagram', 'Instagram conectado', !!(n().redes || {}).instagram_usuario, (n().redes || {}).instagram_usuario ? '@' + n().redes.instagram_usuario : ((n().redes || {}).chave_salva ? 'Chave salva, falta conectar o Instagram no Zernio' : 'Falta a chave do Zernio')],
+    ['claude', 'Claude do cliente ligado', !!cl?.visto_em, cl?.visto_em ? 'Leu o sistema ' + quando(cl.visto_em) : (cl?.tem_link ? 'Link gerado, falta o Claude ler' : 'Falta gerar o link')],
     ['whatsapp', 'Extensão ligada no PC', !!(pcs[0] && Date.now() - new Date(pcs[0].visto_em) < 30 * 60e3), pcs[0] ? 'Visto ' + quando(pcs[0].visto_em) : 'Nunca ligada'],
-    ['pagina', 'Página de vendas', !!(s.titulo && n().dominio), n().dominio || 'Falta título e domínio']
+    ['pagina', 'Página de vendas', !!(s.titulo && (s.servicos || []).length && (n().marca || {}).whatsapp), s.titulo ? (n().dominio || 'No ar no endereço do sistema') : 'Falta título, serviços e WhatsApp']
   ];
   const ok = itens.filter(i => i[2]).length;
   return `<div class="card"><div class="ch"><h2>Lista de implantação</h2><span class="pill ${ok === itens.length ? 'g' : 'a'}">${ok} de ${itens.length}</span><button class="btn sm" data-testar>Testar agora</button></div>
@@ -469,8 +537,24 @@ CONFIG.instagram = async () => {
   const r = n().redes || {};
   return `<div class="card cp"><h2>Instagram pela conta do Zernio do cliente</h2>
     <ol class="small" style="margin:10px 0 14px;padding-left:18px;line-height:1.8"><li>O cliente cria a conta dele em <b>zernio.com</b> (as 2 primeiras contas são grátis, sem cartão).</li><li>No Zernio dele: <b>Settings &gt; API Keys</b> &gt; criar uma chave e copiar.</li><li>Cola a chave aqui embaixo e salva.</li><li>O sistema acha o perfil e o Instagram ligados na conta dele.</li></ol>
-    ${r.instagram_usuario ? `<div class="aviso g">Conectado: @${esc(r.instagram_usuario)}</div>` : (r.chave_salva ? '<div class="aviso">Chave salva. A ligação com o Instagram fica pronta quando a parte do Zernio do sistema entrar no ar.</div>' : '')}
+    ${r.instagram_usuario ? `<div class="aviso g">Conectado: @${esc(r.instagram_usuario)}${r.tiktok_usuario ? ' · TikTok @' + esc(r.tiktok_usuario) : ''}</div>` : (r.zernio_erro ? `<div class="aviso r">${esc(r.zernio_erro)}</div>` : '')}
+    ${r.chave_salva ? `<div class="row" style="margin-top:8px"><button class="btn pri" type="button" data-zconectar>${r.instagram_usuario ? 'Conferir de novo' : 'Conectar o Instagram'}</button></div>` : ''}
     <form class="form" id="fzernio" style="margin-top:12px"><label class="fld">Chave do Zernio do cliente<input type="password" name="chave" autocomplete="off" placeholder="${r.chave_salva ? 'Já tem uma chave salva. Cole outra pra trocar.' : 'Cole a chave aqui'}" required minlength="20"><small>Fica guardada fechada. Nem você nem o cliente conseguem ler de volta; só o servidor usa.</small></label><div><button class="btn pri">Salvar chave</button></div></form></div>`;
+};
+const TAREFA_POSTS = 'Todo dia: use o conector do sistema. Chame contexto_do_negocio e siga as instruções que vêm nele: refaça primeiro os posts com ajuste pedido, depois faça os posts pedidos, e deixe sempre 4 posts prontos pra aprovar.';
+const TAREFA_CONCORRENTES = 'Toda segunda-feira: use o conector do sistema. Chame contexto_do_negocio, pesquise 5 perfis reais de concorrentes da mesma cidade e nicho, veja o post que mais engajou de cada um na semana e grave com salvar_concorrentes, com uma ideia de post pra cada.';
+CONFIG.claude = async () => {
+  const st = await rpc('conector_situacao', { _negocio: N() });
+  const link = S.cache.linkConector;
+  return `<div class="card cp"><h2>Claude do cliente</h2><p class="mute small" style="margin-top:0">O Claude do próprio cliente faz os posts do dia, refaz os ajustes e pesquisa os concorrentes. Ele usa a assinatura do cliente.</p>
+    <div class="aviso ${st?.visto_em ? 'g' : ''}">${st?.visto_em ? 'Ligado: o Claude do cliente leu o sistema ' + esc(quando(st.visto_em)) + (st.ultima ? ' (última ação: ' + esc(st.ultima) + ')' : '') : st?.tem_link ? 'Link gerado. O Claude do cliente ainda não leu o sistema.' : 'Ainda não ligado.'}</div>
+    ${link ? `<div class="li" style="padding:10px 0"><code class="grow" style="word-break:break-all;font-size:12px">${esc(link)}</code><button class="btn sm" type="button" data-copiar="${esc(link)}">${ic('copy')}Copiar</button></div><p class="mute small" style="margin:0">Guarde agora: por segurança o link só aparece uma vez.</p>`
+      : `<div class="row" style="margin-top:10px"><button class="btn pri" type="button" data-cgerar="${st?.tem_link ? 'troca' : ''}">${st?.tem_link ? 'Gerar link novo' : 'Gerar o link do conector'}</button></div>`}
+    <ol class="passos" style="margin-top:14px"><li>No Claude do cliente: <b>Configurações &gt; Conectores &gt; Adicionar conector personalizado</b>. Nome: <b>Sistema</b>. Cole o link acima.</li>
+      <li>Ainda no Claude, crie duas <b>tarefas agendadas</b>: uma todo dia às 7h e outra toda segunda às 8h, com os textos abaixo.</li>
+      <li>Rode a tarefa do dia uma vez na mão. Quando o Claude ler o sistema, o aviso aqui em cima fica verde.</li></ol>
+    <label class="fld">Tarefa de todo dia<div class="li" style="padding:0"><textarea readonly class="grow" style="min-height:70px">${esc(TAREFA_POSTS)}</textarea><button class="btn sm" type="button" data-copiar="${esc(TAREFA_POSTS)}">${ic('copy')}Copiar</button></div></label>
+    <label class="fld">Tarefa de toda segunda<div class="li" style="padding:0"><textarea readonly class="grow" style="min-height:70px">${esc(TAREFA_CONCORRENTES)}</textarea><button class="btn sm" type="button" data-copiar="${esc(TAREFA_CONCORRENTES)}">${ic('copy')}Copiar</button></div></label></div>`;
 };
 CONFIG.whatsapp = async () => {
   const pcs = await q(sb.from('computadores').select('*').eq('negocio_id', N()).order('visto_em', { ascending: false }));
@@ -487,13 +571,20 @@ CONFIG.whatsapp = async () => {
 CONFIG.pagina = async () => {
   const s = n().site || {};
   const c = (k, t, ph = '') => `<label class="fld">${t}<input name="${k}" value="${esc(s[k] || '')}" placeholder="${esc(ph)}"></label>`;
+  const lista = (k, t, ph) => `<label class="fld">${t}<textarea name="${k}" placeholder="${esc(ph)}">${esc((s[k] || []).map(x => Array.isArray(x) ? x.join(' | ') : typeof x === 'string' ? x : (x.nome || x.t || '')).join('\n'))}</textarea></label>`;
   return `<div class="card cp"><form class="form" id="fpag">
-    <div class="g2"><label class="fld">Domínio da página<input name="_dominio" value="${esc(n().dominio || '')}" placeholder="clinicabellapele.com.br"></label><label class="fld">Pixel da Meta (número)<input name="_pixel" value="${esc(n().pixel_meta || '')}" inputmode="numeric"></label></div>
+    <div class="row" style="justify-content:space-between;align-items:center"><span class="mute small">A página fica em <a href="${esc(paginaURL())}" target="_blank" rel="noopener">${esc(paginaURL())}</a></span><a class="btn sm" href="${esc(paginaURL())}" target="_blank" rel="noopener">Ver a página</a></div>
+    <div class="g2"><label class="fld">Domínio do cliente (opcional)<input name="_dominio" value="${esc(n().dominio || '')}" placeholder="clinicabellapele.com.br"></label><label class="fld">Pixel da Meta (número)<input name="_pixel" value="${esc(n().pixel_meta || '')}" inputmode="numeric"></label></div>
     ${c('titulo', 'Título', 'Ex.: Sua pele renovada em 1 sessão')}${c('sub', 'Subtítulo')}
     <div class="g2">${c('cta', 'Texto do botão', 'Chamar no WhatsApp')}${c('msg', 'Mensagem que já vem escrita no WhatsApp', 'Oi! Vim pelo site e quero saber mais.')}</div>
-    ${c('endereco', 'Endereço na página')}
-    <label class="fld">Serviços (um por linha)<textarea name="servicos">${esc((s.servicos || []).map(x => typeof x === 'string' ? x : (x.nome || x.t || '')).join('\n'))}</textarea></label>
-    <div><button class="btn pri">Salvar</button></div><p class="mute small" style="margin:0">Fotos, avaliações e a publicação no domínio entram na etapa da página de vendas.</p></form></div>`;
+    <div class="g2">${c('endereco', 'Endereço na página')}${c('fim', 'Chamada do final', 'Ex.: Vem fazer sua avaliação')}</div>
+    ${lista('servicos', 'Serviços (um por linha: nome | o que é)', 'Limpeza de pele | Remove cravos em 1 sessão')}
+    <div class="g2">${lista('selos', 'Selos embaixo do botão (um por linha)', 'Avaliação gratuita')}${lista('passos', 'Como funciona (um passo por linha)', 'Você chama no WhatsApp')}</div>
+    ${lista('fotos', 'Fotos (link do post do Instagram ou da imagem, uma por linha; a 1ª vai no topo)', 'https://www.instagram.com/p/...')}
+    <div class="g2">${c('nota', 'Nota no Google', 'Ex.: 4,9 no Google')}${c('total_avaliacoes', 'Quantas avaliações', '120')}</div>
+    ${lista('avaliacoes', 'Avaliações (uma por linha: nome | estrelas | texto)', 'Ana | 5 | Atendimento impecável')}
+    ${lista('faq', 'Perguntas (uma por linha: pergunta | resposta)', 'Quanto custa? | O preço sai na avaliação')}
+    <div><button class="btn pri">Salvar e publicar</button></div><p class="mute small" style="margin:0">Salvou, a página já muda. O WhatsApp, o @, o horário e a cor vêm de Dados do negócio.</p></form></div>`;
 };
 CONFIG.equipe = async () => {
   const [eq, cv] = await Promise.all([rpc('equipe_listar', { _negocio: N() }), q(sb.from('convites').select('*').eq('negocio_id', N()).is('aceito_em', null).order('criado_em'))]);
@@ -522,9 +613,18 @@ function depois(tela) {
       if (d.aprdel) { const id = +d.aprdel; await q(sb.from('aprendizado').update({ ativo: false }).eq('id', id)); ofereceDesfazer('A IA esqueceu isso.', () => q(sb.from('aprendizado').update({ ativo: true }).eq('id', id))); return render(); }
       if (d.livre) { const [dia, hora] = d.livre.split('|'); const f = $('#fag'); f.dia.value = dia; f.hora.value = hora; f.titulo.focus(); return; }
       if (d.dispDel) { await q(sb.from('disponibilidade').delete().eq('id', +d.dispDel)); aviso('Tirado.'); return render(); }
-      if (d.paprova) { const id = d.paprova; b.disabled = true; await rpc('post_aprovar', { _id: +id, _dia: $('#pd_' + id).value, _hora: $('#ph_' + id).value, _instagram: $('#pi_' + id).checked, _tiktok: $('#pt_' + id).checked }); aviso('Aprovado e agendado.'); return render(); }
+      if (d.paprova) { const id = d.paprova; b.disabled = true; await rpc('post_aprovar', { _id: +id, _dia: $('#pd_' + id).value, _hora: $('#ph_' + id).value, _instagram: $('#pi_' + id).checked, _tiktok: $('#pt_' + id).checked });
+        if ((S.neg.redes || {}).instagram_account_id) { try { await zernio('post_agendar', { id: +id }); aviso('Aprovado e agendado no Instagram.'); } catch (e) { aviso(msgErro(e), true); } }
+        else aviso('Aprovado. Sai quando o Instagram estiver conectado em Configurações.'); return render(); }
       if (d.pajuste) { const t = $('#pa_' + d.pajuste).value.trim(); if (!t) return aviso('Diga o que mudar.', true); await rpc('post_pedir_ajuste', { _id: +d.pajuste, _ajuste: t }); aviso('Pedido de ajuste enviado.'); return render(); }
       if (d.testar !== undefined) { S.neg = null; return render(); }
+      if (d.igatual !== undefined) { b.disabled = true; await Promise.all([zernio('metricas', { forcar: true }), zernio('automacoes_numeros')]); aviso('Números atualizados.'); return render(); }
+      if (d.autoed !== undefined) { S.cache.autoEd = d.autoed === '' ? null : +d.autoed; return render(); }
+      if (d.autodel) { if (!confirm('Apagar essa automação? Ela para de mandar Direct na hora.')) return; b.disabled = true; await zernio('automacao_apagar', { id: +d.autodel }); aviso('Apagada.'); return render(); }
+      if (d.metadel) { await q(sb.from('metas').delete().eq('id', +d.metadel)); aviso('Meta tirada.'); return render(); }
+      if (d.ideia) { const c = await q(sb.from('concorrentes').select('ideia').eq('id', +d.ideia).single()); b.disabled = true; await rpc('post_pedir_ideia', { _negocio: N(), _ideia: c.ideia, _tipo: 'carrossel' }); aviso('Pedido feito. O Claude do cliente faz e manda pra você aprovar em Posts.'); return; }
+      if (d.zconectar !== undefined) { b.disabled = true; const z = await zernio('conectar'); S.neg = null; aviso(z.ok ? 'Conectado: @' + z.instagram_usuario : (z.zernio_erro || 'Não achei Instagram nessa conta do Zernio.'), !z.ok); return render(); }
+      if (d.cgerar !== undefined) { if (d.cgerar === 'troca' && !confirm('Gerar um link novo? O link antigo para de funcionar no Claude do cliente.')) return; S.cache.linkConector = await rpc('conector_gerar', { _negocio: N() }); return render(); }
       if (d.etadd !== undefined) { const l = $('#letapas'); const r = document.createElement('div'); r.className = 'row'; r.style.marginBottom = '8px'; r.innerHTML = '<input name="et" required placeholder="Nome da etapa"><button type="button" class="btn sm perigo" data-etdel="x">Tirar</button>'; l.appendChild(r); r.querySelector('input').focus(); return; }
       if (d.etdel !== undefined) { b.closest('.row').remove(); return; }
       if (d.etsobe !== undefined) { const r = b.closest('.row'); if (r.previousElementSibling) r.parentNode.insertBefore(r, r.previousElementSibling); return; }
@@ -574,10 +674,21 @@ function depois(tela) {
     await salvarNegocio({ ia }); });
   form('#ffreio', async f => { const l = { ...(n().limites || {}) }; ['por_hora', 'por_contato_seguidas', 'atraso_inicial_ms', 'espera_min_ms', 'espera_max_ms', 'auto_por_hora', 'auto_por_dia', 'auto_espaco_min_s', 'auto_espaco_max_s'].forEach(k => { l[k] = +f[k].value || 0; });
     await salvarNegocio({ limites: l }); });
-  form('#fzernio', async f => { await rpc('zernio_salvar_chave', { _negocio: N(), _chave: f.chave.value.trim() }); await salvarNegocio({ redes: { ...(n().redes || {}), chave_salva: true } }, 'Chave salva.'); });
-  form('#fpag', async f => { const s = { ...(n().site || {}) }; ['titulo', 'sub', 'cta', 'msg', 'endereco'].forEach(k => { s[k] = f[k].value.trim(); });
-    s.servicos = f.servicos.value.split('\n').map(x => x.trim()).filter(Boolean);
+  form('#fzernio', async f => { await rpc('zernio_salvar_chave', { _negocio: N(), _chave: f.chave.value.trim() }); await salvarNegocio({ redes: { ...(n().redes || {}), chave_salva: true } }, 'Chave salva.');
+    try { const z = await zernio('conectar'); S.neg = null; aviso(z.ok ? 'Conectado: @' + z.instagram_usuario : (z.zernio_erro || 'Chave salva, mas não achei Instagram nessa conta do Zernio.'), !z.ok); } catch (e) { aviso(msgErro(e), true); } render(); });
+  form('#fpag', async f => { const s = { ...(n().site || {}) }; ['titulo', 'sub', 'cta', 'msg', 'endereco', 'fim', 'nota', 'total_avaliacoes'].forEach(k => { s[k] = f[k].value.trim(); });
+    ['servicos', 'selos', 'passos', 'fotos', 'avaliacoes', 'faq'].forEach(k => { s[k] = f[k].value.split('\n').map(x => x.trim()).filter(Boolean); });
     await salvarNegocio({ site: s, dominio: f._dominio.value.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '') || null, pixel_meta: soDig(f._pixel.value) || null }); });
+  form('#fmeta', async f => { await q(sb.from('metas').insert({ negocio_id: N(), metrica: f.metrica.value, alvo: +f.alvo.value, ate: f.ate.value })); aviso('Meta criada.'); render(); });
+  form('#fauto', async f => {
+    let post = f.post.value.trim(); const m = post.match(/\/(p|reel)\/([^/?#]+)/); if (m) post = m[2];
+    const linha = { negocio_id: N(), nome: f.nome.value.trim(), gatilho: f.gatilho.value, palavras: f.palavras.value.split(',').map(x => x.trim()).filter(Boolean), post_plataforma: post || null,
+      mensagem_dm: f.dm.value.trim(), botao_texto: f.btxt.value.trim() || null, botao_link: f.blink.value.trim() || null, respostas_publicas: f.pub.value.split('\n').map(x => x.trim()).filter(Boolean),
+      so_seguidores: f.seg.checked, ligada: f.liga.checked, atualizado_em: new Date().toISOString() };
+    const id = +f.id.value || null;
+    const salvo = id ? (await q(sb.from('automacoes').update(linha).eq('id', id).select().single())) : (await q(sb.from('automacoes').insert(linha).select().single()));
+    try { await zernio('automacao_salvar', { id: salvo.id }); S.cache.autoEd = null; aviso('Salva e ligada no Instagram.'); } catch (e) { aviso(msgErro(e), true); }
+    render(); });
   form('#fconv', async f => { await q(sb.from('convites').insert({ negocio_id: N(), email: f.email.value.trim().toLowerCase(), papel: f.papel.value })); aviso('Convite criado. Copie o link e mande pra pessoa.'); render(); });
 }
 function form(sel, fn) { const f = $(sel); if (!f) return; f.onsubmit = async ev => { ev.preventDefault(); const b = f.querySelector('button:not([type=button])'); if (b) b.disabled = true; try { await fn(f); } catch (e) { aviso(msgErro(e), true); } finally { if (b && document.contains(b)) b.disabled = false; } }; }
