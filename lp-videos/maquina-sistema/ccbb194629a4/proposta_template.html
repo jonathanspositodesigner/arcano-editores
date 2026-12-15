@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Proposta</title>
+<style>
+@page{size:A4;margin:0}*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#16181d;--ink2:#3b3f48;--mute:#6b707a;--line:#e4e1da;--soft:#f6f4ef;--cor:#16181d}
+body{font-family:Helvetica,Arial,sans-serif;color:var(--ink2);font-size:11.6pt;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:210mm;height:297mm;padding:20mm 20mm 20mm;position:relative;page-break-after:always;overflow:hidden}
+.page:last-child{page-break-after:auto}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;color:var(--ink);font-weight:600}
+h2{font-size:21pt;line-height:1.2;margin-bottom:4mm}
+h3{font-size:11.5pt;margin-bottom:1.2mm}
+.k{font-size:8pt;letter-spacing:2.2px;text-transform:uppercase;color:var(--cor);font-weight:700;margin-bottom:3mm}
+.lead{font-size:11.3pt;max-width:155mm;margin-bottom:7mm}
+.foot{position:absolute;left:20mm;right:20mm;bottom:10mm;display:flex;justify-content:space-between;font-size:7.8pt;color:var(--mute);border-top:1px solid var(--line);padding-top:3mm}
+strong{color:var(--ink)}
+.cover{background:var(--ink);color:#fff;padding:0}
+.cover .in{position:absolute;inset:0;padding:30mm 22mm;display:flex;flex-direction:column}
+.cover .br{font-size:8.5pt;letter-spacing:3px;text-transform:uppercase;color:#cfc6b6}
+.cover .ru{width:22mm;height:2px;background:var(--cor);filter:brightness(1.6);margin:58mm 0 9mm}
+.cover h1{color:#fff;font-size:32pt;line-height:1.12;font-weight:500;max-width:155mm}
+.cover .sub{margin-top:8mm;font-size:12pt;color:#d7d2c8;max-width:140mm}
+.cover .meta{margin-top:auto;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6mm;border-top:1px solid #3a3d44;padding-top:7mm}
+.cover .meta div{font-size:8pt;color:#9a9ca3;letter-spacing:1.4px;text-transform:uppercase}
+.cover .meta b{display:block;margin-top:1.5mm;font-size:10.5pt;color:#fff;letter-spacing:0;text-transform:none;font-weight:500}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+.card{border:1px solid var(--line);border-radius:3mm;padding:4.5mm 5mm;break-inside:avoid}
+.card.soft{background:var(--soft);border-color:var(--soft)}
+.card p,.card li{font-size:10.6pt}
+ul{list-style:none}li{position:relative;padding-left:5mm;margin:1.4mm 0}
+li::before{content:"";position:absolute;left:0;top:2.3mm;width:2.2mm;height:1.3px;background:var(--cor)}
+.sec{margin-top:7mm}.note{font-size:8.6pt;color:var(--mute);margin-top:3mm}
+.wk{display:grid;grid-template-columns:26mm 1fr;gap:4mm;padding:3mm 0;border-top:1px solid var(--line)}
+.wk b{color:var(--ink);font-size:9.6pt}
+.price{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin-top:4mm}
+.price .v{font-family:Georgia,serif;font-size:23pt;color:var(--ink);line-height:1.1}
+.price small{display:block;font-size:8.6pt;color:var(--mute);margin-top:1.5mm}
+table{width:100%;border-collapse:collapse;font-size:10.6pt;margin-top:3mm}
+th,td{text-align:left;padding:2.6mm 2mm;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:8pt;letter-spacing:1.2px;text-transform:uppercase;color:var(--mute);font-weight:600}
+.steps{counter-reset:s}.steps div{counter-increment:s;padding:2.4mm 0 2.4mm 9mm;position:relative;border-top:1px solid var(--line)}
+.steps div::before{content:counter(s);position:absolute;left:0;top:2.2mm;width:6mm;height:6mm;border-radius:50%;background:var(--ink);color:#fff;font-size:8.5pt;display:grid;place-items:center}
+</style></head><body><div id="doc"></div>
+<script>
+/* DADOS DA PROPOSTA: troque SOMENTE o objeto abaixo. */
+const PROP=/*__PROP_INICIO__*/null/*__PROP_FIM__*/;
+const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+document.documentElement.style.setProperty('--cor',PROP.cor||'#16181d');document.title='Proposta - '+PROP.cliente;
+const foot=n=>`<div class="foot"><span>${e(PROP.autor)} · Proposta para ${e(PROP.cliente)}</span><span>${n}</span></div>`;
+const P=[];
+P.push(`<section class="page cover"><div class="in"><div class="br">Proposta de sistema sob medida</div><div class="ru"></div><h1>${e(PROP.titulo)}</h1><p class="sub">${e(PROP.subtitulo)}</p><div class="meta"><div>Para<b>${e(PROP.cliente)}</b></div><div>Por<b>${e(PROP.autor)}</b></div><div>Data<b>${e(PROP.data)}</b></div></div></div></section>`);
+P.push(`<section class="page"><div class="k">O que eu vi</div><h2>${e(PROP.diag.titulo)}</h2><p class="lead">${e(PROP.diag.texto)}</p><div class="g2">${PROP.diag.pontos.map(p=>`<div class="card soft"><h3>${e(p[0])}</h3><p>${e(p[1])}</p></div>`).join('')}</div><div class="sec"><div class="k">A ideia</div><p class="lead" style="margin-bottom:0">${e(PROP.ideia)}</p></div>${foot(2)}</section>`);
+P.push(`<section class="page"><div class="k">O que o sistema faz</div><h2>Duas partes que trabalham juntas</h2><div class="g2">${PROP.partes.map(p=>`<div class="card"><h3>${e(p.titulo)}</h3><ul>${p.itens.map(i=>`<li>${e(i)}</li>`).join('')}</ul></div>`).join('')}</div><p class="note">${e(PROP.notaPartes||'')}</p>${foot(3)}</section>`);
+P.push(`<section class="page"><div class="k">Como fica pronto</div><h2>Implantação em ${e(PROP.prazo)}</h2>${PROP.cronograma.map(c=>`<div class="wk"><b>${e(c[0])}</b><span>${e(c[1])}</span></div>`).join('')}<div class="sec"><div class="k">Investimento</div><div class="price"><div class="card"><div class="v">${e(PROP.preco.implantacao)}</div><small>Implantação, uma vez só. ${e(PROP.preco.pagamento)}</small></div><div class="card"><div class="v">${e(PROP.preco.manutencao)}</div><small>${e(PROP.preco.manutencaoTexto)}</small></div></div></div>${foot(4)}</section>`);
+P.push(`<section class="page"><div class="k">Transparência</div><h2>O que fica por sua conta</h2><p class="lead">Serviços de terceiros que o sistema usa. Você contrata direto com cada um, no seu nome. Não passam por mim.</p><table><thead><tr><th>Serviço</th><th>Para quê</th><th>Custo</th></tr></thead><tbody>${PROP.custos.map(c=>`<tr><td><strong>${e(c[0])}</strong></td><td>${e(c[1])}</td><td>${e(c[2])}</td></tr>`).join('')}</tbody></table><p class="note">Valores de terceiros podem mudar; confirmo com você na contratação.</p><div class="sec"><div class="k">Próximos passos</div><div class="steps">${PROP.passos.map(p=>`<div>${e(p)}</div>`).join('')}</div></div><p class="note">Proposta válida por ${e(PROP.validade)}. ${e(PROP.contato)}</p>${foot(5)}</section>`);
+document.getElementById('doc').innerHTML=P.join('');
+</script></body></html>

@@ -1,0 +1,87 @@
+{
+ "marca":{"nome":"Clínica Bella Pele","sigla":"BP","sub":"Estética avançada","cor":"#9d4b6c","oNeg":"a clínica","doNeg":"da clínica","cidade":"Belo Horizonte","horario":"Segunda a sábado, 9h às 19h","instagram":"@clinicabellapele"},
+ "r":{"grupo":"Clínica","clientes":"Clientes","cliente":"Cliente","caso":"Interesse","valor":"Valor do pacote","agenda":"Agenda","extra":null},
+ "etapas":[["novo","Novo contato"],["avaliacao","Avaliação marcada"],["proposta","Orçamento enviado"],["fechado","Pacote fechado"],["tratamento","Em tratamento"],["manutencao","Manutenção"]],
+ "cal":{"hoje":10,"mm":"12","mes":"Dezembro de 2026","diasMes":31,"inicio":1,"hojeTitulo":"Hoje, quinta-feira, 10 de dezembro","semana":"Semana de 7 a 11 de dezembro","dias":[[7,"Segunda, 7"],[8,"Terça, 8"],[9,"Quarta, 9"],[10,"Quinta, 10"],[11,"Sexta, 11"]],"leg":{"a":"Procedimento","p":"Retorno","c":"Avaliação"},"dataCurta":"10/12/2026","dataLonga":"10 de dezembro de 2026","agora":"10/12 agora","agendarDia":"18/12"},
+ "urgente":{"titulo":"Reação depois do procedimento · Renata Lopes chamou às 21:40","texto":"Peeling químico feito ontem. Relata vermelhidão forte e ardência. A IA acolheu, pediu foto e não deu orientação clínica: passou pra você."},
+ "stats":[["Conversas hoje","46","39 resolvidas pela IA"],["Perguntas esperando você","{perg}"],["Avaliações marcadas na semana","14"],["Recebido em dezembro",21300,"","R$"],["A receber",7400,"","R$"]],
+ "pendencias":{"titulo":"Retornos e pacotes","titulo2":"Retornos e pacotes vencendo","nota":"o sistema avisa a cliente sozinho","coluna":"Pendência"},
+ "modulo":{"titulo":"Pacotes e sessões","icone":"layout","resumo":"Sessões da semana","cartao":"Pacotes em andamento","colunas":["Pacote","Última sessão","Recado para a cliente"],"ficha":["Pacote","Procedimento","Profissional","Andamento","Próxima sessão"],"acao":"Aprovar e enviar","feito":"Enviado","manual":"Manual","toast":"Recado enviado para a cliente pelo WhatsApp.","nota":"A cada sessão registrada o sistema escreve o recado de cuidados e o lembrete da próxima. Você aprova antes de sair."},
+ "docs":{"proposta":"Orçamento do pacote","gerados":["Termo de consentimento","Ficha de anamnese","Recibo de pagamento"],"extra":"Foto do antes (enviada no WhatsApp)","etapasCom":["fechado","tratamento","manutencao"],"etapaPago":"fechado","marcoFechado":"Termo assinado e pasta criada","clientePadrao":"Patrícia Nunes","casoLabel":"Procedimento","casoPadrao":"Pacote de 6 sessões de limpeza de pele profunda com peeling de diamante, uma sessão a cada 15 dias.","valorPadrao":1680,"pagamentos":["Pix à vista","Cartão em até 6x","Entrada + 2 parcelas"],"passos":["Orçamento em PDF enviado pelo WhatsApp","Comprovante confirmado por você","Termo, anamnese e recibo gerados e salvos na pasta","Cliente vai para Pacote fechado"],"toastPago":"Comprovante confirmado. Termo, anamnese e recibo gerados.","corpo":{"Orçamento do pacote":["Olá, {cliente}.","Segue o orçamento para: {caso}","Valor: {valor}. Pagamento: {pagamento}.","Validade: 7 dias. O resultado varia de pessoa para pessoa."],"Termo de consentimento":["Eu, {cliente}, declaro que fui informada sobre o procedimento, os cuidados antes e depois e os possíveis efeitos.","Procedimento: {caso}"],"Ficha de anamnese":["Cliente: {cliente}.","Perguntas de saúde, alergias, uso de ácidos e medicamentos, respondidas pela cliente antes da primeira sessão."],"Recibo de pagamento":["Recebi de {cliente} o valor de {valor} referente a: {caso}"],"padrao":["Arquivo enviado pela cliente no WhatsApp e guardado na pasta automaticamente."]}},
+ "fin":{"titulo":"Pacotes e parcelas","ativos":["Pacotes ativos","11"]},
+ "ig":{"hoje":63,"ia":52,"ignoradas":8},
+ "ajustes":[["Atendimento automático no WhatsApp","A IA responde nas conversas com o robô ligado",1,"robo"],["Atendimento automático no Instagram","Direct e comentários, 24 horas",1],["Modo folga fora do horário","Fora do horário da clínica, a IA atende todas as conversas",0,"folga"],["Reação depois de procedimento","Avisa você no celular na hora, a qualquer hora",1],["Transcrever áudios","O áudio é transcrito no próprio computador, sem sair dele",1],["Responder em grupos","Grupos ficam de fora",0]],
+ "exemplos":{"instrucao":"Ex.: sempre perguntar se a cliente usa ácido em casa","agendar":"Ex.: Bom dia! Passando pra lembrar de vir sem maquiagem na sessão de amanhã.","ensinar":"Ex.: não passar preço de botox por mensagem; chamar pra avaliação"},
+ "roteiros":{"Limpeza de pele: de quanto em quanto tempo":"Gancho: \"Você faz limpeza de pele na frequência errada.\"\nCenas: você explicando por tipo de pele; trecho de uma sessão; chamada para a avaliação.\nLegenda: pele oleosa, mista ou seca pedem intervalos diferentes. Veja o seu."},
+ "dados":{
+  "cli":[
+   {"id":1,"nome":"Renata Lopes","tel":"(31) 9 0000-2101","canal":"WhatsApp","etapa":"tratamento","area":"Peeling químico · 2 de 4","valor":1200,"nasc":"14/08/1991","cidade":"Belo Horizonte","obs":"Pele sensível. Usa ácido retinoico em casa."},
+   {"id":2,"nome":"Patrícia Nunes","tel":"(31) 9 0000-2102","canal":"WhatsApp","etapa":"avaliacao","area":"Limpeza de pele","valor":1680,"nasc":"02/03/1987","cidade":"Contagem"},
+   {"id":3,"nome":"Bianca Freitas","tel":"@bianca.freitas","canal":"Instagram","etapa":"novo","area":"Depilação a laser","valor":0,"nasc":"—","cidade":"Betim"},
+   {"id":4,"nome":"Larissa Mota","tel":"(31) 9 0000-2104","canal":"WhatsApp","etapa":"proposta","area":"Drenagem · 10 sessões","valor":1500,"nasc":"21/07/1995","cidade":"Belo Horizonte"},
+   {"id":5,"nome":"Viviane Castro","tel":"(31) 9 0000-2105","canal":"WhatsApp","etapa":"fechado","area":"Laser · axila e virilha","valor":2400,"nasc":"15/12/1989","cidade":"Belo Horizonte"},
+   {"id":6,"nome":"Aline Ribeiro","tel":"(31) 9 0000-2106","canal":"WhatsApp","etapa":"tratamento","area":"Microagulhamento · 3 de 5","valor":2250,"nasc":"12/12/1984","cidade":"Nova Lima"},
+   {"id":7,"nome":"Débora Sales","tel":"(31) 9 0000-2107","canal":"WhatsApp","etapa":"tratamento","area":"Criolipólise · 1 de 2","valor":1800,"nasc":"08/05/1990","cidade":"Sabará"},
+   {"id":8,"nome":"Camila Tavares","tel":"@camila.tavares","canal":"Instagram","etapa":"novo","area":"A definir","valor":0,"nasc":"—","cidade":"—"},
+   {"id":9,"nome":"Sônia Prates","tel":"(31) 9 0000-2109","canal":"WhatsApp","etapa":"manutencao","area":"Botox · retorno em 4 meses","valor":1400,"nasc":"03/01/1976","cidade":"Belo Horizonte"}
+  ],
+  "wa":[
+   {"id":1,"cli":1,"ia":"pede","col":"tratamento","hora":"21:44","urg":true,"msgs":[
+    ["in","Boa noite, fiz o peeling ontem e meu rosto tá muito vermelho e ardendo, é normal?","21:40"],
+    ["img","Foto do rosto.jpg","21:41","Vermelhidão nas bochechas e no queixo, sem bolhas aparentes."],
+    ["ia","Boa noite, Renata. Obrigada por avisar e mandar a foto. Já chamei a profissional que te atendeu e ela vai falar com você em instantes.\nEnquanto isso, não passe nenhum produto novo no rosto.","21:42"],
+    ["in","Tá bom, fico aguardando","21:44"]]},
+   {"id":2,"cli":2,"ia":"ia","col":"avaliacao","hora":"09:42","msgs":[
+    ["in","Bom dia! Quanto tá a limpeza de pele? Vcs tem horário sábado?","09:40"],
+    ["ia","Bom dia, Patrícia! A limpeza de pele profunda sai por R$ 180 a sessão, ou R$ 1.680 no pacote de 6 com peeling de diamante.\nNo sábado tenho 10h ou 14h30 para a avaliação, que é gratuita. Qual fica melhor?","09:41"],
+    ["aud","Áudio","09:42","Pode ser às dez então. Eu tenho a pele bem oleosa e uso um ácido de noite, tem problema?"]]},
+   {"id":4,"cli":4,"ia":"voce","col":"proposta","hora":"Ontem","msgs":[
+    ["in","Recebi o orçamento da drenagem. Consegue fazer em 3x no cartão?","18:20"],
+    ["me","Consigo sim, Larissa. Te mando o link do pagamento.","18:31"]]},
+   {"id":6,"cli":6,"ia":"ia","col":"tratamento","hora":"Ontem","msgs":[
+    ["in","Oi! Quando é minha próxima sessão mesmo?","16:02"],
+    ["ia","Oi, Aline! Sua 4ª sessão de microagulhamento está marcada para 17/12, quinta, às 15h. Lembre de suspender o ácido 3 dias antes e vir sem maquiagem.","16:03"],
+    ["in","Perfeito, obrigada!","16:05"]]},
+   {"id":5,"cli":5,"ia":"voce","col":"fechado","hora":"Seg","msgs":[
+    ["me","Viviane, termo e recibo estão na sua pasta. Primeira sessão dia 14/12 às 11h.","10:10"],
+    ["in","Recebi, obrigada!","10:22"]]}
+  ],
+  "ig":[
+   {"quem":"Bianca Freitas","u":"@bianca.freitas","onde":"Direct","hora":"10:05","txt":"Vocês fazem laser em pele negra? Qual aparelho usam?","acao":"pede","det":"Perguntou pra você"},
+   {"quem":"Camila Tavares","u":"@camila.tavares","onde":"Direct","hora":"08:15","txt":"Qual o valor do botox?","acao":"ia","det":"Explicou a avaliação e ofereceu horário"},
+   {"quem":"Jéssica M.","u":"@jessica.m","onde":"Comentário no Reel \"Antes e depois da limpeza\"","hora":"07:51","txt":"Dói muito?","acao":"ia","det":"Respondeu no post e chamou no Direct"},
+   {"quem":"Carol S.","u":"@carol.s","onde":"Direct","hora":"07:30","txt":"Compartilhou um reels, sem texto","acao":"nada","det":"Não respondeu: só mídia"},
+   {"quem":"Rafa","u":"@rafa_bh","onde":"Comentário","hora":"Ontem","txt":"Só um emoji","acao":"nada","det":"Não respondeu: nada a responder"}
+  ],
+  "perg":[
+   {"id":"p2","cli":1,"canal":"WhatsApp","hora":"21:44","q":"Vermelhidão forte e ardência um dia depois do peeling químico. Mandou foto.","d":"Urgência. A IA não dá orientação clínica: disse que você vai falar com ela em instantes.","urg":true,"wa":1,"ph":"Ex.: Renata, isso é esperado nas primeiras 48 horas. Faça compressa fria e..."},
+   {"id":"p1","cli":3,"canal":"Instagram","hora":"10:05","q":"Vocês fazem laser em pele negra? Qual aparelho usam?","d":"A base não diz qual aparelho a clínica usa nem para quais tons de pele ele é indicado.","ph":"Ex.: fazemos sim, usamos o aparelho X, indicado para todos os fototipos"}
+  ],
+  "agenda":[
+   [10,"10:00","Microagulhamento","Aline Ribeiro · sala 2","a"],[10,"14:00","Avaliação","Patrícia Nunes","c"],[10,"17:30","Retorno do peeling","Renata Lopes","p"],
+   [8,"15:00","Criolipólise","Débora Sales · sala 1","a"],[9,"10:00","Avaliação","Larissa Mota","c"],
+   [11,"09:00","Drenagem","Larissa Mota","a"],[11,"15:00","Avaliação online","Bianca Freitas","c"],
+   [14,"11:00","Laser · 1ª sessão","Viviane Castro","a"],[15,"18:00","Retorno do botox","Sônia Prates","p"],[17,"15:00","Microagulhamento · 4ª","Aline Ribeiro","a"]
+  ],
+  "pendencias":[["Retorno do peeling","Renata Lopes","10/12",0],["Pacote termina em 1 sessão","Débora Sales","15/12",5],["Retorno do botox","Sônia Prates","18/12",8],["Reavaliação","Aline Ribeiro","08/01",29]],
+  "modulo":[
+   {"cli":6,"num":"Microagulhamento · 5 sessões","vara":"Sessão 3 de 5 · Dra. Paula","mov":"03/12 · 3ª sessão feita","aud":"17/12/2026 15:00","exp":"Aline, sua 3ª sessão foi registrada. Nos próximos 3 dias use só o hidratante e o protetor. A 4ª está marcada para 17/12, às 15h.","env":"ok"},
+   {"cli":7,"num":"Criolipólise · 2 aplicações","vara":"Aplicação 1 de 2 · Dra. Paula","mov":"08/12 · 1ª aplicação feita","aud":"12/01/2027 10:00","exp":"Débora, a 1ª aplicação foi feita. É normal a região ficar dormente por alguns dias. A 2ª aplicação fica para 12/01, às 10h.","env":"rev"},
+   {"cli":1,"num":"Peeling químico · 4 sessões","vara":"Sessão 2 de 4 · Dra. Paula","mov":"09/12 · 2ª sessão feita","aud":"10/12/2026 17:30","exp":"Renata, sua 2ª sessão foi registrada. Evite sol e não use ácidos por 7 dias. Qualquer reação, chame aqui.","env":"rev"},
+   {"cli":5,"num":"Laser · axila e virilha","vara":"8 sessões · começa em 14/12","mov":"Pacote fechado em 07/12","aud":"14/12/2026 11:00","exp":"Lembrete lançado por você. O envio para a cliente continua automático.","env":"man"}
+  ],
+  "fin":[[5,"Entrada",800,"07/12","pago"],[5,"Parcela 2 de 3",800,"07/01","aberto"],[7,"Parcela 2 de 3",600,"01/12","atraso"],[7,"Parcela 3 de 3",600,"01/01","aberto"],[6,"Parcela 3 de 5",450,"10/12","pago"],[9,"Botox",1400,"20/11","pago"]],
+  "ag":[
+   {"id":1,"cli":6,"tipo":"Aniversário","quando":"12/12 09:00","txt":"Aline, feliz aniversário! Que seu novo ciclo venha leve. Um abraço da equipe Bella Pele.","st":"agendada"},
+   {"id":2,"cli":5,"tipo":"Véspera de sessão","quando":"13/12 10:00","txt":"Viviane, lembrando: amanhã, 14/12, às 11h, sua 1ª sessão de laser. Venha com a área raspada e sem desodorante.","st":"agendada"},
+   {"id":3,"cli":5,"tipo":"Aniversário","quando":"15/12 09:00","txt":"Viviane, feliz aniversário! Um abraço da equipe Bella Pele.","st":"agendada"},
+   {"id":4,"cli":7,"tipo":"Parcela","quando":"30/12 10:00","txt":"Débora, passando pra lembrar da parcela 3 de 3 (R$ 600,00), que vence em 01/01. Qualquer dúvida, me chama.","st":"agendada"},
+   {"id":5,"cli":9,"tipo":"Hora de voltar","quando":"03/01 09:00","txt":"Sônia, já faz quase 4 meses do seu botox. Quer que eu veja um horário para o retorno?","st":"agendada"},
+   {"id":6,"cli":6,"tipo":"Pós-sessão","quando":"03/12 16:10","txt":"Aline, sua 3ª sessão foi registrada. Nos próximos 3 dias use só o hidratante e o protetor.","st":"enviada"}
+  ],
+  "regras":[["Aniversário","No dia, às 9h",1],["Véspera de sessão","1 dia antes, com o preparo do procedimento",1],["Parcela vencendo","2 dias antes, só para quem tem pacote",1],["Cuidados pós-sessão","Depois de cada sessão, com a sua aprovação",1],["Hora de voltar","Quando o procedimento pede retorno (botox, limpeza)",1],["Cliente sumida","60 dias sem vir",0]],
+  "posts":{"3":["Antes e depois da limpeza de pele","Carrossel","pub"],"5":["Laser dói? Respondendo vocês","Reel","pub"],"9":["3 erros depois do peeling","Reel","pub"],"11":["Botox: quando voltar","Carrossel","apr"],"12":["Um dia na clínica","Reel","apr"],"15":["Limpeza de pele: de quanto em quanto tempo","Reel","rot"],"17":["Mitos da criolipólise","Carrossel","rot"],"19":["Pele pronta para o verão","Reel","rot"],"22":["Depoimento de cliente","Carrossel","ideia"],"24":["Horários de fim de ano","Reel","ideia"],"29":["Retrospectiva da clínica","Carrossel","ideia"]},
+  "base":"Clínica Bella Pele · Estética avançada\nHorário: segunda a sábado, 9h às 19h.\nProcedimentos: limpeza de pele, peeling, microagulhamento, laser, criolipólise, drenagem, botox.\nAvaliação: gratuita, com hora marcada.\nPreço: informar os valores da tabela. Botox e preenchimento só depois da avaliação.\nNunca prometer resultado. Nunca dar orientação clínica: reação depois de procedimento vai direto para a profissional.\nAntes de marcar: perguntar se está grávida, se usa ácido e se tem alergia.",
+  "aprend":[["09/12 17:20","Resposta sua","Atendemos aos sábados até as 15h."],["08/12 11:02","Correção","Não passar preço de botox por mensagem; chamar para a avaliação."]]
+ }
+}
