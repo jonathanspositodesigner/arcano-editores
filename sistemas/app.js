@@ -1,0 +1,579 @@
+/* Sistema de atendimento e marketing (sistema base v2). Banco: Supabase "Sistemas".
+   Tudo pelo banco (funções e regras de acesso); nada de servidor próprio. */
+(() => {
+'use strict';
+const SUPABASE_URL = 'https://xmbgkxsvdqkzvygwcdmw.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhtYmdreHN2ZHFrenZ5Z3djZG13Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTgxOTIsImV4cCI6MjExMjkzNDE5Mn0.B5clozbrXyl-b-_ynHdYTxR4QsGkzhXzx2Vfa3W4370';
+const sb = (window.__SB_FALSO__ || window.supabase).createClient(SUPABASE_URL, SUPABASE_ANON);
+
+/* ───────── utilidades ───────── */
+const IC = {dash:"M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",users:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",cal:"M3 5h18v16H3zM3 10h18M8 3v4M16 3v4",book:"M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5",sliders:"M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",ig:"M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zM16 11.4A4 4 0 1 1 12.6 8 4 4 0 0 1 16 11.4M17.5 6.5h.01",layout:"M3 3h18v18H3zM3 9h18M9 21V9",wa:"M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z",send:"M22 2L11 13M22 2l-7 20-4-9-9-4z",back:"M19 12H5M12 19l-7-7 7-7",menu:"M3 6h18M3 12h18M3 18h18",plus:"M12 5v14M5 12h14",x:"M18 6L6 18M6 6l12 12",check:"M20 6L9 17l-5-5",folder:"M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2",out:"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",funil:"M3 4h18l-7 8v6l-4 2v-8z",pen:"M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z",copy:"M9 9h11v11H9zM5 15H4V4h11v1"};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = s => document.querySelector(s);
+const ini = n => String(n || '?').replace('@','').split(/\s+/).filter(Boolean).map(p => p[0]).slice(0,2).join('').toUpperCase();
+const soDig = t => String(t || '').replace(/\D/g, '');
+const telefone = t => { const d = soDig(t); if (!d) return null; return (d.length === 10 || d.length === 11) ? '55' + d : d; };
+const telBonito = t => { const d = soDig(t); if (d.length === 13) return `(${d.slice(2,4)}) ${d.slice(4,9)}-${d.slice(9)}`; if (d.length === 12) return `(${d.slice(2,4)}) ${d.slice(4,8)}-${d.slice(8)}`; return t || ''; };
+const dataBR = d => d ? new Date(d).toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'}) : '';
+const horaBR = d => d ? new Date(d).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}) : '';
+const quando = d => { if (!d) return ''; const x = new Date(d), h = new Date(); const ontem = new Date(Date.now() - 864e5);
+  if (x.toDateString() === h.toDateString()) return 'hoje ' + horaBR(d);
+  if (x.toDateString() === ontem.toDateString()) return 'ontem ' + horaBR(d);
+  return dataBR(d) + ' ' + horaBR(d); };
+const hojeISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const slugDe = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+const DIAS = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+
+const ERROS = {
+  sem_acesso: 'Você não tem acesso a isso.', so_admin: 'Só o administrador pode fazer isso.',
+  horario_ocupado: 'Já tem outro horário marcado nesse momento.', horario_no_passado: 'Esse horário já passou.',
+  fora_da_disponibilidade: 'Fora dos horários de atendimento.', cliente_nunca_falou: 'Essa pessoa nunca falou com você no WhatsApp. O sistema só manda mensagem pra quem já conversou.',
+  cliente_sem_whatsapp: 'Essa pessoa não tem WhatsApp cadastrado.', texto_vazio: 'Escreva a mensagem.', resposta_vazia: 'Escreva a resposta.',
+  pergunta_nao_esta_aberta: 'Essa pergunta já foi respondida.', horario_ja_passou: 'Esse dia e hora já passaram.', escolha_uma_rede: 'Escolha pelo menos uma rede.',
+  post_nao_pode_mudar: 'Esse post não pode mais ser mudado.', post_nao_esta_esperando: 'Esse post não está mais esperando aprovação.', diga_o_ajuste: 'Diga o que mudar.',
+  cadastro_so_por_convite: 'O cadastro é só por convite. Peça o link pra quem cuida do sistema.', convite_invalido: 'Esse convite não vale mais.',
+  convite_de_outro_email: 'Esse convite é de outro e-mail. Entre com o e-mail que recebeu o convite.', etapa_desconhecida: 'Etapa não existe.',
+  'Invalid login credentials': 'E-mail ou senha errados.', ja_tem_conta: 'Esse e-mail já tem conta. Use "Entrar".', email_invalido: 'Confira o e-mail.', senha_curta: 'A senha precisa ter pelo menos 6 caracteres.', muitos_cadastros: 'Muitos cadastros agora. Tente de novo daqui a pouco.', 'User already registered': 'Esse e-mail já tem conta. Use "Entrar".',
+  'duplicate key': 'Já existe um igual.', 'Cannot coerce the result to a single JSON object': 'Só o administrador pode mudar isso.', 'Database error saving new user': 'O cadastro é só por convite. Peça o link pra quem cuida do sistema.'
+};
+const msgErro = e => { const t = String(e?.message || e || ''); for (const k in ERROS) if (t.includes(k)) return ERROS[k];
+  if (/password/i.test(t) && /6/.test(t)) return 'A senha precisa ter pelo menos 6 caracteres.';
+  if (/fetch|network/i.test(t)) return 'Sem conexão. Confira a internet e tente de novo.';
+  return 'Não deu certo: ' + t; };
+function aviso(t, erro) { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div');
+  d.className = 'toast' + (erro ? ' r' : ''); d.innerHTML = ic(erro ? 'x' : 'check') + '<span></span>'; d.querySelector('span').textContent = t;
+  document.body.appendChild(d); setTimeout(() => d.remove(), erro ? 6000 : 3200); }
+let desfazerTimer;
+function ofereceDesfazer(texto, acao) { document.querySelectorAll('.desfazer').forEach(x => x.remove()); clearTimeout(desfazerTimer);
+  const d = document.createElement('div'); d.className = 'desfazer'; d.innerHTML = '<span></span><button>Desfazer</button>';
+  d.querySelector('span').textContent = texto; d.querySelector('button').onclick = async () => { d.remove(); try { await acao(); aviso('Desfeito.'); render(); } catch (e) { aviso(msgErro(e), true); } };
+  document.body.appendChild(d); desfazerTimer = setTimeout(() => d.remove(), 8000); }
+
+async function rpc(nome, args) { const { data, error } = await sb.rpc(nome, args || {}); if (error) throw error; return data; }
+async function q(promessa) { const { data, error } = await promessa; if (error) throw error; return data; }
+async function copiar(t) { try { await navigator.clipboard.writeText(t); aviso('Copiado.'); } catch { prompt('Copie:', t); } }
+
+/* ───────── estado ───────── */
+const S = { user: null, negs: [], admin: false, neg: null, papel: null, abertos: new Set(), cache: {} };
+const params = new URLSearchParams(location.search);
+const CONVITE = params.get('convite'), EMAIL_CONVITE = params.get('email');
+
+function rota() { return (location.hash || '#/').slice(2).split('?')[0].split('/'); }
+function vai(h) { if (location.hash === h) render(); else location.hash = h; }
+window.addEventListener('hashchange', () => { $('.app')?.classList.remove('menu-aberto'); render(); });
+
+/* ───────── início ───────── */
+async function iniciar() {
+  const { data: { session } } = await sb.auth.getSession();
+  S.user = session?.user || null;
+  sb.auth.onAuthStateChange((ev, s) => { const antes = S.user?.id; S.user = s?.user || null; if (antes !== S.user?.id) carregarConta().then(render); });
+  await carregarConta();
+  render();
+}
+async function carregarConta() {
+  if (!S.user) { S.negs = []; S.admin = false; return; }
+  if (CONVITE) { try { await rpc('convite_aceitar', { _codigo: CONVITE }); history.replaceState(null, '', location.pathname + location.hash); } catch (e) { if (!String(e.message).includes('convite_invalido')) aviso(msgErro(e), true); } }
+  try { S.negs = await rpc('meus_negocios') || []; S.admin = !!(await rpc('eh_admin')); }
+  catch (e) { S.negs = []; S.admin = false; aviso(msgErro(e), true); }
+}
+async function abrirNegocio(id) {
+  if (S.neg?.id === id) return S.neg;
+  const n = await q(sb.from('negocios').select('*').eq('id', id).single());
+  S.neg = n; S.papel = S.negs.find(x => x.id === id)?.papel || (S.admin ? 'admin' : 'equipe');
+  document.documentElement.style.setProperty('--marca', n.marca?.cor || '#0a0a0a');
+  return n;
+}
+
+/* ───────── desenho ───────── */
+let renderN = 0;
+async function render() {
+  const meu = ++renderN, app = $('#app');
+  if (!S.user) { app.innerHTML = telaLogin(); ligarLogin(); return; }
+  const r = rota();
+  if (r[0] === 'n' && r[1]) {
+    try { await abrirNegocio(r[1]); } catch (e) { app.innerHTML = casca('', `<div class="aviso r">${esc(msgErro(e))}</div>`); return; }
+    const tela = r[2] || 'painel';
+    app.innerHTML = casca(tela, '<div class="vazio">Carregando...</div>');
+    let html;
+    try { html = await (TELAS[tela] || TELAS.painel)(r.slice(3)); }
+    catch (e) { html = `<div class="aviso r">${esc(msgErro(e))}</div>`; }
+    if (meu !== renderN) return;
+    $('.pg').innerHTML = html; depois(tela);
+    return;
+  }
+  // fora de um negócio: lista
+  S.neg = null;
+  if (!S.admin && S.negs.length === 1) return vai(`#/n/${S.negs[0].id}/painel`);
+  app.innerHTML = telaNegocios(); ligarNegocios();
+}
+
+function casca(tela, miolo) {
+  const n = S.neg, ad = S.admin, m = n?.marca || {};
+  const it = (t, icone, nome, extra = '') => `<a href="#/n/${n.id}/${t}" class="${tela === t ? 'on' : ''}">${ic(icone)}${nome}${extra}</a>`;
+  const nome = { painel: 'Painel', clientes: 'Clientes', agenda: 'Agenda', base: 'Base da IA', posts: 'Posts', funil: 'Funil de vendas', config: 'Configurações' }[tela] || '';
+  return `<div class="app"><aside class="side">
+    <div class="marca"><div class="mk">${esc(m.sigla || ini(n?.nome))}</div><div><b>${esc(n?.nome || '')}</b><small>${esc(m.sub || '')}</small></div></div>
+    <nav class="nav">
+      ${it('painel', 'dash', 'Painel', S.cache.esperando ? `<span class="cont">${S.cache.esperando}</span>` : '')}
+      ${it('clientes', 'users', 'Clientes')}
+      ${n?.agenda_ligada ? it('agenda', 'cal', 'Agenda') : ''}
+      ${it('base', 'book', 'Base da IA')}
+      <div class="lb">Marketing</div>
+      ${it('posts', 'ig', 'Posts')}
+      ${it('funil', 'funil', 'Funil de vendas')}
+      ${ad ? '<div class="sep"></div>' + it('config', 'sliders', 'Configurações') : ''}
+      <div class="sep"></div>
+      ${(ad || S.negs.length > 1) ? `<a href="#/">${ic('folder')}Todos os negócios</a>` : ''}
+      <button data-sair>${ic('out')}Sair</button>
+    </nav></aside>
+    <section class="main"><header class="top"><button class="btn sm mob" data-menu aria-label="Menu">${ic('menu')}</button><h1>${esc(nome)}</h1></header>
+    <div class="pg">${miolo}</div></section></div>`;
+}
+
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-sair],[data-menu],[data-copiar]'); if (!t) return;
+  if (t.dataset.sair !== undefined) { sb.auth.signOut(); S.neg = null; location.hash = '#/'; }
+  if (t.dataset.menu !== undefined) $('.app').classList.toggle('menu-aberto');
+  if (t.dataset.copiar !== undefined) copiar(t.dataset.copiar);
+});
+
+/* ───────── login ───────── */
+let modoLogin = CONVITE ? 'criar' : 'entrar';
+function telaLogin() {
+  const criar = modoLogin === 'criar';
+  return `<div class="login"><div class="card"><h1>${criar ? 'Criar sua conta' : 'Entrar'}</h1>
+  <p>${criar ? (CONVITE ? 'Você recebeu um convite. Crie a senha que vai usar pra entrar.' : 'Crie sua conta.') : 'Sistema de atendimento e marketing.'}</p>
+  <form class="form" id="flogin">
+    ${criar ? '<label class="fld">Seu nome<input name="nome" autocomplete="name" required></label>' : ''}
+    <label class="fld">E-mail<input type="email" name="email" autocomplete="email" required value="${esc(EMAIL_CONVITE || '')}"></label>
+    <label class="fld">Senha<input type="password" name="senha" autocomplete="${criar ? 'new-password' : 'current-password'}" minlength="6" required></label>
+    <button class="btn pri">${criar ? 'Criar conta e entrar' : 'Entrar'}</button>
+  </form>
+  <button class="btn" data-modo>${criar ? 'Já tenho conta: entrar' : 'Tenho um convite: criar conta'}</button>
+  </div></div>`;
+}
+function ligarLogin() {
+  $('[data-modo]').onclick = () => { modoLogin = modoLogin === 'criar' ? 'entrar' : 'criar'; render(); };
+  $('#flogin').onsubmit = async ev => {
+    ev.preventDefault(); const f = new FormData(ev.target), b = ev.target.querySelector('button'); b.disabled = true;
+    const email = String(f.get('email')).trim(), senha = String(f.get('senha'));
+    try {
+      if (modoLogin === 'criar') {
+        await rpc('login_criar', { _email: email, _senha: senha, _nome: String(f.get('nome') || '').trim(), _convite: CONVITE || null });
+      }
+      const { error } = await sb.auth.signInWithPassword({ email, password: senha });
+      if (error) throw error;
+    } catch (e) { aviso(msgErro(e), true); b.disabled = false; }
+  };
+}
+
+/* ───────── lista de negócios (admin) ───────── */
+function telaNegocios() {
+  const lis = S.negs.map(n => `<a class="li" href="#/n/${n.id}/painel"><div class="av">${esc(ini(n.nome))}</div><div class="grow"><b>${esc(n.nome)}</b><div class="mute small">${esc(n.slug)}</div></div><span class="pill">${esc(n.papel === 'admin' ? 'admin' : n.papel)}</span></a>`).join('');
+  return `<div class="app" style="grid-template-columns:1fr"><section class="main"><header class="top"><h1>${S.admin ? 'Seus clientes' : 'Seus negócios'}</h1><span class="grow"></span><button class="btn sm" data-sair>${ic('out')}Sair</button></header>
+  <div class="pg" style="max-width:820px;margin:0 auto">
+    ${S.admin ? `<div class="card cp"><h2>Novo cliente</h2><form class="form" id="fneg" style="margin-top:12px">
+      <div class="g2"><label class="fld">Nome do negócio<input name="nome" required placeholder="Ex.: Clínica Bella Pele"></label>
+      <label class="fld">Endereço curto<input name="slug" required pattern="[a-z0-9-]{3,40}" placeholder="clinica-bella-pele"><small>Só letras minúsculas, números e traço.</small></label></div>
+      <label class="chk"><input type="checkbox" name="agenda"> Esse negócio marca horário (agenda)</label>
+      <div><button class="btn pri">${ic('plus')}Criar e configurar</button></div></form></div>` : ''}
+    <div class="card"><div class="ch"><h2>${S.admin ? 'Clientes' : 'Negócios'}</h2><span class="mute small">${S.negs.length}</span></div>
+    <div class="lista">${lis || `<div class="vazio">${S.admin ? 'Nenhum cliente ainda. Crie o primeiro acima.' : 'Sua conta ainda não está em nenhum negócio. Peça o convite pra quem cuida do sistema.'}</div>`}</div></div>
+  </div></section></div>`;
+}
+function ligarNegocios() {
+  const f = $('#fneg'); if (!f) return;
+  f.nome.oninput = () => { if (!f.slug.dataset.mexeu) f.slug.value = slugDe(f.nome.value); };
+  f.slug.oninput = () => { f.slug.dataset.mexeu = 1; };
+  f.onsubmit = async ev => { ev.preventDefault(); const b = f.querySelector('button'); b.disabled = true;
+    try { const id = await rpc('negocio_criar', { _slug: f.slug.value.trim(), _nome: f.nome.value.trim(), _dono: null, _config: { agenda: f.agenda.checked, marca: { sigla: ini(f.nome.value) } } });
+      S.negs = await rpc('meus_negocios'); aviso('Cliente criado. Agora preencha as configurações.'); vai(`#/n/${id}/config`); }
+    catch (e) { aviso(msgErro(e), true); b.disabled = false; } };
+}
+
+/* ───────── telas do negócio ───────── */
+const TELAS = {};
+const N = () => S.neg.id;
+const etapas = () => (S.neg.etapas || []);
+const nomeEtapa = k => (etapas().find(e => e[0] === k) || [k, k])[1];
+
+/* Painel */
+TELAS.painel = async () => {
+  const [r, pergs, posts] = await Promise.all([
+    rpc('painel_resumo', { _negocio: N() }),
+    q(sb.from('perguntas').select('id,pergunta,motivo,contato,canal,urgente,criado_em,cliente_id,clientes(nome)').eq('negocio_id', N()).eq('status', 'aberta').order('urgente', { ascending: false }).order('criado_em').limit(50)),
+    q(sb.from('posts').select('id', { count: 'exact', head: false }).eq('negocio_id', N()).eq('status', 'aprovar'))
+  ]);
+  S.cache.esperando = pergs.length; S.cache.pergs = pergs;
+  const pcOk = r.pc_ligado && (Date.now() - new Date(r.pc_ligado)) < 15 * 60e3;
+  const esp = pergs.map(p => {
+    const nome = p.clientes?.nome || p.contato || 'Cliente', ab = S.abertos.has(String(p.id));
+    return `<div><button class="esp ${p.urgente ? 'urg' : ''}" data-esp="${p.id}" aria-expanded="${ab}"><span class="dot"></span><b>${esc(nome)}</b><span class="q">${ab ? '' : esc(p.pergunta)}</span><span class="pill">${esc(p.canal)}</span><span class="mute small">${esc(quando(p.criado_em))}</span></button>
+    ${ab ? `<div class="aberto"><div class="bolha"><small>${esc(nome)} · ${esc(p.canal)} · ${esc(quando(p.criado_em))}</small>${esc(p.pergunta)}</div>
+      <div class="envio"><input id="rr_${p.id}" placeholder="Sua resposta (vai pro cliente e a IA aprende)" autocomplete="off"><button class="btn pri" data-resp="${p.id}" aria-label="Responder">${ic('send')}</button></div>
+      <div class="row" style="margin-top:10px"><label class="chk small"><input type="checkbox" id="en_${p.id}" checked> A IA aprende essa resposta</label><span class="grow"></span>
+      ${p.cliente_id ? `<a class="btn sm" href="#/n/${N()}/clientes/${p.cliente_id}">Ficha</a>` : ''}<button class="btn sm" data-ign="${p.id}">Ignorar</button></div></div>` : ''}</div>`;
+  }).join('');
+  const hoje = (r.agenda_hoje || []).map(a => `<div class="li"><b style="width:52px">${esc(a.hora)}</b><div class="grow">${esc(a.titulo)}<div class="mute small">${esc(a.cliente || '')}</div></div></div>`).join('');
+  const niver = (r.aniversarios || []).map(a => `<a class="li" href="#/n/${N()}/clientes/${a.id}"><div class="av">${esc(ini(a.nome))}</div><div class="grow">${esc(a.nome)}<div class="mute small">Faz aniversário hoje</div></div></a>`).join('');
+  return `
+  <div class="g4">
+    <div class="card kpi"><b>${r.conversas_hoje || 0}</b><span>atendimentos hoje</span></div>
+    <div class="card kpi"><b>${r.ia_resolveu || 0}</b><span>a IA resolveu sozinha</span></div>
+    <div class="card kpi"><b>${pergs.length}</b><span>esperando você</span></div>
+    <div class="card kpi"><b>${r.novos_hoje || 0}</b><span>contatos novos hoje</span></div>
+  </div>
+  <div class="card"><div class="ch"><h2>Esperando você</h2><span class="pill ${pergs.length ? 'a' : 'g'}">${pergs.length}</span><span class="mute small">Toque pra ver e responder</span></div>
+    <div class="lista">${esp || '<div class="vazio">Nada esperando você. A IA está dando conta.</div>'}</div></div>
+  <div class="g2">
+    <div class="card"><div class="ch"><h2>Para hoje</h2></div><div class="lista">${hoje || ''}${niver || ''}${(!hoje && !niver) ? '<div class="vazio">Nada marcado pra hoje.</div>' : ''}</div></div>
+    <div class="card cp"><h2>Ensine a IA</h2><p class="mute small" style="margin:4px 0 0">Escreva algo que ela deve saber ou fazer. Ex.: "Aos sábados abrimos até 12h."</p>
+      <div class="envio"><input id="ens" placeholder="O que a IA precisa saber?" autocomplete="off"><button class="btn pri" data-ens aria-label="Ensinar">${ic('send')}</button></div>
+      <div class="row small mute" style="margin-top:12px"><span>Extensão no PC: ${pcOk ? '<span class="pill g">ligada</span>' : '<span class="pill r">desligada</span>'}</span>
+      ${posts.length ? `<a class="pill a" href="#/n/${N()}/posts">${posts.length} post${posts.length > 1 ? 's' : ''} pra aprovar</a>` : ''}
+      <span>Aprendeu ${r.aprendeu_semana || 0} coisa${r.aprendeu_semana === 1 ? '' : 's'} na semana</span></div></div>
+  </div>`;
+};
+
+/* Clientes */
+TELAS.clientes = async (sub) => {
+  if (sub[0] === 'novo') return telaClienteNovo();
+  if (sub[0]) return telaFicha(+sub[0]);
+  const lista = await q(sb.from('clientes').select('id,nome,telefone,instagram,etapa,canal,origem,ultima_conversa,criado_em').eq('negocio_id', N()).order('ultima_conversa', { ascending: false, nullsFirst: false }).limit(1000));
+  S.cache.clientes = lista;
+  return `<div class="row"><input id="busca" type="text" placeholder="Buscar por nome, telefone ou @" style="max-width:360px" autocomplete="off">
+    <select id="fetapa" style="max-width:220px"><option value="">Todas as etapas</option>${etapas().map(e => `<option value="${esc(e[0])}">${esc(e[1])}</option>`).join('')}</select>
+    <span class="grow"></span><a class="btn pri" href="#/n/${N()}/clientes/novo">${ic('plus')}Novo cliente</a></div>
+  <div class="card"><div class="lista" id="lcli">${linhasClientes(lista)}</div></div>`;
+};
+function linhasClientes(l) {
+  if (!l.length) return '<div class="vazio">Nenhum cliente ainda. Quem falar no WhatsApp ou no Instagram entra aqui sozinho.</div>';
+  return l.map(c => `<a class="li" href="#/n/${N()}/clientes/${c.id}"><div class="av">${esc(ini(c.nome))}</div><div class="grow"><b>${esc(c.nome)}</b><div class="mute small">${esc(c.telefone ? telBonito(c.telefone) : (c.instagram ? '@' + c.instagram : ''))}${c.origem?.o ? ' · veio por ' + esc(c.origem.o) : ''}</div></div><span class="pill">${esc(nomeEtapa(c.etapa))}</span><span class="mute small" style="width:90px;text-align:right">${esc(c.ultima_conversa ? quando(c.ultima_conversa) : '')}</span></a>`).join('');
+}
+function telaClienteNovo() {
+  return `<div><a class="btn sm" href="#/n/${N()}/clientes">${ic('back')}Clientes</a></div>
+  <div class="card cp" style="max-width:620px"><h2>Novo cliente</h2><form class="form" id="fcli" style="margin-top:12px">
+    <label class="fld">Nome<input name="nome" required></label>
+    <div class="g2"><label class="fld">WhatsApp<input type="tel" name="telefone" placeholder="(31) 99999-0000"></label><label class="fld">Instagram<input name="instagram" placeholder="@"></label></div>
+    <div class="g2"><label class="fld">Aniversário<input type="date" name="nascimento"></label><label class="fld">Cidade<input name="cidade"></label></div>
+    <label class="fld">Observação<textarea name="obs"></textarea></label>
+    <label class="chk"><input type="checkbox" name="ja_falou"> Essa pessoa já conversou com a gente no WhatsApp (pode receber mensagem automática)</label>
+    <div><button class="btn pri">Salvar</button></div></form></div>`;
+}
+async function telaFicha(id) {
+  const [c, linha, agend, msgs] = await Promise.all([
+    q(sb.from('clientes').select('*').eq('id', id).eq('negocio_id', N()).single()),
+    q(sb.from('linha_do_tempo').select('quando,texto,origem').eq('cliente_id', id).order('quando', { ascending: false }).limit(40)),
+    S.neg.agenda_ligada ? q(sb.from('agenda').select('id,inicio,titulo,status').eq('cliente_id', id).order('inicio', { ascending: false }).limit(10)) : [],
+    q(sb.from('mensagens_agendadas').select('id,tipo,quando,texto,status').eq('cliente_id', id).in('status', ['agendada', 'aprovar', 'na_fila']).order('quando'))
+  ]);
+  S.cache.ficha = c;
+  const o = c.origem || {};
+  return `<div class="row"><a class="btn sm" href="#/n/${N()}/clientes">${ic('back')}Clientes</a><span class="grow"></span>
+    ${c.telefone ? `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${esc(c.telefone)}">${ic('wa')}Chamar no WhatsApp</a>` : ''}
+    ${c.instagram ? `<a class="btn" target="_blank" rel="noopener" href="https://instagram.com/${esc(c.instagram)}">${ic('ig')}Instagram</a>` : ''}</div>
+  <div class="g2" style="align-items:start">
+    <div class="card cp"><div class="row"><div class="av" style="width:44px;height:44px;font-size:15px">${esc(ini(c.nome))}</div><div class="grow"><h2>${esc(c.nome)}</h2><div class="mute small">desde ${esc(dataBR(c.criado_em))}${o.o ? ' · veio por ' + esc(o.o) + (o.campaign ? ' (' + esc(o.campaign) + ')' : '') : ''}</div></div></div>
+      <form class="form" id="fficha" style="margin-top:14px">
+        <label class="fld">Etapa<select name="etapa">${etapas().map(e => `<option value="${esc(e[0])}" ${e[0] === c.etapa ? 'selected' : ''}>${esc(e[1])}</option>`).join('')}</select></label>
+        <label class="fld">Nome<input name="nome" value="${esc(c.nome)}" required></label>
+        <div class="g2"><label class="fld">WhatsApp<input type="tel" name="telefone" value="${esc(c.telefone ? telBonito(c.telefone) : '')}"></label><label class="fld">Instagram<input name="instagram" value="${esc(c.instagram ? '@' + c.instagram : '')}"></label></div>
+        <div class="g2"><label class="fld">Aniversário<input type="date" name="nascimento" value="${esc(c.nascimento || '')}"></label><label class="fld">Cidade<input name="cidade" value="${esc(c.cidade || '')}"></label></div>
+        <label class="fld">Interesse<input name="interesse" value="${esc(c.interesse || '')}"></label>
+        <label class="fld">Observação<textarea name="obs">${esc(c.obs || '')}</textarea></label>
+        <div><button class="btn pri">Salvar</button></div></form></div>
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card cp"><h2>Mandar mensagem depois</h2><p class="mute small" style="margin:4px 0 10px">Sai pelo WhatsApp no dia e hora, com o PC ligado. Use {primeiro_nome} pro nome.</p>
+        ${c.ja_falou ? `<form class="form" id="fmsg"><textarea name="texto" placeholder="Ex.: Oi {primeiro_nome}, passando pra lembrar..." required></textarea>
+        <div class="row"><input type="datetime-local" name="quando" required style="max-width:240px"><button class="btn pri">Agendar</button></div></form>`
+        : '<div class="aviso">Essa pessoa ainda não conversou com você no WhatsApp. O sistema só manda mensagem pra quem já falou com o negócio.</div>'}
+        ${msgs.length ? `<div class="lista" style="margin-top:12px">${msgs.map(m => `<div class="li" style="padding:9px 0"><div class="grow">${esc(m.texto)}<div class="mute small">${esc(m.tipo)} · ${esc(quando(m.quando))}</div></div><span class="pill">${m.status === 'na_fila' ? 'saindo' : m.status === 'aprovar' ? 'aprovar' : 'agendada'}</span></div>`).join('')}</div>` : ''}</div>
+      ${S.neg.agenda_ligada ? `<div class="card"><div class="ch"><h2>Horários</h2><a class="btn sm" href="#/n/${N()}/agenda?cliente=${c.id}">${ic('plus')}Marcar</a></div><div class="lista">${agend.map(a => `<div class="li"><div class="grow">${esc(a.titulo)}<div class="mute small">${esc(quando(a.inicio))}</div></div><span class="pill">${esc(a.status)}</span></div>`).join('') || '<div class="vazio">Nenhum horário.</div>'}</div></div>` : ''}
+      <div class="card"><div class="ch"><h2>Linha do tempo</h2></div><div class="lista">${linha.map(l => `<div class="li"><div class="grow">${esc(l.texto)}</div><span class="mute small">${esc(quando(l.quando))}</span></div>`).join('') || '<div class="vazio">Nada ainda.</div>'}</div></div>
+    </div></div>`;
+}
+
+/* Agenda */
+TELAS.agenda = async () => {
+  if (!S.neg.agenda_ligada) return '<div class="aviso">A agenda está desligada pra esse negócio.</div>';
+  const de = new Date(); de.setHours(0, 0, 0, 0);
+  const [prox, livres, disp, clis] = await Promise.all([
+    q(sb.from('agenda').select('id,inicio,fim,titulo,tipo,status,cliente_id,clientes(nome,telefone)').eq('negocio_id', N()).gte('inicio', de.toISOString()).neq('status', 'cancelado').order('inicio').limit(100)),
+    rpc('horarios_livres', { _negocio: N(), _de: null, _dias: 7 }),
+    q(sb.from('disponibilidade').select('*').eq('negocio_id', N()).order('dia_semana').order('inicio')),
+    q(sb.from('clientes').select('id,nome').eq('negocio_id', N()).order('nome').limit(2000))
+  ]);
+  const cliPre = new URLSearchParams(location.hash.split('?')[1] || '').get('cliente');
+  const tipos = S.neg.tipos_agenda || { a: 'Atendimento' };
+  const porDia = {}; prox.forEach(a => { const k = new Date(a.inicio).toDateString(); (porDia[k] = porDia[k] || []).push(a); });
+  const blocos = Object.values(porDia).map(l => `<div class="ch" style="background:var(--soft)"><h3>${esc(new Date(l[0].inicio).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' }))}</h3></div>
+    ${l.map(a => `<div class="li"><b style="width:52px">${esc(horaBR(a.inicio))}</b><div class="grow">${esc(a.titulo)}<div class="mute small">${esc(a.clientes?.nome || '')}</div></div>
+    <select data-ast="${a.id}" style="max-width:150px;min-height:32px">${[['marcado','Marcado'],['confirmado','Confirmado'],['feito','Atendido'],['faltou','Faltou'],['cancelado','Cancelar']].map(s => `<option value="${s[0]}" ${s[0] === a.status ? 'selected' : ''}>${s[1]}</option>`).join('')}</select>
+    ${a.clientes?.telefone ? `<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${esc(a.clientes.telefone)}" aria-label="WhatsApp">${ic('wa')}</a>` : ''}</div>`).join('')}`).join('');
+  const lv = {}; (livres || []).forEach(h => { (lv[h.dia] = lv[h.dia] || []).push(h); });
+  return `<div class="g2" style="align-items:start">
+    <div class="card"><div class="ch"><h2>Próximos</h2><span class="mute small">${prox.length}</span></div><div class="lista">${blocos || '<div class="vazio">Nada marcado.</div>'}</div></div>
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card cp"><h2>Marcar horário</h2><form class="form" id="fag" style="margin-top:12px">
+        <label class="fld">Cliente<select name="cliente"><option value="">Sem cliente</option>${clis.map(c => `<option value="${c.id}" ${String(c.id) === cliPre ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}</select></label>
+        <div class="g2"><label class="fld">Dia<input type="date" name="dia" required value="${hojeISO()}"></label><label class="fld">Hora<input type="time" name="hora" required></label></div>
+        <div class="g2"><label class="fld">O que é<input name="titulo" required placeholder="Ex.: Limpeza de pele"></label><label class="fld">Tipo<select name="tipo">${Object.entries(tipos).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('')}</select></label></div>
+        <label class="fld">Minutos (vazio = o da agenda)<input type="number" name="min" min="10" max="480"></label>
+        <div><button class="btn pri">Marcar</button></div></form>
+        <div style="margin-top:14px"><div class="mute small" style="margin-bottom:6px">Horários livres (toque pra usar)</div>
+        ${Object.entries(lv).slice(0, 4).map(([d, hs]) => `<div style="margin-bottom:8px"><div class="small" style="margin-bottom:4px">${esc(new Date(d + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }))}</div><div class="chips">${hs.map(h => `<button class="chip" data-livre="${esc(d)}|${esc(String(h.hora).slice(0, 5))}">${esc(String(h.hora).slice(0, 5))}</button>`).join('')}</div></div>`).join('') || '<div class="mute small">Cadastre os horários de atendimento abaixo.</div>'}</div></div>
+      <div class="card"><div class="ch"><h2>Horários de atendimento</h2></div><div class="lista">
+        ${disp.map(d => `<div class="li"><div class="grow">${DIAS[d.dia_semana]} · ${esc(String(d.inicio).slice(0, 5))} às ${esc(String(d.fim).slice(0, 5))} · de ${d.duracao_min} em ${d.duracao_min} min</div><button class="btn sm perigo" data-disp-del="${d.id}">Tirar</button></div>`).join('') || '<div class="vazio">Nenhum horário cadastrado.</div>'}</div>
+        <form class="form cp" id="fdisp" style="border-top:1px solid var(--line)"><div class="g2"><label class="fld">Dia<select name="dia">${DIAS.map((d, i) => `<option value="${i}" ${i === 1 ? 'selected' : ''}>${d}</option>`).join('')}<option value="seg-sex">Segunda a sexta</option></select></label><label class="fld">Cada atendimento (min)<input type="number" name="dur" value="60" min="10" max="480"></label></div>
+        <div class="g2"><label class="fld">Das<input type="time" name="ini" value="09:00" required></label><label class="fld">Até<input type="time" name="fim" value="18:00" required></label></div><div><button class="btn">${ic('plus')}Adicionar</button></div></form></div>
+    </div></div>`;
+};
+
+/* Base da IA */
+TELAS.base = async () => {
+  const [ins, apr] = await Promise.all([
+    q(sb.from('instrucoes').select('*').eq('negocio_id', N()).eq('ativo', true).order('ordem').order('id')),
+    q(sb.from('aprendizado').select('*').eq('negocio_id', N()).eq('ativo', true).order('quando', { ascending: false }).limit(200))
+  ]);
+  const ed = S.cache.baseEd;
+  return `<div class="card cp"><h2>Ensine a IA</h2><p class="mute small" style="margin:4px 0 0">Escreva do jeito que você explicaria pra uma pessoa nova da equipe.</p>
+    <div class="envio"><input id="ens" placeholder="Ex.: A avaliação é grátis e dura 30 minutos." autocomplete="off"><button class="btn pri" data-ens aria-label="Ensinar">${ic('send')}</button></div></div>
+  <div class="card"><div class="ch"><h2>O que a IA sabe</h2><span class="mute small">${ins.length}</span></div><div class="lista">
+    ${ins.map(i => ed === i.id ? `<div class="cp"><textarea id="ed_${i.id}">${esc(i.texto)}</textarea><div class="row" style="margin-top:8px"><button class="btn pri sm" data-insalva="${i.id}">Salvar</button><button class="btn sm" data-ined="">Cancelar</button></div></div>`
+      : `<div class="li"><div class="grow">${esc(i.texto)}</div><button class="btn sm" data-ined="${i.id}" aria-label="Editar">${ic('pen')}</button><button class="btn sm perigo" data-indel="${i.id}" aria-label="Excluir">${ic('x')}</button></div>`).join('') || '<div class="vazio">Nada cadastrado ainda. Comece pelos serviços, preços, horário e endereço.</div>'}</div></div>
+  <div class="card"><div class="ch"><h2>O que a IA aprendeu com você</h2><span class="mute small">${apr.length}</span></div><div class="lista">
+    ${apr.map(a => `<div class="li"><div class="grow">${a.pergunta ? `<div class="mute small">${esc(a.pergunta)}</div>` : ''}${esc(a.texto)}<div class="mute small">${esc(quando(a.quando))}</div></div><button class="btn sm" data-aprdel="${a.id}">Desfazer</button></div>`).join('') || '<div class="vazio">Quando você responder uma pergunta da IA, ela aprende e aparece aqui.</div>'}</div></div>`;
+};
+
+/* Posts */
+TELAS.posts = async () => {
+  const ps = await q(sb.from('posts').select('*').eq('negocio_id', N()).neq('status', 'recusado').order('dia', { ascending: false }).limit(60));
+  const grupos = [['aprovar', 'Esperando você aprovar'], ['ajustando', 'Pedido de ajuste (o Claude refaz)'], ['agendado', 'Agendados'], ['publicado', 'Publicados'], ['erro', 'Com erro']];
+  const amanha = new Date(Date.now() + 864e5); const am = new Date(amanha.getTime() - amanha.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const card = p => { const img = Array.isArray(p.midias) ? p.midias[0] : null; const espera = p.status === 'aprovar' || p.status === 'agendado';
+    return `<div class="card post">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}<div class="cp"><div class="row"><span class="pill">${esc(p.tipo)}${Array.isArray(p.midias) && p.midias.length > 1 ? ' · ' + p.midias.length + ' cards' : ''}</span><span class="mute small">${esc(dataBR(p.dia + 'T12:00'))} ${esc(String(p.hora).slice(0, 5))}</span></div>
+      <b>${esc(p.titulo)}</b><div class="small" style="white-space:pre-wrap">${esc(p.legenda)}</div>${p.ajuste ? `<div class="aviso">Ajuste pedido: ${esc(p.ajuste)}</div>` : ''}${p.erro ? `<div class="aviso r">${esc(p.erro)}</div>` : ''}
+      ${espera ? `<div class="g2"><input type="date" id="pd_${p.id}" value="${esc(p.status === 'agendado' ? p.dia : (p.dia >= hojeISO() ? p.dia : am))}"><input type="time" id="ph_${p.id}" value="${esc(String(p.hora).slice(0, 5))}"></div>
+      <div class="row"><label class="chk small"><input type="checkbox" id="pi_${p.id}" ${p.redes?.instagram !== false ? 'checked' : ''}> Instagram</label><label class="chk small"><input type="checkbox" id="pt_${p.id}" ${p.redes?.tiktok ? 'checked' : ''}> TikTok</label></div>
+      <button class="btn pri" data-paprova="${p.id}">${p.status === 'agendado' ? 'Mudar dia e hora' : 'Aprovar e agendar'}</button>
+      <div class="envio" style="margin-top:0"><input id="pa_${p.id}" placeholder="O que mudar?"><button class="btn" data-pajuste="${p.id}">Pedir ajuste</button></div>` : ''}</div></div>`; };
+  const corpo = grupos.map(([k, t]) => { const l = ps.filter(p => p.status === k); return l.length ? `<h2>${t} <span class="mute small">${l.length}</span></h2><div class="posts">${l.map(card).join('')}</div>` : ''; }).join('');
+  return corpo || '<div class="card"><div class="vazio">Nenhum post ainda. Quando o Claude do cliente estiver conectado, os posts do dia aparecem aqui pra aprovar.</div></div>';
+};
+
+/* Funil */
+TELAS.funil = async () => {
+  const [f, links] = await Promise.all([rpc('funil_painel', { _negocio: N(), _dias: 30 }), q(sb.from('links').select('*').eq('negocio_id', N()).order('id'))]);
+  const dom = S.neg.dominio;
+  const url = l => dom ? `https://${dom.replace(/^https?:\/\//, '').replace(/\/$/, '')}/?utm_source=${encodeURIComponent(l.source)}&utm_medium=${encodeURIComponent(l.medium)}${l.campaign ? '&utm_campaign=' + encodeURIComponent(l.campaign) : ''}` : '';
+  const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '';
+  return `<div class="g4">
+    <div class="card kpi"><b>${f.visitas}</b><span>visitas na página</span></div><div class="card kpi"><b>${f.cliques}</b><span>chamaram no WhatsApp ${pct(f.cliques, f.visitas)}</span></div>
+    <div class="card kpi"><b>${f.conversas}</b><span>conversas ligadas à origem</span></div><div class="card kpi"><b>${f.clientes}</b><span>viraram cliente ${pct(f.clientes, f.cliques)}</span></div></div>
+  <div class="card"><div class="ch"><h2>De onde vieram (30 dias)</h2></div>${f.origens.length ? `<table class="t"><thead><tr><th>Origem</th><th class="num">Visitas</th><th class="num">Cliques</th><th class="num">Conversas</th><th class="num">Clientes</th></tr></thead><tbody>
+    ${f.origens.map(o => `<tr><td>${esc(o.source)}${o.medium ? ' · ' + esc(o.medium) : ''}</td><td class="num">${o.visitas}</td><td class="num">${o.cliques}</td><td class="num">${o.conversas}</td><td class="num"><b>${o.clientes}</b></td></tr>`).join('')}</tbody></table>` : '<div class="vazio">Ainda sem visitas. Quando a página estiver no ar, cada visita aparece aqui com a origem.</div>'}</div>
+  ${f.campanhas.length ? `<div class="card"><div class="ch"><h2>Campanhas e anúncios</h2></div><table class="t"><thead><tr><th>Campanha</th><th>Anúncio</th><th class="num">Cliques</th><th class="num">Clientes</th></tr></thead><tbody>${f.campanhas.map(c => `<tr><td>${esc(c.campaign)}</td><td>${esc(c.content || '')}</td><td class="num">${c.cliques}</td><td class="num"><b>${c.clientes}</b></td></tr>`).join('')}</tbody></table></div>` : ''}
+  <div class="card"><div class="ch"><h2>Links rastreados</h2></div>${dom ? '' : '<div class="cp"><div class="aviso">Falta o domínio da página de vendas (Configurações). Sem ele os links não ficam prontos.</div></div>'}
+    <div class="lista">${links.map(l => `<div class="li"><div class="grow"><b>${esc(l.nome)}</b><div class="mute small" style="word-break:break-all">${esc(url(l) || (l.source + ' · ' + l.medium))}</div></div>${dom ? `<button class="btn sm" data-copiar="${esc(url(l))}">${ic('copy')}Copiar</button>` : ''}</div>`).join('')}</div>
+    <form class="form cp" id="flink" style="border-top:1px solid var(--line)"><div class="g3"><label class="fld">Nome<input name="nome" required placeholder="Ex.: Post do dia 10"></label><label class="fld">De onde<input name="source" required value="instagram"></label><label class="fld">Onde dentro<input name="medium" required placeholder="post, bio, stories..."></label></div>
+    <div class="row"><label class="fld grow">Campanha (opcional)<input name="campaign" placeholder="Ex.: promo-dezembro"></label><button class="btn" style="align-self:flex-end">${ic('plus')}Criar link</button></div></form></div>`;
+};
+
+/* Configurações (só admin) */
+const SECOES = [['implantacao', 'Implantação'], ['dados', 'Dados do negócio'], ['etapas', 'Etapas'], ['agenda', 'Agenda'], ['ia', 'IA'], ['mensagens', 'Mensagens automáticas'], ['freio', 'Freio contra bloqueio'], ['instagram', 'Instagram'], ['whatsapp', 'WhatsApp'], ['pagina', 'Página de vendas'], ['equipe', 'Equipe']];
+TELAS.config = async (sub) => {
+  if (!S.admin) return '<div class="aviso">Só o administrador mexe nas configurações.</div>';
+  const sec = sub[0] || 'implantacao';
+  const tabs = `<div class="tabsx">${SECOES.map(([k, t]) => `<a href="#/n/${N()}/config/${k}" class="${k === sec ? 'on' : ''}">${t}</a>`).join('')}</div>`;
+  return tabs + await (CONFIG[sec] || CONFIG.implantacao)();
+};
+const CONFIG = {};
+const n = () => S.neg;
+async function salvarNegocio(campos, msg) { const r = await q(sb.from('negocios').update({ ...campos, atualizado_em: new Date().toISOString() }).eq('id', N()).select('*').single()); S.neg = r; document.documentElement.style.setProperty('--marca', r.marca?.cor || '#0a0a0a'); aviso(msg || 'Salvo.'); render(); }
+
+CONFIG.implantacao = async () => {
+  const [eq, ins, regras, pcs] = await Promise.all([rpc('equipe_listar', { _negocio: N() }), q(sb.from('instrucoes').select('id').eq('negocio_id', N()).eq('ativo', true)), q(sb.from('mensagens_regras').select('id').eq('negocio_id', N()).eq('ligada', true)), q(sb.from('computadores').select('visto_em').eq('negocio_id', N()).order('visto_em', { ascending: false }).limit(1))]);
+  const m = n().marca || {}, s = n().site || {};
+  const itens = [
+    ['dados', 'Dados do negócio', !!(m.whatsapp && m.cidade && m.horario), 'WhatsApp, cidade e horário preenchidos'],
+    ['etapas', 'Etapas do quadro', (n().etapas || []).length >= 2, 'Pelo menos 2 etapas'],
+    ['equipe', 'Dono com login', eq.some(e => e.papel === 'dono'), 'O dono criou a conta pelo convite'],
+    ['ia', 'Base da IA', ins.length >= 3, `${ins.length} instruções (pelo menos 3: serviços, preços, endereço)`],
+    ['mensagens', 'Mensagens automáticas', regras.length >= 1, `${regras.length} ligada${regras.length === 1 ? '' : 's'}`],
+    ['instagram', 'Instagram conectado', !!(n().redes || {}).instagram_usuario, (n().redes || {}).instagram_usuario ? '@' + n().redes.instagram_usuario : ((n().redes || {}).chave_salva ? 'Chave salva, falta conectar o Instagram no Zernio' : 'Falta a chave do Zernio')],
+    ['whatsapp', 'Extensão ligada no PC', !!(pcs[0] && Date.now() - new Date(pcs[0].visto_em) < 15 * 60e3), pcs[0] ? 'Visto ' + quando(pcs[0].visto_em) : 'Nunca ligada'],
+    ['pagina', 'Página de vendas', !!(s.titulo && n().dominio), n().dominio || 'Falta título e domínio']
+  ];
+  const ok = itens.filter(i => i[2]).length;
+  return `<div class="card"><div class="ch"><h2>Lista de implantação</h2><span class="pill ${ok === itens.length ? 'g' : 'a'}">${ok} de ${itens.length}</span><button class="btn sm" data-testar>Testar agora</button></div>
+    <div class="lista">${itens.map(i => `<a class="ck ${i[2] ? 'ok' : ''}" href="#/n/${N()}/config/${i[0]}" style="text-decoration:none;color:inherit"><span class="b"></span><div class="grow"><b>${i[1]}</b><div class="mute small">${esc(i[3])}</div></div></a>`).join('')}</div></div>
+    ${ok === itens.length ? '<div class="aviso g">Tudo verde: pronto pra entregar.</div>' : ''}`;
+};
+CONFIG.dados = async () => {
+  const m = n().marca || {};
+  const c = (k, t, ph = '') => `<label class="fld">${t}<input name="${k}" value="${esc(m[k] || '')}" placeholder="${esc(ph)}"></label>`;
+  return `<div class="card cp"><form class="form" id="fdados">
+    <div class="g2"><label class="fld">Nome do negócio<input name="_nome" value="${esc(n().nome)}" required></label>${c('sub', 'O que faz (uma linha)', 'Ex.: Estética facial e corporal')}</div>
+    <div class="g3">${c('sigla', 'Sigla (2 letras)', 'BP')}<label class="fld">Cor da marca<input type="color" name="cor" value="${esc(m.cor || '#0a0a0a')}" style="min-height:38px;padding:2px"></label>${c('nicho', 'Nicho', 'estética, barbearia...')}</div>
+    <div class="g3">${c('cidade', 'Cidade')}${c('whatsapp', 'WhatsApp do negócio', '(31) 99999-0000')}${c('instagram', 'Instagram', '@')}</div>
+    <div class="g2">${c('endereco', 'Endereço')}${c('horario', 'Horário de atendimento', 'Seg a sex 9h às 18h, sáb 9h às 12h')}</div>
+    ${c('link_avaliacao', 'Link de avaliação no Google', 'https://g.page/...')}
+    <div><button class="btn pri">Salvar</button></div></form></div>`;
+};
+CONFIG.etapas = async () => {
+  const et = n().etapas || [];
+  return `<div class="card cp"><p class="mute small" style="margin:0 0 10px">As etapas do quadro de clientes, na ordem. A primeira é onde todo contato novo entra.</p>
+    <form class="form" id="fetapas"><div id="letapas">${et.map((e, i) => `<div class="row" style="margin-bottom:8px"><input name="et" value="${esc(e[1])}" data-k="${esc(e[0])}" required><button type="button" class="btn sm" data-etsobe="${i}" ${i ? '' : 'disabled'}>Subir</button><button type="button" class="btn sm perigo" data-etdel="${i}">Tirar</button></div>`).join('')}</div>
+    <div><button type="button" class="btn sm" data-etadd>${ic('plus')}Etapa</button></div>
+    <label class="fld">A partir de qual etapa conta como cliente (no funil)<select name="etapa_cliente">${et.map(e => `<option value="${esc(e[0])}" ${e[0] === n().etapa_cliente ? 'selected' : ''}>${esc(e[1])}</option>`).join('')}</select></label>
+    <div><button class="btn pri">Salvar</button></div></form></div>`;
+};
+CONFIG.agenda = async () => {
+  const t = n().tipos_agenda || {};
+  return `<div class="card cp"><form class="form" id="fagcfg"><label class="chk"><input type="checkbox" name="ligada" ${n().agenda_ligada ? 'checked' : ''}> Esse negócio marca horário (mostra a Agenda e a IA marca nos horários livres)</label>
+    <label class="fld">Tipos de horário (um por linha)<textarea name="tipos">${esc(Object.values(t).join('\n'))}</textarea></label>
+    <p class="mute small" style="margin:0">Os horários de atendimento ficam na tela Agenda.</p><div><button class="btn pri">Salvar</button></div></form></div>`;
+};
+CONFIG.ia = async () => {
+  const ia = n().ia || {};
+  const [proprio, padrao] = await Promise.all([q(sb.from('textos').select('texto').eq('negocio_id', N()).eq('chave', 'regras_atendente').maybeSingle()), q(sb.from('textos').select('texto').is('negocio_id', null).eq('chave', 'regras_atendente').maybeSingle())]);
+  return `<div class="card cp"><form class="form" id="fia">
+    <label class="chk"><input type="checkbox" name="ligada" ${ia.ligada !== false ? 'checked' : ''}> IA respondendo os clientes</label>
+    <label class="chk"><input type="checkbox" name="folga" ${ia.folga ? 'checked' : ''}> Modo folga (a IA responde tudo, sem chamar o dono)</label>
+    <label class="chk"><input type="checkbox" name="transcrever" ${ia.transcrever !== false ? 'checked' : ''}> Ouvir áudio do cliente (transcreve antes de responder)</label>
+    <label class="chk"><input type="checkbox" name="grupos" ${ia.grupos ? 'checked' : ''}> Responder em grupos</label>
+    <label class="fld" style="max-width:260px">Esperar antes de responder (segundos)<input type="number" name="espera_s" value="${esc(ia.espera_s ?? 12)}" min="0" max="120"><small>Junta as mensagens que o cliente manda em sequência.</small></label>
+    <label class="fld">Regras do atendente ${proprio ? '<span class="pill a">próprias deste negócio</span>' : '<span class="pill">padrão de todos</span>'}<textarea name="regras" style="min-height:320px">${esc(proprio?.texto || padrao?.texto || '')}</textarea><small>Mudou aqui, vale só pra este negócio.</small></label>
+    <div class="row"><button class="btn pri">Salvar</button>${proprio ? '<button type="button" class="btn" data-regraspadrao>Voltar pro padrão</button>' : ''}</div></form></div>`;
+};
+const GATILHOS = [['aniversario', 'Aniversário', 0, 'Feliz aniversário, {primeiro_nome}! A equipe da {negocio} deseja um dia incrível.'], ['vespera', 'Lembrete na véspera', 1, 'Oi {primeiro_nome}, lembrando do seu horário amanhã, {data} às {hora} ({titulo}). Pode confirmar?'], ['apos_atendimento', 'Depois do atendimento', 1, 'Oi {primeiro_nome}, como você ficou depois de ontem? Qualquer coisa, é só chamar.'], ['avaliacao_google', 'Pedir avaliação no Google', 2, 'Oi {primeiro_nome}, se puder, deixa sua avaliação pra gente no Google: {link_google}'], ['retorno', 'Hora de voltar', 30, 'Oi {primeiro_nome}, já faz um tempinho desde seu último {titulo}. Quer marcar o próximo?'], ['sumido', 'Quem sumiu', 60, 'Oi {primeiro_nome}, faz tempo que a gente não se fala. Posso te ajudar em algo?'], ['boas_vindas', 'Boas-vindas a cliente novo', 0, 'Oi {primeiro_nome}, seja bem-vindo(a) à {negocio}!']];
+CONFIG.mensagens = async () => {
+  const rs = await q(sb.from('mensagens_regras').select('*').eq('negocio_id', N()).order('id'));
+  const nomeG = g => (GATILHOS.find(x => x[0] === g) || [g, g])[1];
+  return `<div class="aviso">Saem pelo WhatsApp do negócio, aos poucos ao longo do dia (30 por hora no máximo), só pra quem já conversou com o negócio e só com o PC ligado. Use {primeiro_nome}, {nome}, {negocio}, {data}, {hora}, {titulo} e {link_google}.</div>
+  <div class="card"><div class="lista">${rs.map(r => `<div class="cp"><div class="row"><b class="grow">${esc(r.nome)}</b><span class="pill">${esc(nomeG(r.gatilho))}${r.dias ? ' · ' + r.dias + ' dia' + (r.dias > 1 ? 's' : '') : ''}</span><label class="chk small"><input type="checkbox" data-rliga="${r.id}" ${r.ligada ? 'checked' : ''}> Ligada</label><button class="btn sm perigo" data-rdel="${r.id}">Apagar</button></div>
+    <textarea id="rt_${r.id}" style="margin-top:8px;min-height:70px">${esc(r.texto)}</textarea><div class="row" style="margin-top:8px"><label class="fld">Dias<input type="number" id="rd_${r.id}" value="${r.dias}" min="0" max="365" style="width:90px"></label><label class="chk small" style="align-self:flex-end"><input type="checkbox" id="ra_${r.id}" ${r.precisa_aprovar ? 'checked' : ''}> Você aprova antes de sair</label><span class="grow"></span><button class="btn sm pri" data-rsalva="${r.id}" style="align-self:flex-end">Salvar</button></div></div>`).join('') || '<div class="vazio">Nenhuma mensagem automática.</div>'}</div></div>
+  <div class="card cp"><h2>Adicionar</h2><div class="chips" style="margin-top:10px">${GATILHOS.map(g => `<button class="chip" data-radd="${g[0]}">${ic('plus')} ${g[1]}</button>`).join('')}</div></div>`;
+};
+CONFIG.freio = async () => {
+  const l = n().limites || {};
+  const c = (k, t, d, sm = '') => `<label class="fld">${t}<input type="number" name="${k}" value="${esc(l[k] ?? d)}" min="0">${sm ? `<small>${sm}</small>` : ''}</label>`;
+  return `<div class="card cp"><form class="form" id="ffreio"><div class="aviso">Os mesmos números da sua extensão Arcano WhatsApp. Mexer aqui muda só este negócio.</div>
+    <h3>Atendimento (responder cliente)</h3><div class="g3">${c('por_hora', 'Máximo por hora', 60)}${c('por_contato_seguidas', 'Seguidas pro mesmo cliente sem ele responder', 12, 'Zera quando o cliente responde.')}${c('atraso_inicial_ms', 'Espera antes da 1ª resposta (ms)', 1000)}</div>
+    <div class="g3">${c('espera_min_ms', 'Espera entre mensagens, mínimo (ms)', 500)}${c('espera_max_ms', 'Espera entre mensagens, máximo (ms)', 1500)}</div>
+    <h3>Mensagens automáticas (o sistema puxa conversa)</h3><div class="g3">${c('auto_por_hora', 'Máximo por hora', 30)}${c('auto_por_dia', 'Máximo por dia', 25)}${c('auto_espaco_min_s', 'Espaço entre uma e outra, mínimo (s)', 40)}</div>
+    <div class="g3">${c('auto_espaco_max_s', 'Espaço entre uma e outra, máximo (s)', 120)}</div><div><button class="btn pri">Salvar</button></div></form></div>`;
+};
+CONFIG.instagram = async () => {
+  const r = n().redes || {};
+  return `<div class="card cp"><h2>Instagram pela conta do Zernio do cliente</h2>
+    <ol class="small" style="margin:10px 0 14px;padding-left:18px;line-height:1.8"><li>O cliente cria a conta dele em <b>zernio.com</b> (as 2 primeiras contas são grátis, sem cartão).</li><li>No Zernio dele: <b>Settings &gt; API Keys</b> &gt; criar uma chave e copiar.</li><li>Cola a chave aqui embaixo e salva.</li><li>O sistema acha o perfil e o Instagram ligados na conta dele.</li></ol>
+    ${r.instagram_usuario ? `<div class="aviso g">Conectado: @${esc(r.instagram_usuario)}</div>` : (r.chave_salva ? '<div class="aviso">Chave salva. A ligação com o Instagram fica pronta quando a parte do Zernio do sistema entrar no ar.</div>' : '')}
+    <form class="form" id="fzernio" style="margin-top:12px"><label class="fld">Chave do Zernio do cliente<input type="password" name="chave" autocomplete="off" placeholder="${r.chave_salva ? 'Já tem uma chave salva. Cole outra pra trocar.' : 'Cole a chave aqui'}" required minlength="20"><small>Fica guardada fechada. Nem você nem o cliente conseguem ler de volta; só o servidor usa.</small></label><div><button class="btn pri">Salvar chave</button></div></form></div>`;
+};
+CONFIG.whatsapp = async () => {
+  const pcs = await q(sb.from('computadores').select('*').eq('negocio_id', N()).order('visto_em', { ascending: false }));
+  return `<div class="card"><div class="ch"><h2>Extensão no PC</h2></div><div class="lista">${pcs.map(p => { const ok = Date.now() - new Date(p.visto_em) < 15 * 60e3; return `<div class="li"><span class="pill ${ok ? 'g' : 'r'}">${ok ? 'ligada' : 'desligada'}</span><div class="grow">${esc(p.pc)}${p.versao ? ' · versão ' + esc(p.versao) : ''}</div><span class="mute small">${esc(quando(p.visto_em))}</span></div>`; }).join('') || '<div class="vazio">A extensão ainda não foi ligada em nenhum PC deste negócio.</div>'}</div>
+    <div class="cp" style="border-top:1px solid var(--line)"><div class="aviso">A extensão deste sistema é a próxima etapa. Quando sair, o botão de baixar e o passo a passo aparecem aqui.</div></div></div>`;
+};
+CONFIG.pagina = async () => {
+  const s = n().site || {};
+  const c = (k, t, ph = '') => `<label class="fld">${t}<input name="${k}" value="${esc(s[k] || '')}" placeholder="${esc(ph)}"></label>`;
+  return `<div class="card cp"><form class="form" id="fpag">
+    <div class="g2"><label class="fld">Domínio da página<input name="_dominio" value="${esc(n().dominio || '')}" placeholder="clinicabellapele.com.br"></label><label class="fld">Pixel da Meta (número)<input name="_pixel" value="${esc(n().pixel_meta || '')}" inputmode="numeric"></label></div>
+    ${c('titulo', 'Título', 'Ex.: Sua pele renovada em 1 sessão')}${c('sub', 'Subtítulo')}
+    <div class="g2">${c('cta', 'Texto do botão', 'Chamar no WhatsApp')}${c('msg', 'Mensagem que já vem escrita no WhatsApp', 'Oi! Vim pelo site e quero saber mais.')}</div>
+    ${c('endereco', 'Endereço na página')}
+    <label class="fld">Serviços (um por linha)<textarea name="servicos">${esc((s.servicos || []).map(x => typeof x === 'string' ? x : (x.nome || x.t || '')).join('\n'))}</textarea></label>
+    <div><button class="btn pri">Salvar</button></div><p class="mute small" style="margin:0">Fotos, avaliações e a publicação no domínio entram na etapa da página de vendas.</p></form></div>`;
+};
+CONFIG.equipe = async () => {
+  const [eq, cv] = await Promise.all([rpc('equipe_listar', { _negocio: N() }), q(sb.from('convites').select('*').eq('negocio_id', N()).is('aceito_em', null).order('criado_em'))]);
+  const link = c => `${location.origin}${location.pathname}?convite=${c.codigo}&email=${encodeURIComponent(c.email)}`;
+  return `<div class="card"><div class="ch"><h2>Quem entra neste negócio</h2></div><div class="lista">${eq.map(e => `<div class="li"><div class="av">${esc(ini(e.nome || e.email))}</div><div class="grow">${esc(e.nome || e.email)}<div class="mute small">${esc(e.email)}</div></div><span class="pill">${esc(e.papel)}</span><button class="btn sm perigo" data-tirar="${e.user_id}">Tirar</button></div>`).join('') || '<div class="vazio">Ninguém ainda.</div>'}</div></div>
+  ${cv.length ? `<div class="card"><div class="ch"><h2>Convites esperando</h2></div><div class="lista">${cv.map(c => `<div class="li"><div class="grow">${esc(c.email)}<div class="mute small">${esc(c.papel)} · ${esc(quando(c.criado_em))}</div></div><button class="btn sm" data-copiar="${esc(link(c))}">${ic('copy')}Copiar link</button><a class="btn sm wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Seu acesso ao sistema: ' + link(c))}">${ic('wa')}</a><button class="btn sm perigo" data-cvdel="${c.id}">Cancelar</button></div>`).join('')}</div></div>` : ''}
+  <div class="card cp"><h2>Convidar</h2><form class="form" id="fconv" style="margin-top:12px"><div class="g2"><label class="fld">E-mail<input type="email" name="email" required></label><label class="fld">Papel<select name="papel"><option value="dono">Dono</option><option value="equipe">Equipe</option></select></label></div>
+    <div><button class="btn pri">Criar convite</button></div><p class="mute small" style="margin:0">Gera um link. Mande pra pessoa: ela cria a senha e já entra só neste negócio.</p></form></div>`;
+};
+
+/* ───────── ações (depois de desenhar) ───────── */
+function depois(tela) {
+  const pg = $('.pg');
+  pg.onclick = async ev => {
+    const b = ev.target.closest('button,[data-livre]'); if (!b) return;
+    const d = b.dataset;
+    try {
+      if (d.esp) { S.abertos.has(d.esp) ? S.abertos.delete(d.esp) : S.abertos.add(d.esp); return render(); }
+      if (d.resp) { const t = $('#rr_' + d.resp).value.trim(); if (!t) return aviso('Escreva a resposta.', true);
+        b.disabled = true; await rpc('pergunta_responder', { _id: +d.resp, _resposta: t, _ensinar: $('#en_' + d.resp).checked }); S.abertos.delete(d.resp); aviso('Respondido. Sai pro cliente pelo WhatsApp com o PC ligado.'); return render(); }
+      if (d.ign) { await q(sb.from('perguntas').update({ status: 'descartada' }).eq('id', +d.ign)); ofereceDesfazer('Pergunta ignorada.', () => q(sb.from('perguntas').update({ status: 'aberta' }).eq('id', +d.ign))); return render(); }
+      if (d.ens !== undefined) { const i = $('#ens'), t = i.value.trim(); if (!t) return; b.disabled = true; await q(sb.from('instrucoes').insert({ negocio_id: N(), texto: t })); i.value = ''; aviso('Entrou na base da IA.'); return render(); }
+      if (d.ined !== undefined) { S.cache.baseEd = d.ined ? +d.ined : null; return render(); }
+      if (d.insalva) { const t = $('#ed_' + d.insalva).value.trim(); if (!t) return; await q(sb.from('instrucoes').update({ texto: t }).eq('id', +d.insalva)); S.cache.baseEd = null; aviso('Salvo.'); return render(); }
+      if (d.indel) { const id = +d.indel; await q(sb.from('instrucoes').update({ ativo: false }).eq('id', id)); ofereceDesfazer('Instrução excluída.', () => q(sb.from('instrucoes').update({ ativo: true }).eq('id', id))); return render(); }
+      if (d.aprdel) { const id = +d.aprdel; await q(sb.from('aprendizado').update({ ativo: false }).eq('id', id)); ofereceDesfazer('A IA esqueceu isso.', () => q(sb.from('aprendizado').update({ ativo: true }).eq('id', id))); return render(); }
+      if (d.livre) { const [dia, hora] = d.livre.split('|'); const f = $('#fag'); f.dia.value = dia; f.hora.value = hora; f.titulo.focus(); return; }
+      if (d.dispDel) { await q(sb.from('disponibilidade').delete().eq('id', +d.dispDel)); aviso('Tirado.'); return render(); }
+      if (d.paprova) { const id = d.paprova; b.disabled = true; await rpc('post_aprovar', { _id: +id, _dia: $('#pd_' + id).value, _hora: $('#ph_' + id).value, _instagram: $('#pi_' + id).checked, _tiktok: $('#pt_' + id).checked }); aviso('Aprovado e agendado.'); return render(); }
+      if (d.pajuste) { const t = $('#pa_' + d.pajuste).value.trim(); if (!t) return aviso('Diga o que mudar.', true); await rpc('post_pedir_ajuste', { _id: +d.pajuste, _ajuste: t }); aviso('Pedido de ajuste enviado.'); return render(); }
+      if (d.testar !== undefined) { S.neg = null; return render(); }
+      if (d.etadd !== undefined) { const l = $('#letapas'); const r = document.createElement('div'); r.className = 'row'; r.style.marginBottom = '8px'; r.innerHTML = '<input name="et" required placeholder="Nome da etapa"><button type="button" class="btn sm perigo" data-etdel="x">Tirar</button>'; l.appendChild(r); r.querySelector('input').focus(); return; }
+      if (d.etdel !== undefined) { b.closest('.row').remove(); return; }
+      if (d.etsobe !== undefined) { const r = b.closest('.row'); if (r.previousElementSibling) r.parentNode.insertBefore(r, r.previousElementSibling); return; }
+      if (d.regraspadrao !== undefined) { await q(sb.from('textos').delete().eq('negocio_id', N()).eq('chave', 'regras_atendente')); aviso('Voltou pro padrão.'); return render(); }
+      if (d.radd) { const g = GATILHOS.find(x => x[0] === d.radd); await q(sb.from('mensagens_regras').insert({ negocio_id: N(), nome: g[1], gatilho: g[0], dias: g[2], texto: g[3], hora: '09:00' })); aviso('Adicionada. Confira o texto.'); return render(); }
+      if (d.rsalva) { const id = +d.rsalva; await q(sb.from('mensagens_regras').update({ texto: $('#rt_' + id).value.trim(), dias: +$('#rd_' + id).value || 0, precisa_aprovar: $('#ra_' + id).checked }).eq('id', id)); return aviso('Salvo.'); }
+      if (d.rdel) { if (!confirm('Apagar essa mensagem automática?')) return; await q(sb.from('mensagens_regras').delete().eq('id', +d.rdel)); aviso('Apagada.'); return render(); }
+      if (d.tirar) { if (!confirm('Tirar essa pessoa do negócio?')) return; await q(sb.from('membros').delete().eq('negocio_id', N()).eq('user_id', d.tirar)); aviso('Tirada.'); return render(); }
+      if (d.cvdel) { await q(sb.from('convites').delete().eq('id', +d.cvdel)); aviso('Convite cancelado.'); return render(); }
+    } catch (e) { b.disabled = false; aviso(msgErro(e), true); }
+  };
+  pg.onchange = async ev => { const el = ev.target, d = el.dataset;
+    try {
+      if (d.ast) { await q(sb.from('agenda').update({ status: el.value }).eq('id', +d.ast)); aviso('Atualizado.'); if (el.value === 'cancelado') render(); }
+      if (d.rliga) { await q(sb.from('mensagens_regras').update({ ligada: el.checked }).eq('id', +d.rliga)); aviso(el.checked ? 'Ligada.' : 'Desligada.'); }
+    } catch (e) { aviso(msgErro(e), true); } };
+  pg.onkeydown = ev => { if (ev.key !== 'Enter' || ev.target.tagName !== 'INPUT') return; const id = ev.target.id;
+    if (id.startsWith('rr_')) { ev.preventDefault(); $(`[data-resp="${id.slice(3)}"]`)?.click(); }
+    if (id === 'ens') { ev.preventDefault(); $('[data-ens]')?.click(); } };
+  const busca = $('#busca'), fet = $('#fetapa');
+  if (busca) { const filtra = () => { const t = busca.value.toLowerCase().trim(), dg = soDig(t), e = fet.value;
+    $('#lcli').innerHTML = linhasClientes((S.cache.clientes || []).filter(c => (!e || c.etapa === e) && (!t || c.nome.toLowerCase().includes(t) || (dg && (c.telefone || '').includes(dg)) || (c.instagram || '').includes(t.replace('@', ''))))); };
+    busca.oninput = filtra; fet.onchange = filtra; }
+  form('#fcli', async f => { const tel = telefone(f.telefone.value); const r = await q(sb.from('clientes').insert({ negocio_id: N(), nome: f.nome.value.trim(), telefone: tel, instagram: f.instagram.value.replace('@', '').trim().toLowerCase() || null, nascimento: f.nascimento.value || null, cidade: f.cidade.value.trim() || null, obs: f.obs.value.trim() || null, canal: tel ? 'WhatsApp' : (f.instagram.value ? 'Instagram' : 'Presencial'), etapa: (etapas()[0] || ['novo'])[0], ja_falou: f.ja_falou.checked }).select('id').single()); aviso('Cliente salvo.'); vai(`#/n/${N()}/clientes/${r.id}`); });
+  form('#fficha', async f => { const c = S.cache.ficha;
+    await q(sb.from('clientes').update({ nome: f.nome.value.trim(), telefone: telefone(f.telefone.value), instagram: f.instagram.value.replace('@', '').trim().toLowerCase() || null, nascimento: f.nascimento.value || null, cidade: f.cidade.value.trim() || null, interesse: f.interesse.value.trim() || null, obs: f.obs.value.trim() || null, atualizado_em: new Date().toISOString() }).eq('id', c.id));
+    if (f.etapa.value !== c.etapa) await rpc('cliente_mudar_etapa', { _id: c.id, _etapa: f.etapa.value });
+    aviso('Salvo.'); render(); });
+  form('#fmsg', async f => { await rpc('mensagem_agendar', { _cliente: S.cache.ficha.id, _quando: new Date(f.quando.value).toISOString(), _texto: f.texto.value, _tipo: 'Mensagem' }); aviso('Agendada.'); render(); });
+  form('#fag', async f => { await rpc('agenda_marcar', { _negocio: N(), _cliente: f.cliente.value ? +f.cliente.value : null, _inicio: new Date(f.dia.value + 'T' + f.hora.value).toISOString(), _titulo: f.titulo.value.trim(), _tipo: f.tipo.value, _minutos: f.min.value ? +f.min.value : null, _criado_por: 'equipe', _obs: null }); aviso('Marcado.'); render(); });
+  form('#fdisp', async f => { const dias = f.dia.value === 'seg-sex' ? [1, 2, 3, 4, 5] : [+f.dia.value];
+    if (f.fim.value <= f.ini.value) return aviso('O fim tem que ser depois do começo.', true);
+    await q(sb.from('disponibilidade').insert(dias.map(d => ({ negocio_id: N(), dia_semana: d, inicio: f.ini.value, fim: f.fim.value, duracao_min: +f.dur.value || 60 })))); aviso('Adicionado.'); render(); });
+  form('#flink', async f => { await q(sb.from('links').insert({ negocio_id: N(), nome: f.nome.value.trim(), source: slugDe(f.source.value), medium: slugDe(f.medium.value), campaign: slugDe(f.campaign.value) })); aviso('Link criado.'); render(); });
+  form('#fdados', async f => { const m = { ...(n().marca || {}) }; ['sub', 'sigla', 'cor', 'nicho', 'cidade', 'whatsapp', 'instagram', 'endereco', 'horario', 'link_avaliacao'].forEach(k => { m[k] = f[k].value.trim(); });
+    await salvarNegocio({ nome: f._nome.value.trim(), marca: m }); });
+  form('#fetapas', async f => { const usados = new Set(); const et = [...f.querySelectorAll('[name=et]')].map(i => { let k = i.dataset.k || slugDe(i.value).replace(/-/g, '_') || 'etapa'; while (usados.has(k)) k += '_2'; usados.add(k); return [k, i.value.trim()]; });
+    if (et.length < 2) return aviso('Deixe pelo menos 2 etapas.', true);
+    const ec = et.some(e => e[0] === f.etapa_cliente.value) ? f.etapa_cliente.value : et[et.length - 1][0];
+    await salvarNegocio({ etapas: et, etapa_cliente: ec }); });
+  form('#fagcfg', async f => { const tipos = {}; f.tipos.value.split('\n').map(x => x.trim()).filter(Boolean).forEach((t, i) => { tipos[i === 0 ? 'a' : 't' + i] = t; });
+    await salvarNegocio({ agenda_ligada: f.ligada.checked, tipos_agenda: Object.keys(tipos).length ? tipos : { a: 'Atendimento' } }); });
+  form('#fia', async f => { const ia = { ...(n().ia || {}), ligada: f.ligada.checked, folga: f.folga.checked, transcrever: f.transcrever.checked, grupos: f.grupos.checked, espera_s: +f.espera_s.value || 0 };
+    const padrao = await q(sb.from('textos').select('texto').is('negocio_id', null).eq('chave', 'regras_atendente').maybeSingle());
+    const t = f.regras.value.trim();
+    if (t && t !== (padrao?.texto || '').trim()) await q(sb.from('textos').upsert({ negocio_id: N(), chave: 'regras_atendente', texto: t, atualizado_em: new Date().toISOString() }, { onConflict: 'negocio_id,chave' }));
+    await salvarNegocio({ ia }); });
+  form('#ffreio', async f => { const l = { ...(n().limites || {}) }; ['por_hora', 'por_contato_seguidas', 'atraso_inicial_ms', 'espera_min_ms', 'espera_max_ms', 'auto_por_hora', 'auto_por_dia', 'auto_espaco_min_s', 'auto_espaco_max_s'].forEach(k => { l[k] = +f[k].value || 0; });
+    await salvarNegocio({ limites: l }); });
+  form('#fzernio', async f => { await rpc('zernio_salvar_chave', { _negocio: N(), _chave: f.chave.value.trim() }); await salvarNegocio({ redes: { ...(n().redes || {}), chave_salva: true } }, 'Chave salva.'); });
+  form('#fpag', async f => { const s = { ...(n().site || {}) }; ['titulo', 'sub', 'cta', 'msg', 'endereco'].forEach(k => { s[k] = f[k].value.trim(); });
+    s.servicos = f.servicos.value.split('\n').map(x => x.trim()).filter(Boolean);
+    await salvarNegocio({ site: s, dominio: f._dominio.value.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '') || null, pixel_meta: soDig(f._pixel.value) || null }); });
+  form('#fconv', async f => { await q(sb.from('convites').insert({ negocio_id: N(), email: f.email.value.trim().toLowerCase(), papel: f.papel.value })); aviso('Convite criado. Copie o link e mande pra pessoa.'); render(); });
+}
+function form(sel, fn) { const f = $(sel); if (!f) return; f.onsubmit = async ev => { ev.preventDefault(); const b = f.querySelector('button:not([type=button])'); if (b) b.disabled = true; try { await fn(f); } catch (e) { aviso(msgErro(e), true); } finally { if (b && document.contains(b)) b.disabled = false; } }; }
+
+iniciar();
+})();
