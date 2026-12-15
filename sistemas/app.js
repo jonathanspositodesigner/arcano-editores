@@ -183,12 +183,7 @@ function telaNegocios() {
   const lis = S.negs.map(n => `<a class="li" href="#/n/${n.id}/painel"><div class="av">${esc(ini(n.nome))}</div><div class="grow"><b>${esc(n.nome)}</b><div class="mute small">${esc(n.slug)}</div></div><span class="pill">${esc(n.papel === 'admin' ? 'admin' : n.papel)}</span></a>`).join('');
   return `<div class="app" style="grid-template-columns:1fr"><section class="main"><header class="top"><h1>${S.admin ? 'Seus clientes' : 'Seus negócios'}</h1><span class="grow"></span><button class="btn sm" data-sair>${ic('out')}Sair</button></header>
   <div class="pg" style="max-width:820px;margin:0 auto">
-    ${S.admin ? `<div class="card cp"><h2>Novo cliente</h2><form class="form" id="fneg" style="margin-top:12px">
-      <div class="g2"><label class="fld">Nome do negócio<input name="nome" required placeholder="Ex.: Clínica Bella Pele"></label>
-      <label class="fld">Endereço curto<input name="slug" required pattern="[a-z0-9-]{3,40}" placeholder="clinica-bella-pele"><small>Só letras minúsculas, números e traço.</small></label></div>
-      <label class="chk"><input type="checkbox" name="agenda"> Esse negócio marca horário (agenda)</label>
-      <div><button class="btn pri">${ic('plus')}Criar e configurar</button></div></form></div>
-    <div id="criar-area"><div class="card cp mute">Carregando...</div></div>` : ''}
+    ${S.admin ? `<div id="criar-area"><div class="card cp mute">Carregando...</div></div>` : ''}
     <div class="card"><div class="ch"><h2>${S.admin ? 'Clientes' : 'Negócios'}</h2><span class="mute small">${S.negs.length}</span></div>
     <div class="lista">${lis || `<div class="vazio">${S.admin ? 'Nenhum cliente ainda. Crie o primeiro acima.' : 'Sua conta ainda não está em nenhum negócio. Peça o convite pra quem cuida do sistema.'}</div>`}</div></div>
   </div></section></div>`;
@@ -200,15 +195,17 @@ function cfgDaDemo(txt) {
   return c;
 }
 // Tudo o que a demonstração já tinha vira configuração do cliente de verdade (nada é inventado aqui)
-async function criarDaDemo(c) {
+async function criarDaDemo(c, dig = {}) {
   const site = { ...(c.site || {}) }; const dominio = site.dominio; delete site.dominio;
   if (site.totalAval) { site.total_avaliacoes = String(site.totalAval); delete site.totalAval; }
   if (site.nota && !/google/i.test(site.nota)) site.nota = site.nota + ' no Google';
   const marca = { ...c.marca }; delete marca.oNeg; delete marca.doNeg;
   if (!marca.endereco && site.endereco) marca.endereco = site.endereco;
-  let slug = slugDe(marca.nome), id = null;
+  if (dig.nome) { marca.nome = dig.nome; if (!dig.sigla) marca.sigla = ini(dig.nome); }
+  const agenda = typeof dig.agenda === 'boolean' ? dig.agenda : !!c.agenda;
+  let slug = dig.slug || slugDe(marca.nome), id = null;
   for (let i = 0; i < 4 && !id; i++) {
-    try { id = await rpc('negocio_criar', { _slug: i ? slug + '-' + (i + 1) : slug, _nome: marca.nome, _dono: null, _config: { marca, etapas: c.etapas, etapaCliente: c.etapaCliente, agenda: !!c.agenda, site } }); }
+    try { id = await rpc('negocio_criar', { _slug: i ? slug + '-' + (i + 1) : slug, _nome: marca.nome, _dono: null, _config: { marca, etapas: c.etapas, etapaCliente: c.etapaCliente, agenda, site } }); }
     catch (e) { if (!/duplicate|unique/i.test(String(e.message))) throw e; }
   }
   if (!id) throw Object.assign(new Error('Já existe um cliente com esse nome.'), { amigavel: true });
@@ -229,35 +226,54 @@ async function areaCriar() {
   let demos, monts, nuvem;
   try {
     [demos, monts, nuvem] = await Promise.all([
-      q(sb.from('demonstracoes').select('id,nome,nicho,cidade,instagram,origem,link,negocio_id,criado_em').order('criado_em', { ascending: false })),
-      q(sb.from('montagens').select('*').order('criado_em', { ascending: false }).limit(8)),
+      q(sb.from('demonstracoes').select('id,nome,nicho,cidade,instagram,origem,link,negocio_id,criado_em').eq('origem', 'crm').order('criado_em', { ascending: false })),
+      q(sb.from('montagens').select('*').eq('acao', 'montar').is('negocio_id', null).order('criado_em', { ascending: false }).limit(10)),
       rpc('nuvem_pronta')]);
   } catch (e) { el.innerHTML = `<div class="aviso r">${esc(msgErro(e))}</div>`; return; }
   if (!$('#criar-area')) return;
-  const nome = id => S.negs.find(n => n.id === id)?.nome;
-  const linhaDemo = d => `<div class="li"><div class="av">${esc(ini(d.nome))}</div><div class="grow"><b>${esc(d.nome)}</b><div class="mute small">${esc([d.nicho, d.cidade, d.instagram].filter(Boolean).join(' · '))}${d.origem === 'pesquisa' ? ' · montado pelo Instagram' : ''}</div></div>
-    ${d.link ? `<a class="btn sm" target="_blank" rel="noopener" href="${esc(d.link)}">Ver demonstração</a>` : ''}
-    ${d.negocio_id ? `<a class="btn sm" href="#/n/${d.negocio_id}/config">Já é cliente</a>` : `<button class="btn sm pri" data-usardemo="${d.id}">Criar cliente</button>`}</div>`;
-  const linhaMont = m => { const st = ST_MONT[m.status] || ['', m.status];
-    return `<div class="li"><span class="pill ${st[0]}">${st[1]}</span><div class="grow"><b>${esc(m.acao === 'importar_crm' ? 'Buscar demonstrações do CRM' : m.instagram)}</b><div class="mute small">${esc(m.erro || m.andamento || (m.status === 'pedido' ? 'O Claude começa em alguns segundos.' : ''))} · ${esc(quando(m.criado_em))}</div></div>
-      ${m.status === 'pronto' && m.demonstracao_id && !demos.find(d => d.id === m.demonstracao_id)?.negocio_id ? `<button class="btn sm pri" data-usardemo="${m.demonstracao_id}">Criar cliente</button>` : ''}</div>`; };
-  el.innerHTML = `<div class="card cp"><h2>Montar pelo Instagram</h2><p class="mute small" style="margin:4px 0 12px">Cole o @ ou o link do Instagram do negócio. O Claude pesquisa o Instagram e o Google (endereço, horário, serviços, avaliações) e monta o cliente com a marca dele. Leva alguns minutos e você pode sair da tela.</p>
-    <form class="form" id="fmont"><div class="g2"><label class="fld">Instagram<input name="ig" required placeholder="@clinicabellapele ou instagram.com/clinicabellapele"></label>
-    <label class="fld">O que mais o Claude deve saber (opcional)<input name="obs" placeholder="Ex.: o WhatsApp é (31) 9..., fecham aos domingos"></label></div>
-    <div><button class="btn pri">${ic('plus')}Pesquisar e montar</button></div></form>
+  // a montagem desta tela: a mais nova que ainda não virou cliente
+  const atual = monts[0] || null;
+  const travado = atual && ['pedido', 'fazendo'].includes(atual.status);
+  const pronto = atual && atual.status === 'pronto' && atual.demonstracao_id;
+  const st = atual ? (ST_MONT[atual.status] || ['', atual.status]) : null;
+  const v = (k, pad = '') => esc(atual ? (atual[k] ?? pad) : pad);
+  el.innerHTML = `<div class="card cp"><h2>Novo cliente</h2>
+    <form class="form" id="fnovo" style="margin-top:12px">
+      <div class="g2"><label class="fld">Nome do negócio<input name="nome" required placeholder="Ex.: Clínica Bella Pele" value="${v('nome')}"></label>
+      <label class="fld">Endereço curto<input name="slug" required pattern="[a-z0-9-]{3,40}" placeholder="clinica-bella-pele" value="${v('slug')}"><small>Só letras minúsculas, números e traço.</small></label></div>
+      <label class="chk"><input type="checkbox" name="agenda" ${atual?.agenda ? 'checked' : ''}> Esse negócio marca horário (agenda)</label>
+      <div class="g2"><label class="fld">Instagram do negócio<input name="ig" required placeholder="@clinicabellapele ou o link do perfil" value="${v('instagram')}"></label>
+      <label class="fld">O que mais o Claude deve saber (opcional)<input name="obs" placeholder="Ex.: o WhatsApp é (31) 9..., fecham aos domingos" value="${v('obs')}"></label></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button class="btn ${pronto ? '' : 'pri'}" ${travado ? 'disabled' : ''}>${ic('ig')}${pronto || (atual && atual.status === 'erro') ? 'Pesquisar de novo' : 'Pesquisar e montar'}</button>
+        <button class="btn ${pronto ? 'pri' : ''}" type="button" id="bcriar" ${pronto ? '' : 'disabled'}>${ic('plus')}Criar e configurar</button>
+      </div>
+      ${atual && (travado || pronto || ['erro', 'sem_nuvem'].includes(atual.status)) ? `<div class="li" style="padding:8px 0"><span class="pill ${st[0]}">${st[1]}</span><div class="grow small">${esc(atual.status === 'sem_nuvem' ? 'Ligue a pesquisa na nuvem embaixo pra ela começar.' : atual.erro || atual.andamento || 'O Claude começa em alguns segundos. Leva alguns minutos e você pode sair da tela.')}</div></div>`
+        : `<p class="mute small" style="margin:0">Primeiro o Claude pesquisa o Instagram e o Google do negócio e monta tudo com a marca dele. Quando terminar, libera o Criar e configurar.</p>`}
+    </form>
     ${nuvem ? '' : `<details style="margin-top:14px"><summary class="small" style="cursor:pointer">A pesquisa na nuvem ainda não está ligada. Ligar agora</summary>
       <form class="form" id="fnuvem" style="margin-top:10px"><label class="fld">Endereço do gatilho da tarefa "Sistemas · montar cliente"<input name="url" required placeholder="https://api.anthropic.com/v1/claude_code/routines/trig_.../fire"></label>
       <label class="fld">Token do gatilho<input name="token" required type="password" placeholder="sk-ant-..."></label><div><button class="btn">Ligar</button></div></form></details>`}
-    ${monts.length ? `<div class="lista" style="margin-top:14px">${monts.map(linhaMont).join('')}</div>` : ''}</div>
-  <div class="card"><div class="ch"><h2>Demonstrações prontas</h2><span class="grow"></span><button class="btn sm" id="bcrm">Buscar novas do CRM</button></div>
-    <div class="lista">${demos.map(linhaDemo).join('') || '<div class="vazio">Nenhuma demonstração ainda.</div>'}</div></div>`;
-  const fm = $('#fmont');
-  fm.onsubmit = async ev => { ev.preventDefault(); const b = fm.querySelector('button'); b.disabled = true;
-    try { const r = await rpc('montagem_pedir', { _acao: 'montar', _instagram: fm.ig.value.trim(), _obs: fm.obs.value.trim() });
-      aviso(r.erro === 'sem_nuvem' ? 'Pedido guardado. Ligue a pesquisa na nuvem pra ele andar.' : r.repetido ? 'Esse perfil já está sendo montado.' : 'O Claude começou a pesquisa. Aparece aqui quando terminar.', r.erro === 'sem_nuvem');
-      fm.reset(); }
-    catch (e) { aviso(/instagram_invalido/.test(e.message) ? 'Esse Instagram não parece certo. Cole o @ ou o link do perfil.' : msgErro(e), true); }
-    b.disabled = false; void areaCriar(); };
+  </div>
+  <div class="card"><div class="ch"><h2>Demonstrações do CRM</h2><span class="grow"></span><button class="btn sm" id="bcrm">Buscar novas do CRM</button></div>
+    <div class="lista">${demos.map(d => `<div class="li"><div class="av">${esc(ini(d.nome))}</div><div class="grow"><b>${esc(d.nome)}</b><div class="mute small">${esc([d.nicho, d.cidade, d.instagram].filter(Boolean).join(' · '))}</div></div>
+      ${d.link ? `<a class="btn sm" target="_blank" rel="noopener" href="${esc(d.link)}">Ver demonstração</a>` : ''}
+      ${d.negocio_id ? `<a class="btn sm" href="#/n/${d.negocio_id}/config">Já é cliente</a>` : `<button class="btn sm pri" data-usardemo="${d.id}">Criar e configurar</button>`}</div>`).join('') || '<div class="vazio">Nenhuma demonstração do CRM ainda.</div>'}</div></div>`;
+  const f = $('#fnovo');
+  f.nome.oninput = () => { if (!f.slug.dataset.mexeu) f.slug.value = slugDe(f.nome.value); };
+  f.slug.oninput = () => { f.slug.dataset.mexeu = 1; };
+  f.onsubmit = async ev => { ev.preventDefault(); const b = f.querySelector('button'); b.disabled = true;
+    try { const r = await rpc('montagem_pedir', { _acao: 'montar', _instagram: f.ig.value.trim(), _obs: f.obs.value.trim(), _nome: f.nome.value.trim(), _slug: f.slug.value.trim(), _agenda: f.agenda.checked });
+      aviso(r.erro === 'sem_nuvem' ? 'Pedido guardado. Ligue a pesquisa na nuvem pra ele andar.' : r.repetido ? 'Esse perfil já está sendo montado.' : 'O Claude começou a pesquisa.', r.erro === 'sem_nuvem'); }
+    catch (e) { const m = String(e.message || '');
+      aviso(/instagram_invalido/.test(m) ? 'Esse Instagram não parece certo. Cole o @ ou o link do perfil.' : /slug_em_uso/.test(m) ? 'Esse endereço curto já é de outro cliente. Troque.' : /slug_invalido/.test(m) ? 'Endereço curto só com letras minúsculas, números e traço.' : /falta_nome/.test(m) ? 'Falta o nome do negócio.' : msgErro(e), true); }
+    void areaCriar(); };
+  $('#bcriar').onclick = async ev => { if (!pronto) return; ev.target.disabled = true;
+    try { const d = await q(sb.from('demonstracoes').select('id,cfg').eq('id', atual.demonstracao_id).single());
+      const r = await criarDaDemo(d.cfg, { nome: f.nome.value.trim() || atual.nome, slug: f.slug.value.trim() || atual.slug, agenda: f.agenda.checked });
+      await rpc('montagem_usada', { _id: atual.id, _negocio: r.id }); S.negs = await rpc('meus_negocios');
+      aviso('Cliente criado com a marca e os dados dele. Confira as configurações.'); vai(`#/n/${r.id}/config`); }
+    catch (e) { aviso(msgErro(e), true); ev.target.disabled = false; } };
   const fn = $('#fnuvem');
   if (fn) fn.onsubmit = async ev => { ev.preventDefault();
     try { await rpc('nuvem_configurar', { _fire_url: fn.url.value.trim(), _token: fn.token.value.trim() }); aviso('Pesquisa na nuvem ligada.'); void areaCriar(); }
@@ -271,18 +287,11 @@ async function areaCriar() {
       const r = await criarDaDemo(d.cfg); await rpc('demonstracao_usada', { _id: d.id, _negocio: r.id }); S.negs = await rpc('meus_negocios');
       aviso('Cliente criado com a marca e os dados dele. Confira as configurações.'); vai(`#/n/${r.id}/config`); }
     catch (e) { aviso(msgErro(e), true); b.disabled = false; } });
-  // terminou a pesquisa: a lista se atualiza sozinha (aviso do banco, sem ficar consultando)
+  // terminou a pesquisa: atualiza sozinha (aviso do banco, sem ficar consultando)
   if (!canalMont) canalMont = sb.channel('montagens').on('postgres_changes', { event: '*', schema: 'public', table: 'montagens' }, () => { if ($('#criar-area')) void areaCriar(); }).subscribe();
 }
 function ligarNegocios() {
   if (S.admin) void areaCriar();
-  const f = $('#fneg'); if (!f) return;
-  f.nome.oninput = () => { if (!f.slug.dataset.mexeu) f.slug.value = slugDe(f.nome.value); };
-  f.slug.oninput = () => { f.slug.dataset.mexeu = 1; };
-  f.onsubmit = async ev => { ev.preventDefault(); const b = f.querySelector('button'); b.disabled = true;
-    try { const id = await rpc('negocio_criar', { _slug: f.slug.value.trim(), _nome: f.nome.value.trim(), _dono: null, _config: { agenda: f.agenda.checked, marca: { sigla: ini(f.nome.value) } } });
-      S.negs = await rpc('meus_negocios'); aviso('Cliente criado. Agora preencha as configurações.'); vai(`#/n/${id}/config`); }
-    catch (e) { aviso(msgErro(e), true); b.disabled = false; } };
 }
 
 /* ───────── telas do negócio ───────── */
