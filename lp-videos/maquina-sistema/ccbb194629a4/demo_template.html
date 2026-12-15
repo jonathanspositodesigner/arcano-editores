@@ -170,6 +170,15 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .m3tabs{display:flex;gap:4px;flex-wrap:wrap;background:var(--soft);border-radius:9px;padding:3px;width:fit-content;max-width:100%}
 .m3tabs button{border:0;background:none;padding:6px 11px;border-radius:7px;font-size:13px;color:var(--ink2)}.m3tabs button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .m3nova{flex-wrap:wrap}.m3nova select,.m3nova input{border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:var(--card);font-size:13px;width:auto}
+.pnacc{display:flex;flex-direction:column}
+.pnitem{border-top:1px solid var(--line)}.pnitem:first-child{border-top:0}
+.pnrow{display:flex;align-items:center;gap:10px;width:100%;padding:11px 16px;background:none;border:0;text-align:left;font-size:13.5px;color:var(--ink);cursor:pointer}
+.pnrow:hover{background:var(--soft)}.pnrow b{font-weight:600;white-space:nowrap}
+.pnq{flex:1;min-width:0;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pnchev{display:flex;transform:rotate(-90deg);transition:transform .15s;opacity:.6}.pnchev svg{width:14px;height:14px}
+.pnitem.ab .pnchev{transform:rotate(90deg)}.pnitem.ab{background:color-mix(in srgb,var(--marca) 4%,var(--card))}
+.pnopen{padding:4px 16px 16px}
+.m3undo{display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--inv);border-radius:10px;padding:8px 8px 8px 14px;font-size:13px}.m3undo span{flex:1}
 </style>
 </head>
 <body>
@@ -549,10 +558,11 @@ const pnAssuntos=()=>DS.assuntos.map(a=>`<div class="it"><div class="t">${t(a[0]
 const pnAbrir=a=>a.canal==="Instagram"
  ?`<a class="btn sm" href="https://www.instagram.com/direct/inbox/" target="_blank" rel="noopener">${s("ig")}Abrir no Instagram</a>`
  :`<a class="btn sm" href="#w" data-abrewa="${a.cli}">${s("wa")}Abrir a conversa</a>`;
-const pnEsperando=()=>$.perg.length?$.perg.map(a=>`<div class="pnesp ${a.urg?"urg":""}"><div class="pnespc"><span class="dot ${a.urg?"r":"a"}"></span><b>${t(h(a.cli))}</b><span class="pill">${a.canal}</span><span class="note">${a.hora}</span>${a.urg?'<span class="pill" style="color:var(--r)">Urgente</span>':""}<span class="r" style="margin-left:auto">${pnAbrir(a)}</span></div>
+const pnEsperando=()=>$.perg.length?`<div class="pnacc">${$.perg.map(a=>{const ab=String($.espAb)===String(a.id);return`<div class="pnitem ${ab?"ab":""} ${a.urg?"urg":""}"><button class="pnrow" data-espab="${a.id}" aria-expanded="${ab}"><span class="dot ${a.urg?"r":"a"}"></span><b>${t(h(a.cli))}</b><span class="pnq">${t(a.q)}</span><span class="pill hideM">${a.canal}</span><span class="note">${a.hora}</span><span class="pnchev">${s("back")}</span></button>${ab?`<div class="pnopen">
+ <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${a.urg?'<span class="pill" style="color:var(--r)">Urgente</span>':""}<span class="pill">${a.canal}</span><span class="r" style="margin-left:auto">${pnAbrir(a)}</span></div>
  <div class="g2" style="gap:12px;margin-top:10px"><div class="qb"><small>${a.urg?"O que aconteceu":"O cliente perguntou"}</small>${t(a.q)}</div><div class="qb"><small>Por que a IA chamou você</small>${t(a.d)}</div></div>
  <textarea id="rr_${a.id}" placeholder="${t(a.ph||"Sua resposta, do seu jeito. A IA manda pro cliente.")}" style="margin-top:10px"></textarea>
- <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap"><button class="btn pri" data-resp="${a.id}">${s("send")}Enviar ao cliente</button>${a.urg?`<button class="btn" data-tel>${s("phone")}Ligar</button>`:`<label style="display:flex;gap:8px;align-items:center;font-size:13px"><span class="sw"><input type="checkbox" checked id="en_${a.id}"><i></i></span>Ensinar a IA (da próxima vez ela responde sozinha)</label>`}<button class="btn" data-ign="${a.id}" style="margin-left:auto">Ignorar</button></div></div>`).join("")
+ <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap"><button class="btn pri" data-resp="${a.id}">${s("send")}Enviar ao cliente</button>${a.urg?`<button class="btn" data-tel>${s("phone")}Ligar</button>`:`<label style="display:flex;gap:8px;align-items:center;font-size:13px"><span class="sw"><input type="checkbox" checked id="en_${a.id}"><i></i></span>Ensinar a IA (da próxima vez ela responde sozinha)</label>`}<button class="btn" data-ign="${a.id}" style="margin-left:auto">Ignorar</button></div></div>`:""}</div>`}).join("")}</div>`
  :`<div class="pad"><b style="font-weight:500">Nada esperando você.</b><p class="note" style="margin:4px 0 0">A IA está resolvendo sozinha.</p></div>`;
 function pnHoje(){const an=$.cli.filter(c=>pnAniv(c)===0),sem=$.cli.filter(c=>{const n=pnAniv(c);return n!==null&&n>0&&n<=7});
  return`<div class="it"><span class="pnic m">${s("star")}</span><div class="t">${an.length?`Aniversário de ${an.map(c=>t(c.nome.split(" ")[0])).join(", ")} hoje`:"Nenhum aniversário hoje"}<small>${sem.length} na semana</small></div>${an.length?`<button class="btn sm pri" data-aniv="${an[0].id}">Mandar parabéns</button>`:`<a class="btn sm" href="#g/clientes" data-cliaba="aniv">Ver</a>`}</div>
@@ -561,7 +571,7 @@ function pnHoje(){const an=$.cli.filter(c=>pnAniv(c)===0),sem=$.cli.filter(c=>{c
  ${CFG.agenda!==false?`<div class="it"><span class="pnic g">${s("cal")}</span><div class="t">${$.agenda.filter(a=>a[0]===r.hoje).length} atendimentos hoje<small>${$.agenda.filter(a=>a[0]===r.hoje).map(a=>a[1]+" "+t(String(a[3]).split(" · ")[0].split(" ")[0])).join(" · ")}</small></div><a class="btn sm" href="#g/agenda">Ver agenda</a></div>`:""}<div class="it"><span class="pnic m">${s("book")}</span><div class="t">A IA aprendeu ${$.aprend.length} respostas com você<small>Tudo que você responde ou corrige vira conhecimento</small></div><a class="btn sm" href="#g/base">Ver</a></div>`}
 q.geral=()=>{const esp=$.perg.length;return`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="note" style="flex:1">Hoje a IA atendeu ${DS.ia} de ${DS.conversas} conversas no WhatsApp e no Instagram.</span><button class="btn pri" data-ensinaria>${s("book")}Ensinar a IA</button></div>
  <div class="stats"><div class="st"><span>Conversas hoje</span><b>${DS.conversas}</b><i>${DS.wa} WhatsApp · ${DS.ig} Instagram</i></div><div class="st"><span>A IA resolveu sozinha</span><b>${pnPct(DS.ia,DS.conversas)}%</b><i>${DS.ia} de ${DS.conversas}</i></div><div class="st"><span>Tempo de resposta</span><b>${t(DS.resposta)}</b><i>média de hoje</i></div><div class="st"><span>Esperando você</span><b style="${esp?"color:var(--r)":""}">${esp}</b><i>${esp?"responda aqui embaixo":"tudo em dia"}</i></div></div>
- <div class="card"><div class="ch"><h2>Esperando você</h2><div class="r"><span class="note hideM">A IA não soube responder ou precisa de você</span></div></div>${pnEsperando()}</div>
+ <div class="card"><div class="ch"><h2>Esperando você</h2>${$.perg.length?`<span class="pill">${$.perg.length}</span>`:""}<div class="r"><span class="note hideM">Toque pra ver e responder</span></div></div>${pnEsperando()}</div>
  <div class="g2"><div class="card"><div class="ch"><h2>O que mais perguntam</h2></div><div class="cb">${pnAssuntos()}</div></div><div class="card"><div class="ch"><h2>Para hoje</h2></div><div class="cb">${pnHoje()}</div></div></div>`};
 
 /* ===== ENSINAR A IA (painel, Instagram e WhatsApp) ===== */
@@ -803,7 +813,7 @@ q.painel=()=>{const m=$.igMet,v=m3Serie(m,$.igDias),f=x=>Number(x).toLocaleStrin
 
 // ── cliques ──
 document.addEventListener("click",ev=>{const el=ev.target.closest("[data-chenv],[data-chsalva],[data-chreset],[data-agdia],[data-agmsg],[data-agmsgenv],[data-agnovo],[data-agsalva2],[data-igmet],[data-igdias],[data-metaadd],[data-metadel],[data-igens],[data-waens],[data-agcli]");if(!el)return;const D=el.dataset;ev.preventDefault();ev.stopPropagation();
- if(D.chenv){const key=D.chenv,x=i("#ch_"+key),v=(x.value||"").trim();if(!v)return;const c=$.chats[key],P2=(CH[key]||{}).p||[];if(c.i<P2.length){c.res[c.i]=v;c.i++}else{c.livre.push(v);if(key==="ia")$.aprend.unshift([r.agora,"Instrução",v]);c.salvo=key==="ia"?1:c.salvo}render();return chFoco(key)}
+ if(D.chenv){const key=D.chenv,x=i("#ch_"+key),v=(x.value||"").trim();if(!v)return;const c=$.chats[key],P2=(CH[key]||{}).p||[];if(c.i<P2.length){c.res[c.i]=v;c.i++}else{c.livre.push(v);if(key==="ia"){$.base=String($.base||"").replace(/\s+$/,"")+"\n"+v;n("Entrou na base da IA.")}c.salvo=key==="ia"?1:c.salvo}render();return chFoco(key)}
  if(D.chsalva){const key=D.chsalva,c=$.chats[key];c.salvo=1;if(key==="conc"){$.concPerfil=CH.conc.r(c.res);$.concBusy=1;render();setTimeout(()=>{$.concBusy=0;$.concSet++;n("Pesquisa feita com o que você ensinou.");if(location.hash==="#g/concorrentes")render()},3000);return}n("Salvo. O Claude segue isso em todo post.");return render()}
  if(D.chreset){$.chats[D.chreset]={i:0,res:[],livre:[]};render();return chFoco(D.chreset)}
  if(D.agdia!==void 0){$.agDia=+D.agdia||null;return render()}
@@ -819,6 +829,23 @@ document.addEventListener("click",ev=>{const el=ev.target.closest("[data-chenv],
  if(D.igens!==void 0){const x=$.ig[+D.igens],v=(i("#igr_"+D.igens).value||"").trim();if(!v)return n("Escreva a resposta.");x.acao="ia";x.det="Respondeu com o que você ensinou";$.perg=$.perg.filter(p=>!(p.canal==="Instagram"&&h(p.cli)===x.quem));$.aprend.unshift([r.agora,"Resposta sua",v]);n("A IA respondeu e aprendeu.");return render()}
  if(D.waens){const w=$.wa.find(x=>x.id===+D.waens),v=(i("#waens_"+D.waens).value||"").trim();if(!v)return n("Escreva a resposta.");w.msgs.push(["ia",v,"agora"]);w.ia="ia";w.urg=!1;$.perg=$.perg.filter(p=>p.wa!==w.id);$.aprend.unshift([r.agora,"Resposta sua",v]);n("A IA respondeu e aprendeu.");return render()}},!0);
 document.addEventListener("keydown",ev=>{const x=ev.target;if(ev.key!=="Enter"||!x.id)return;if(x.id.startsWith("ch_")){ev.preventDefault();i(`[data-chenv="${x.id.slice(3)}"]`).click()}},!0);
+
+/* ── Base da IA: ensinar = conversa aberta; embaixo a base que ela já tem e o que aprendeu, com editar, excluir e desfazer ── */
+const baseLinhas=()=>String($.base||"").split("\n").map(x=>x.trim()).filter(Boolean);
+q.base=()=>{const L=baseLinhas(),ed=$.baseEd;
+ return chatBox("ia",CH.ia.t,CH.ia.s,[],null,CH.ia.ab)+
+ ($.desfazer?`<div class="m3undo"><span>${t($.desfazer.msg)}</span><button class="btn sm" data-m3undo>Desfazer</button></div>`:"")+
+ `<div class="g2"><div class="card"><div class="ch"><h2>Base de instruções</h2><span class="pill">${L.length}</span><div class="r"><span class="note hideM">O que a IA já sabe ${t(o.doNeg)}</span></div></div><div class="cb">${L.map((x,j)=>ed===j?`<div class="it" style="flex-wrap:wrap"><textarea id="bed" style="min-height:70px">${t(x)}</textarea><div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm pri" data-bsalva="${j}">Salvar</button><button class="btn sm" data-bed="-1">Cancelar</button></div></div>`:`<div class="it"><div class="t">${t(x)}</div><button class="btn sm" data-bed="${j}">Editar</button><button class="btn sm" data-bdel="${j}" title="Excluir">${s("x")}</button></div>`).join("")||'<div class="it note">A base está vazia. Ensine na conversa acima.</div>'}</div></div>
+ <div class="card"><div class="ch"><h2>O que a IA aprendeu</h2><span class="pill">${$.aprend.length}</span><div class="r"><span class="note hideM">Das suas respostas e correções</span></div></div><div class="cb">${$.aprend.map((a,j)=>`<div class="it"><div class="t">${t(a[2])}<small>${a[0]} · ${a[1]}</small></div><button class="btn sm" data-adel="${j}">Desfazer</button></div>`).join("")||'<div class="it note">Nada aprendido ainda.</div>'}</div></div></div>
+ <p class="note">A mesma base vale para o WhatsApp e o Instagram. "Desfazer" tira o que ela aprendeu e ela volta a responder como antes.</p>`};
+document.addEventListener("click",ev=>{const el=ev.target.closest("[data-espab],[data-bed],[data-bsalva],[data-bdel],[data-adel],[data-m3undo]");if(!el)return;const D=el.dataset;ev.preventDefault();ev.stopPropagation();
+ if(D.espab){const id=D.espab;$.espAb=$.espAb===id?null:id;render();if($.espAb)setTimeout(()=>{const x=i("#rr_"+id);x&&x.focus({preventScroll:!0})},20);return}
+ if(D.bed!==void 0){$.baseEd=+D.bed<0?null:+D.bed;render();return setTimeout(()=>{const x=i("#bed");x&&x.focus()},20)}
+ if(D.bsalva!==void 0){const L=baseLinhas(),v=(i("#bed").value||"").trim();if(v)L[+D.bsalva]=v;else L.splice(+D.bsalva,1);$.base=L.join("\n");$.baseEd=null;n("Instrução salva.");return render()}
+ if(D.bdel!==void 0){const L=baseLinhas(),j=+D.bdel,x=L.splice(j,1)[0];$.base=L.join("\n");$.baseEd=null;$.desfazer={msg:"Instrução excluída.",volta:()=>{const M2=baseLinhas();M2.splice(j,0,x);$.base=M2.join("\n")}};return render()}
+ if(D.adel!==void 0){const j=+D.adel,x=$.aprend.splice(j,1)[0];$.desfazer={msg:"A IA esqueceu: "+x[2].slice(0,60)+(x[2].length>60?"...":""),volta:()=>$.aprend.splice(j,0,x)};return render()}
+ if(D.m3undo!==void 0){$.desfazer&&$.desfazer.volta();$.desfazer=null;n("Voltou.");return render()}},!0);
+window.addEventListener("hashchange",()=>{$.desfazer=null;$.espAb=null;$.baseEd=null});
 
 render()}</script>
 </body>
