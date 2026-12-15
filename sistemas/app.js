@@ -180,7 +180,8 @@ function ligarLogin() {
 
 /* ───────── lista de negócios (admin) ───────── */
 function telaNegocios() {
-  const lis = S.negs.map(n => `<a class="li" href="#/n/${n.id}/painel"><div class="av">${esc(ini(n.nome))}</div><div class="grow"><b>${esc(n.nome)}</b><div class="mute small">${esc(n.slug)}</div></div><span class="pill">${esc(n.papel === 'admin' ? 'admin' : n.papel)}</span></a>`).join('');
+  const lis = S.negs.map(n => `<div class="li" data-neg="${n.id}"><a class="row grow" style="gap:12px;text-decoration:none;align-items:center" href="#/n/${n.id}/painel"><div class="av">${esc(ini(n.nome))}</div><div class="grow"><b>${esc(n.nome)}</b><div class="mute small">${esc(n.slug)}</div></div><span class="pill">${esc(n.papel === 'admin' ? 'admin' : n.papel)}</span></a>
+    ${S.admin ? `<a class="btn sm" href="#/n/${n.id}/config">Configurar</a><button class="btn sm" data-excluir="${n.id}">Excluir</button>` : ''}</div>`).join('');
   return `<div class="app" style="grid-template-columns:1fr"><section class="main"><header class="top"><h1>${S.admin ? 'Seus clientes' : 'Seus negócios'}</h1><span class="grow"></span><button class="btn sm" data-sair>${ic('out')}Sair</button></header>
   <div class="pg" style="max-width:820px;margin:0 auto">
     ${S.admin ? `<div id="criar-area"><div class="card cp mute">Carregando...</div></div>` : ''}
@@ -291,7 +292,21 @@ async function areaCriar() {
   if (!canalMont) canalMont = sb.channel('montagens').on('postgres_changes', { event: '*', schema: 'public', table: 'montagens' }, () => { if ($('#criar-area')) void areaCriar(); }).subscribe();
 }
 function ligarNegocios() {
-  if (S.admin) void areaCriar();
+  if (!S.admin) return;
+  void areaCriar();
+  // excluir: pede o nome do cliente pra confirmar (não tem volta)
+  document.querySelectorAll('[data-excluir]').forEach(b => b.onclick = () => {
+    const n = S.negs.find(x => x.id === b.dataset.excluir); const li = b.closest('.li'); if (!n || li.nextElementSibling?.classList.contains('confexc')) return;
+    li.insertAdjacentHTML('afterend', `<div class="li confexc" style="background:var(--rs)"><div class="grow small"><b>Excluir ${esc(n.nome)} de vez?</b> Apaga clientes, conversas, posts e configurações dele. Não tem como desfazer.
+      <div class="envio" style="margin-top:8px"><input placeholder="Digite o nome do cliente pra confirmar"><button class="btn sm" data-sim>Excluir de vez</button><button class="btn sm" data-nao>Cancelar</button></div></div></div>`);
+    const c = li.nextElementSibling, inp = c.querySelector('input'); inp.focus();
+    c.querySelector('[data-nao]').onclick = () => c.remove();
+    c.querySelector('[data-sim]').onclick = async ev => {
+      if (inp.value.trim().toLowerCase() !== n.nome.trim().toLowerCase()) return aviso('Digite o nome igual: ' + n.nome, true);
+      ev.target.disabled = true;
+      try { await rpc('negocio_excluir', { _negocio: n.id, _confirma: inp.value }); S.negs = await rpc('meus_negocios'); aviso(n.nome + ' foi excluído.'); render(); }
+      catch (e) { aviso(msgErro(e), true); ev.target.disabled = false; } };
+  });
 }
 
 /* ───────── telas do negócio ───────── */
