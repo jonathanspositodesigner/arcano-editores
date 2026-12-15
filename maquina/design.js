@@ -231,8 +231,8 @@
   }
 
   // ── projeto editável (PSD) do carrossel: vai pro bucket privado maquina-projetos ──
-  var SUPA = 'https://jooojbaljrshgpaxdlou.supabase.co';
-  var ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impvb29qYmFsanJzaGdwYXhkbG91Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ2MDY2NzgsImV4cCI6MjA4MDE4MjY3OH0.BtfO6nYtDomQEqkX3mQyL4S0U8IPz1xzNAz0nbfy9Q0';
+  var SUPA = 'https://iodrghcqlibtrvhftpjf.supabase.co';
+  var ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlvZHJnaGNxbGlidHJ2aGZ0cGpmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyODUyODksImV4cCI6MjExMjg2MTI4OX0.AnlA3Iycd9An1k9l4b_BqOdm_TF-7-76EmLheEmXjVg';
   function salvarProjeto(link) {
     if (!/^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/upload\/sign\/maquina-projetos\//.test(String(link))) {
       return Promise.resolve({ ok: false, erro: 'Use o link_de_envio que o maquina_link_do_projeto devolveu.' });

@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  var SUPA = 'https://jooojbaljrshgpaxdlou.supabase.co', ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impvb29qYmFsanJzaGdwYXhkbG91Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ2MDY2NzgsImV4cCI6MjA4MDE4MjY3OH0.BtfO6nYtDomQEqkX3mQyL4S0U8IPz1xzNAz0nbfy9Q0', CHAVE = 'arcano-layers-sessao';
+  var SUPA = 'https://iodrghcqlibtrvhftpjf.supabase.co', ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlvZHJnaGNxbGlidHJ2aGZ0cGpmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyODUyODksImV4cCI6MjExMjg2MTI4OX0.AnlA3Iycd9An1k9l4b_BqOdm_TF-7-76EmLheEmXjVg', CHAVE = 'arcano-layers-sessao';
   var SITE = 'https://arcanoapp.voxvisual.com.br';
   function ler() { try { return JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) { return null; } }
   function gravar(s) { try { localStorage.setItem(CHAVE, JSON.stringify(s)); } catch (e) {} }
