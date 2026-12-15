@@ -22,6 +22,10 @@ def valida(c):
         for x in d[k]:
             if x['cli'] not in ids: e.append('%s: cliente %s nao existe' % (k, x['cli']))
     if any(len(x) > 3 and x[3] == 'R$' for x in c['stats']): e.append('stats: sem valor em dinheiro (o sistema nao tem financeiro)')
+    if not isinstance(c.get('agenda'), bool): e.append('agenda: true ou false')
+    if c.get('agenda') is False and c.get('dados', {}).get('agenda'): e.append('agenda false: dados.agenda tem que ser []')
+    for g in c.get('metas', []):
+        if len(g) != 3 or g[0] not in ('seguidores','alcance','visualizacoes','interacoes','cliques','visitas') or not isinstance(g[1], (int, float)): e.append('metas: [metrica, alvo, aaaa-mm-dd]')
     m = c.get('mkt', {})
     for p in m.get('posts', []):
         if p.get('tipo') not in ('arte', 'carrossel', 'stories'): e.append('mkt.posts: tipo invalido')
