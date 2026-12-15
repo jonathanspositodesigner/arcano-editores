@@ -1,10 +1,116 @@
-{"cor":"#9d4b6c","cliente":"Clínica Bella Pele","autor":"Jonathan Spósito","data":"10 de dezembro de 2026",
-"titulo":"Atendimento automático e gestão da clínica num lugar só","subtitulo":"Um sistema feito para a Bella Pele: responde clientes no WhatsApp e no Instagram, marca avaliações e organiza pacotes, sessões e pagamentos.",
-"diag":{"titulo":"A clínica atende bem, mas tudo depende de alguém no celular","texto":"Olhei o Instagram e o perfil no Google da clínica. O movimento é bom e as avaliações são ótimas. O que encontrei de espaço para melhorar:","pontos":[["Agendamento só por mensagem","O link da bio leva direto para o WhatsApp. Não achei agenda online nem sistema de marcação. (a confirmar com você)"],["Perguntas repetidas","Nos comentários, preço e horário aparecem várias vezes, e algumas ficaram sem resposta."],["Fora do horário","Quem chama à noite ou no domingo espera até o outro dia, e parte desiste."],["Retorno das clientes","Não vi sinal de lembrete automático de retorno ou de pacote acabando. (a confirmar)"]]},
-"ideia":"Uma IA treinada com as informações da clínica responde na hora, marca a avaliação e passa para você só o que precisa de você. Do outro lado, um painel organiza clientes, pacotes, sessões e parcelas.",
-"partes":[{"titulo":"Atendimento automático","itens":["Responde no WhatsApp e no Instagram, 24 horas","Informa preço da tabela, horários e preparo","Marca avaliação e confirma na véspera","Entende áudio e foto","Chama você quando não sabe ou é urgente","Você assume a conversa quando quiser"]},{"titulo":"Sistema de gestão","itens":["Quadro de clientes por etapa","Ficha com pacote, sessões e anamnese","Agenda da semana e retornos","Orçamento, termo e recibo prontos em um clique","Parcelas e cobrança automática","Mensagens de aniversário, pós-sessão e hora de voltar"]}],
-"notaPartes":"A demonstração que mandei junto mostra as duas partes funcionando com dados de exemplo.",
-"prazo":"4 semanas","cronograma":[["Semana 1","Levantamento: tabela de preços, procedimentos, regras de atendimento e jeito de falar da clínica."],["Semana 2","Atendimento automático ligado no WhatsApp e no Instagram, em teste com você."],["Semana 3","Sistema de gestão com os seus clientes, pacotes e agenda."],["Semana 4","Ajustes, treinamento da equipe e entrega."]],
-"preco":{"implantacao":"R$ 4.000","pagamento":"50% para iniciar e 50% na entrega, no Pix ou cartão.","manutencao":"R$ 200/mês","manutencaoTexto":"Manutenção: ajustes, novas respostas da IA e suporte."},
-"custos":[["Claude Pro","A inteligência que responde os clientes","US$ 20 por mês (cobrado em dólar)"],["Banco de dados (Supabase)","Onde ficam os dados da clínica","Grátis no plano inicial"],["Conexão do Instagram (Zernio)","Direct e comentários","Grátis até 2 contas"]],
-"passos":["Você me responde com o que achou da demonstração","Ajusto a proposta ao que a clínica precisa","Pagamento da entrada e início na mesma semana"],"validade":"15 dias","contato":"Qualquer dúvida, é só me chamar no WhatsApp."}
+{
+ "cor": "#9d4b6c",
+ "cliente": "Clínica Bella Pele",
+ "autor": "Jonathan Spósito",
+ "data": "10 de dezembro de 2026",
+ "titulo": "Atendimento automático e gestão da clínica num lugar só",
+ "subtitulo": "Um sistema feito para a Bella Pele: responde clientes no WhatsApp e no Instagram, marca avaliações, organiza clientes e pacotes e cuida do Instagram da clínica.",
+ "diag": {
+  "titulo": "A clínica atende bem, mas tudo depende de alguém no celular",
+  "texto": "Olhei o Instagram e o perfil no Google da clínica. O movimento é bom e as avaliações são ótimas. O que encontrei de espaço para melhorar:",
+  "pontos": [
+   [
+    "Agendamento só por mensagem",
+    "O link da bio leva direto para o WhatsApp. Não achei agenda online nem sistema de marcação. (a confirmar com você)"
+   ],
+   [
+    "Perguntas repetidas",
+    "Nos comentários, preço e horário aparecem várias vezes, e algumas ficaram sem resposta."
+   ],
+   [
+    "Fora do horário",
+    "Quem chama à noite ou no domingo espera até o outro dia, e parte desiste."
+   ],
+   [
+    "Retorno das clientes",
+    "Não vi sinal de lembrete automático de retorno ou de pacote acabando. (a confirmar)"
+   ]
+  ]
+ },
+ "ideia": "Uma IA treinada com as informações da clínica responde na hora, marca a avaliação e passa para você só o que precisa de você. Do outro lado, um painel organiza clientes, pacotes e sessões, e o Instagram ganha post todo dia.",
+ "partes": [
+  {
+   "titulo": "Atendimento automático",
+   "itens": [
+    "Responde no WhatsApp e no Instagram, 24 horas",
+    "Informa preço da tabela, horários e preparo",
+    "Marca avaliação e confirma na véspera",
+    "Entende áudio e foto",
+    "Chama você quando não sabe ou é urgente",
+    "Você assume a conversa quando quiser"
+   ]
+  },
+  {
+   "titulo": "Sistema de gestão",
+   "itens": [
+    "Quadro de clientes por etapa",
+    "Ficha com pacote, sessões e anamnese",
+    "Agenda da semana e retornos",
+    "Orçamento, termo e recibo prontos em um clique",
+    "Mensagens de aniversário, pós-sessão e hora de voltar",
+    "Pedido de avaliação no Google depois do atendimento"
+   ]
+  }
+ ],
+ "notaPartes": "A demonstração que mandei junto mostra as duas partes funcionando com dados de exemplo.",
+ "prazo": "4 semanas",
+ "cronograma": [
+  [
+   "Semana 1",
+   "Levantamento: tabela de preços, procedimentos, regras de atendimento e jeito de falar da clínica."
+  ],
+  [
+   "Semana 2",
+   "Atendimento automático ligado no WhatsApp e no Instagram, em teste com você."
+  ],
+  [
+   "Semana 3",
+   "Sistema de gestão com os seus clientes, pacotes e agenda, e a parte do Instagram ligada."
+  ],
+  [
+   "Semana 4",
+   "Ajustes, treinamento da equipe e entrega."
+  ]
+ ],
+ "preco": {
+  "implantacao": "R$ 4.000",
+  "pagamento": "50% para iniciar e 50% na entrega, no Pix ou cartão.",
+  "manutencao": "R$ 200/mês",
+  "manutencaoTexto": "Manutenção: ajustes, novas respostas da IA e suporte."
+ },
+ "passos": [
+  "Você me responde com o que achou da demonstração",
+  "Ajusto a proposta ao que a clínica precisa",
+  "Pagamento da entrada e início na mesma semana"
+ ],
+ "validade": "15 dias",
+ "contato": "Qualquer dúvida, é só me chamar no WhatsApp.",
+ "redes": {
+  "titulo": "O Instagram da clínica no automático",
+  "texto": "Vi que o perfil posta pouco e sem dia certo. O sistema cuida disso com você:",
+  "itens": [
+   [
+    "Post todo dia",
+    "A IA cria um post por dia com a cara da clínica, variando entre arte, carrossel e stories com os horários livres da agenda. Você aprova e ele sai no Instagram e no TikTok."
+   ],
+   [
+    "Direct automático",
+    "Quem comenta uma palavra, como \"valor\", recebe a resposta no Direct na hora. Você escolhe se vale pra todo mundo ou só pra quem segue."
+   ],
+   [
+    "Painel do Instagram",
+    "Seguidores, alcance, o que mais deu certo e o melhor dia e horário pra postar, num lugar só."
+   ],
+   [
+    "De olho nos concorrentes",
+    "Todo mês o sistema olha perfis parecidos na cidade e traz uma ideia de post pronta pra você."
+   ]
+  ],
+  "nota": "A demonstração mostra essa parte também, na área Marketing."
+ },
+ "claude": {
+  "nome": "Claude Pro",
+  "texto": "A inteligência que responde os clientes e cria os posts. Você assina no seu nome, direto no site do Claude.",
+  "custo": "US$ 20 por mês"
+ }
+}

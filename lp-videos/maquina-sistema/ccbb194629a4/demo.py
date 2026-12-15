@@ -21,9 +21,15 @@ def valida(c):
     for k in ('modulo', 'ag'):
         for x in d[k]:
             if x['cli'] not in ids: e.append('%s: cliente %s nao existe' % (k, x['cli']))
-    for f in d['fin']:
-        if f[0] not in ids: e.append('fin: cliente %s nao existe' % f[0])
-        if f[4] not in ('pago', 'aberto', 'atraso'): e.append('fin: situacao invalida')
+    if any(len(x) > 3 and x[3] == 'R$' for x in c['stats']): e.append('stats: sem valor em dinheiro (o sistema nao tem financeiro)')
+    m = c.get('mkt', {})
+    for p in m.get('posts', []):
+        if p.get('tipo') not in ('arte', 'carrossel', 'stories'): e.append('mkt.posts: tipo invalido')
+    for a in m.get('automacoes', []):
+        if a.get('gatilho') not in ('post', 'story', 'dm') or not a.get('palavras') or not a.get('dm'): e.append('mkt.automacoes %s: gatilho, palavras e dm' % a.get('nome'))
+        if not isinstance(a.get('seg'), bool): e.append('mkt.automacoes %s: seg tem que ser true/false' % a.get('nome'))
+    for x in m.get('concorrentes', []):
+        if len(x) != 5: e.append('mkt.concorrentes: [perfil, seguidores, posts por semana, o que deu certo, ideia]')
     D = c['docs']
     if D['clientePadrao'] not in [x['nome'] for x in d['cli']]: e.append('docs.clientePadrao nao e um cliente')
     if D['etapaPago'] not in et or any(x not in et for x in D['etapasCom']): e.append('docs: etapa desconhecida')
