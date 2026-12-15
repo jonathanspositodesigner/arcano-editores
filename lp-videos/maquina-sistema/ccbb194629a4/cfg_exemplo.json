@@ -288,7 +288,7 @@
     "etapa": "proposta",
     "area": "Drenagem · 10 sessões",
     "valor": 1500,
-    "nasc": "21/07/1995",
+    "nasc": "10/12/1995",
     "cidade": "Belo Horizonte"
    },
    {
@@ -682,14 +682,6 @@
     "st": "agendada"
    },
    {
-    "id": 2,
-    "cli": 5,
-    "tipo": "Véspera de sessão",
-    "quando": "13/12 10:00",
-    "txt": "Viviane, lembrando: amanhã, 14/12, às 11h, sua 1ª sessão de laser. Venha com a área raspada e sem desodorante.",
-    "st": "agendada"
-   },
-   {
     "id": 3,
     "cli": 5,
     "tipo": "Aniversário",
@@ -698,27 +690,27 @@
     "st": "agendada"
    },
    {
-    "id": 4,
-    "cli": 7,
-    "tipo": "Parcela",
-    "quando": "30/12 10:00",
-    "txt": "Débora, passando pra lembrar da parcela 3 de 3 (R$ 600,00), que vence em 01/01. Qualquer dúvida, me chama.",
+    "id": 2,
+    "cli": 2,
+    "tipo": "Natal",
+    "quando": "24/12 10:00",
+    "txt": "Patrícia, a equipe Bella Pele deseja um Natal leve e cheio de cuidado. Obrigada por estar com a gente este ano.",
     "st": "agendada"
    },
    {
     "id": 5,
     "cli": 9,
-    "tipo": "Hora de voltar",
+    "tipo": "Cliente sumida",
     "quando": "03/01 09:00",
-    "txt": "Sônia, já faz quase 4 meses do seu botox. Quer que eu veja um horário para o retorno?",
+    "txt": "Sônia, faz um tempinho que a gente não se fala. Quer que eu veja um horário pra você?",
     "st": "agendada"
    },
    {
     "id": 6,
     "cli": 6,
-    "tipo": "Pós-sessão",
+    "tipo": "Boas-vindas",
     "quando": "03/12 16:10",
-    "txt": "Aline, sua 3ª sessão foi registrada. Nos próximos 3 dias use só o hidratante e o protetor.",
+    "txt": "Aline, que bom ter você com a gente! Qualquer dúvida é só chamar aqui.",
     "st": "enviada"
    }
   ],
@@ -729,28 +721,23 @@
     1
    ],
    [
-    "Véspera de sessão",
-    "1 dia antes, com o preparo do procedimento",
-    1
-   ],
-   [
-    "Parcela vencendo",
-    "2 dias antes, só para quem tem pacote",
-    1
-   ],
-   [
-    "Cuidados pós-sessão",
-    "Depois de cada sessão, com a sua aprovação",
-    1
-   ],
-   [
-    "Hora de voltar",
-    "Quando o procedimento pede retorno (botox, limpeza)",
-    1
-   ],
-   [
     "Cliente sumida",
-    "60 dias sem vir",
+    "60 dias sem conversar, com a sua aprovação",
+    1
+   ],
+   [
+    "Datas comemorativas",
+    "Natal, Ano Novo e Dia das Mães, com a sua aprovação",
+    1
+   ],
+   [
+    "Boas-vindas",
+    "Logo depois que a pessoa vira cliente",
+    1
+   ],
+   [
+    "Pedir avaliação no Google",
+    "Uma semana depois que vira cliente",
     0
    ]
   ],
@@ -1016,6 +1003,8 @@
    ]
   ],
   "alcanceAnt": 31200,
-  "engaj": 8.1
- }
+  "engaj": 8.1,
+  "sumidos": 7
+ },
+ "anivTexto": "{nome}, feliz aniversário! Que seu novo ciclo venha leve. Um abraço da equipe {negocio}."
 }
