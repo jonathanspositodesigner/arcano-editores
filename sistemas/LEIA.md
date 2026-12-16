@@ -9,3 +9,4 @@ Banco: Supabase "Sistemas" (xmbgkxsvdqkzvygwcdmw). Código do banco e testes: re
 - Telas: Painel (esperando você, para hoje, ensine a IA), Clientes (lista, ficha, mensagem depois), Agenda (se ligada),
   Base da IA, Posts (aprovar, ajuste), Funil (origens, campanhas, links rastreados) e Configurações (só admin).
 - Mudou um arquivo daqui = subir com `?v=N` novo no index.html (cache).
+- Conversa inicial (16/12/2026): popup no Painel, abre sozinho só pro dono de negócio novo; perguntas por ramo em `CV_KITS` (app.js), grava em `instrucoes` pela `conversa_inicial_concluir`. Botão nos cartões "Ensine a atendente".

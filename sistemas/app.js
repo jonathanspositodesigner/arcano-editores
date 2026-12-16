@@ -185,6 +185,7 @@ function btDesenhar() {
 }
 async function render() {
   const meu = ++renderN, app = $('#app');
+  if (CV && (!S.user || CV.hash !== location.hash)) cvSoltar();
   if (!S.user) { app.innerHTML = telaLogin(); ligarLogin(); return; }
   const r = rota();
   if (r[0] === 'n' && r[1]) {
@@ -196,6 +197,7 @@ async function render() {
     catch (e) { html = `<div class="aviso r">${esc(msgErro(e))}</div>`; }
     if (meu !== renderN) return;
     $('.pg').innerHTML = html; depois(tela); btLigar();
+    if (tela === 'painel') { cvTalvez(); cvApontar(); }
     return;
   }
   // fora de um negócio: lista
@@ -407,12 +409,13 @@ const nomeEtapa = k => (etapas().find(e => e[0] === k) || [k, k])[1];
 
 /* Painel */
 TELAS.painel = async () => {
-  const [r, pergs, posts] = await Promise.all([
+  const [r, pergs, posts, cv] = await Promise.all([
     rpc('painel_resumo', { _negocio: N() }),
     q(sb.from('perguntas').select('id,pergunta,motivo,contato,canal,urgente,criado_em,cliente_id,clientes(nome)').eq('negocio_id', N()).eq('status', 'aberta').order('urgente', { ascending: false }).order('criado_em').limit(50)),
-    q(sb.from('posts').select('id', { count: 'exact', head: false }).eq('negocio_id', N()).eq('status', 'aprovar'))
+    q(sb.from('posts').select('id', { count: 'exact', head: false }).eq('negocio_id', N()).eq('status', 'aprovar')),
+    cvLer()
   ]);
-  S.cache.esperando = pergs.length; S.cache.pergs = pergs;
+  S.cache.cv = cv; S.cache.esperando = pergs.length; S.cache.pergs = pergs;
   const pcOk = r.pc_ligado && (Date.now() - new Date(r.pc_ligado)) < 30 * 60e3;
   const esp = pergs.map(p => {
     const nome = p.clientes?.nome || p.contato || 'Cliente', ab = S.abertos.has(String(p.id));
@@ -439,7 +442,8 @@ TELAS.painel = async () => {
       <div class="envio"><input id="ens" placeholder="O que a atendente precisa saber?" autocomplete="off"><button class="btn pri" data-ens aria-label="Ensinar">${ic('send')}</button></div>
       <div class="row small mute" style="margin-top:12px"><span>Extensão no PC: ${pcOk ? '<span class="pill g">ligada</span>' : '<span class="pill r">desligada</span>'}</span>
       ${posts.length ? `<a class="pill a" href="#/n/${N()}/posts">${posts.length} post${posts.length > 1 ? 's' : ''} pra aprovar</a>` : ''}
-      <span>Aprendeu ${r.aprendeu_semana || 0} coisa${r.aprendeu_semana === 1 ? '' : 's'} na semana</span></div></div>
+      <span>Aprendeu ${r.aprendeu_semana || 0} coisa${r.aprendeu_semana === 1 ? '' : 's'} na semana</span></div>
+      <div style="margin-top:12px">${cvBotao(cv)}</div></div>
   </div>`;
 };
 
@@ -645,13 +649,16 @@ TELAS.ajustes = async () => {
   <div style="margin-top:16px">${cartaoHorario(disp)}</div>`;
 };
 TELAS.base = async () => {
-  const [ins, apr] = await Promise.all([
+  const [ins, apr, cv] = await Promise.all([
     q(sb.from('instrucoes').select('*').eq('negocio_id', N()).eq('ativo', true).order('ordem').order('id')),
-    q(sb.from('aprendizado').select('*').eq('negocio_id', N()).eq('ativo', true).order('quando', { ascending: false }).limit(200))
+    q(sb.from('aprendizado').select('*').eq('negocio_id', N()).eq('ativo', true).order('quando', { ascending: false }).limit(200)),
+    cvLer()
   ]);
+  S.cache.cv = cv;
   const ed = S.cache.baseEd;
   return `<div class="card cp"><h2>Ensine a atendente</h2><p class="mute small" style="margin:4px 0 0">Escreva do jeito que você explicaria pra uma pessoa nova da equipe.</p>
-    <div class="envio"><input id="ens" placeholder="Ex.: A avaliação é grátis e dura 30 minutos." autocomplete="off"><button class="btn pri" data-ens aria-label="Ensinar">${ic('send')}</button></div></div>
+    <div class="envio"><input id="ens" placeholder="Ex.: A avaliação é grátis e dura 30 minutos." autocomplete="off"><button class="btn pri" data-ens aria-label="Ensinar">${ic('send')}</button></div>
+    <div style="margin-top:12px">${cvBotao(cv)}</div></div>
   <div class="card"><div class="ch"><h2>O que a atendente sabe</h2><span class="mute small">${ins.length}</span></div><div class="lista">
     ${ins.map(i => ed === i.id ? `<div class="cp"><textarea id="ed_${i.id}">${esc(i.texto)}</textarea><div class="row" style="margin-top:8px"><button class="btn pri sm" data-insalva="${i.id}">Salvar</button><button class="btn sm" data-ined="">Cancelar</button></div></div>`
       : `<div class="li"><div class="grow">${esc(i.texto)}</div><button class="btn sm" data-ined="${i.id}" aria-label="Editar">${ic('pen')}</button><button class="btn sm perigo" data-indel="${i.id}" aria-label="Excluir">${ic('x')}</button></div>`).join('') || '<div class="vazio">Nada cadastrado ainda. Comece pelos serviços, preços, horário e endereço.</div>'}</div></div>
@@ -1984,6 +1991,242 @@ CONFIG.equipe = async () => {
     <div><button class="btn pri">Criar login</button></div><p class="mute small" style="margin:0">Você define o e-mail e a senha. Com eles a pessoa entra no painel e na extensão do WhatsApp. Se o e-mail já tiver conta, a senha é trocada pela nova.</p></form></div>`;
 };
 
+/* ═════════ Conversa inicial (dono, 16/12/2026): a atendente conhece o negócio ═════════
+   Na 1ª vez que o dono entra no Painel, um popup puxa papo: uma pergunta por vez, de acordo com o tipo de negócio
+   (CV_KITS; ramo fora da lista cai nas perguntas gerais, já falando o nome do ramo). O que o sistema já sabe, ela só
+   confirma. No fim mostra as regras, grava em `instrucoes` e aponta o "Ensine a atendente". Não depende do PC nem da
+   extensão. Fica em `conversa_inicial`: sem linha = negócio novo (abre sozinha); pausada/pronta/dispensada = só no botão. */
+// [nome no botão, como reconhecer (sem acento), serviços, preço, 3 perguntas do ramo [assunto, pergunta, exemplo]]
+const CV_KITS = [
+  ['Oficina ou carro', /automotiv|oficina|mecanic|lava.?(jato|rapido)|funilaria|pneu|auto.?center/, ['Que serviços vocês fazem aí na oficina, e em que tipo de carro ou moto?', 'Ex.: revisão, freio, suspensão; carro nacional'], ['Orçamento: eu posso passar algum preço ou precisa ver o carro antes?', 'Ex.: só depois de avaliar; a avaliação é grátis'], [
+    ['O que pedir antes do orçamento', 'O que eu já peço pro cliente pra adiantar o orçamento?', 'Ex.: modelo, ano e o que está acontecendo'],
+    ['Prazo e entrega do carro', 'Quanto tempo o carro costuma ficar aí? Vocês buscam e levam?', 'Ex.: revisão sai no mesmo dia; não buscamos'],
+    ['Peças e garantia', 'E peça e garantia, como funciona? O cliente pode levar a peça dele?', 'Ex.: garantia de 90 dias; não usamos peça do cliente']]],
+  ['Pet shop ou veterinária', /\bpets?\b|veterin|banho e tosa|\btosa/, ['O que vocês fazem pelos bichinhos aí?', 'Ex.: banho, tosa, consulta, vacina, ração'], ['Como é o preço? Muda pelo porte ou pela raça?', 'Ex.: banho P R$ 50, M R$ 65, G R$ 90'], [
+    ['O que perguntar sobre o pet', 'O que eu pergunto do pet antes de marcar?', 'Ex.: raça, porte, idade e se é bravinho'],
+    ['Buscar e levar o pet', 'Vocês buscam e levam o pet em casa? Como funciona?', 'Ex.: sim, no centro, R$ 10'],
+    ['Emergência e vacina', 'Se alguém chegar com emergência ou perguntar de vacina, o que eu faço?', 'Ex.: emergência me chama na hora; pro banho tem que estar vacinado']]],
+  ['Salão ou barbearia', /barbe(aria|iro)|cabel|salao(?! de (fest|event))|manicure|\bunhas?\b|maqui(agem|ador)/, ['O que o pessoal faz aí com vocês?', 'Ex.: corte, barba, coloração, manicure'], ['Me passa os preços? Os que mudam conforme o cabelo, me fala como eu explico.', 'Ex.: corte R$ 40; coloração só avaliando'], [
+    ['Profissionais', 'Quem atende aí? O cliente pode escolher com quem quer fazer?', 'Ex.: Ana faz cor, Bia faz unha; pode escolher'],
+    ['Encaixe e atraso', 'E se a pessoa atrasar ou quiser um encaixe, como fica?', 'Ex.: 10 min de tolerância; encaixe só comigo'],
+    ['Pacotes e noivas', 'Tem pacote, plano mensal ou atendimento de noiva e festa?', 'Ex.: plano de 4 cortes por R$ 140']]],
+  ['Estética', /estetic|sobrancelh|cilios|micropig|depila|\bspa\b|massag|limpeza de pele|beleza/, ['Quais procedimentos você faz?', 'Ex.: limpeza de pele, peeling, drenagem'], ['Sobre preço: eu já posso passar o valor ou só depois da avaliação?', 'Ex.: limpeza de pele R$ 120; o resto só na avaliação'], [
+    ['Avaliação', 'Como funciona a sua avaliação? É paga? Quanto tempo dura?', 'Ex.: é grátis e dura 30 minutos'],
+    ['Preparo e cuidados', 'Tem algum preparo antes ou cuidado depois que eu preciso avisar?', 'Ex.: vir sem maquiagem; não tomar sol por 3 dias'],
+    ['Quem não pode fazer', 'Tem alguém que não pode fazer algum procedimento, ou que precisa falar com você antes?', 'Ex.: grávida e quem usa ácido falam comigo antes']]],
+  ['Dentista', /dentist|odont|ortodon/, ['Quais tratamentos vocês fazem na clínica?', 'Ex.: limpeza, canal, aparelho, implante'], ['Se perguntarem o preço, eu falo o quê?', 'Ex.: só depois da avaliação'], [
+    ['Primeira consulta', 'Como é a primeira consulta? É paga? O que a pessoa precisa levar?', 'Ex.: avaliação grátis, levar exame se tiver'],
+    ['Convênios', 'Vocês aceitam convênio? Quais?', 'Ex.: só particular, com recibo pra reembolso'],
+    ['Dor e urgência', 'Se alguém chegar com dor, o que eu faço?', 'Ex.: oferece encaixe no mesmo dia e me chama']]],
+  ['Clínica ou saúde', /clinica|medic|psicolog|nutri|fisio|terapeut|fonoaud|consultorio/, ['Quais atendimentos você faz?', 'Ex.: consulta, retorno, sessão de fisioterapia'], ['Qual o valor da consulta? Eu posso falar ou prefere que eu te chame?', 'Ex.: R$ 250, retorno em 30 dias sem custo'], [
+    ['Convênios e reembolso', 'Atende convênio? Quais? Dá recibo pra reembolso?', 'Ex.: só particular, com recibo'],
+    ['Presencial ou online', 'O atendimento é presencial, online ou os dois? Quanto tempo dura?', 'Ex.: os dois, 50 minutos'],
+    ['Remarcar e urgência', 'Como fica se a pessoa precisar remarcar? E se for urgência?', 'Ex.: remarcar com 24h; urgência procura o pronto-socorro']]],
+  ['Comida ou restaurante', /restaurante|lanch|pizz|hamburg|marmit|\bacai|confeit|\bdoces?\b|\bbolos?\b|padaria|delivery|cafeteria|\bbar\b|churrasc|comida|salgad|sorvet/, ['O que tem de bom aí? Me conta o que vocês vendem, e o link do cardápio se tiver.', 'Ex.: pizza, porção e bebida; cardápio em...'], ['Me passa os preços principais, ou eu mando sempre o cardápio?', 'Ex.: manda o cardápio; combo do dia R$ 35'], [
+    ['Entrega', 'Vocês entregam? Em quais bairros, quanto custa e em quanto tempo chega?', 'Ex.: cidade toda, R$ 5, uns 40 minutos'],
+    ['Como pedir', 'Como o cliente faz o pedido? Eu já posso anotar por aqui?', 'Ex.: anota o pedido, o endereço e a forma de pagar'],
+    ['Reserva e encomenda', 'Tem reserva de mesa ou encomenda? Com quanto tempo antes?', 'Ex.: bolo com 3 dias; reserva até as 18h']]],
+  ['Advocacia', /advoca|advogad|juridic/, ['Em quais áreas você atua?', 'Ex.: família, trabalhista, criminal'], ['Se perguntarem de honorários, o que eu respondo?', 'Ex.: só depois da consulta'], [
+    ['Primeira consulta', 'Como é a primeira conversa com você? É paga? Presencial ou online?', 'Ex.: consulta de R$ 200, online ou no escritório'],
+    ['O que pedir do caso', 'O que eu posso perguntar do caso antes de passar pra você?', 'Ex.: nome, cidade e um resumo, sem documentos'],
+    ['Urgência', 'O que é urgência pra você e tem que chegar na hora?', 'Ex.: prisão, prazo vencendo, audiência amanhã']]],
+  ['Academia ou personal', /academia|personal|crossfit|pilates|\byoga|treino|\blutas?\b|jiu/, ['Quais aulas ou modalidades vocês têm?', 'Ex.: musculação, funcional, spinning'], ['Quais são os planos e os valores?', 'Ex.: mensal R$ 99, trimestral R$ 270'], [
+    ['Aula experimental', 'Tem aula experimental? Como a pessoa marca?', 'Ex.: 1 aula grátis, com horário marcado'],
+    ['Matrícula e cancelamento', 'Tem matrícula? E pra cancelar ou trancar, como é?', 'Ex.: sem matrícula; avisar 30 dias antes'],
+    ['O que precisa pra começar', 'O que a pessoa precisa levar ou ter pra começar?', 'Ex.: toalha, tênis e atestado']]],
+  ['Escola ou curso', /escola|\bcursos?\b|\baulas?\b|profess|idioma|ingles|\bensin/, ['Quais cursos ou aulas vocês oferecem?', 'Ex.: inglês pra adulto e criança'], ['Quanto custa? Tem matrícula ou material à parte?', 'Ex.: R$ 180 por mês, material R$ 90'], [
+    ['Turmas e formato', 'Como são as turmas? Presencial, online, que horários?', 'Ex.: até 8 alunos, à noite e no sábado'],
+    ['Aula de teste', 'Dá pra fazer uma aula de teste antes?', 'Ex.: sim, a primeira é grátis'],
+    ['Matrícula e certificado', 'Como a pessoa se matricula? Tem certificado no fim?', 'Ex.: manda nome e CPF; tem certificado']]],
+  ['Imobiliária', /imobili|imove(l|is)/, ['Você trabalha com venda, aluguel ou os dois? Que tipo de imóvel e em que região?', 'Ex.: casa e lote, venda e aluguel, no centro'], ['Sobre valores: eu posso falar o preço do imóvel ou passo pra você?', 'Ex.: pode falar o preço do anúncio; desconto é comigo'], [
+    ['O que perguntar ao interessado', 'O que eu pergunto pra saber o que a pessoa procura?', 'Ex.: bairro, quartos e até quanto quer pagar'],
+    ['Visita', 'Como funciona pra marcar uma visita?', 'Ex.: de segunda a sábado, sempre com o corretor'],
+    ['Documentos e financiamento', 'O que a pessoa precisa pra alugar ou financiar?', 'Ex.: renda de 3x o aluguel; fiador ou caução']]],
+  ['Festa, evento ou foto', /fotograf|filmag|\bvideos?\b|evento|buffet|\bfestas?\b|decorac|\bbanda\b|\bdj\b|cerimonial/, ['O que você faz e pra que tipo de evento?', 'Ex.: foto e vídeo de casamento e aniversário'], ['Tem pacote com valor, ou cada orçamento é de um jeito?', 'Ex.: a partir de R$ 800; o certo só com a data'], [
+    ['O que pedir pro orçamento', 'O que eu preciso perguntar pra você montar o orçamento?', 'Ex.: data, cidade, horário e nº de convidados'],
+    ['Reserva da data', 'Como a pessoa garante a data?', 'Ex.: contrato e 30% de sinal'],
+    ['Viagem e prazo', 'Você atende em outra cidade? E o prazo de entrega?', 'Ex.: sim, com taxa; fotos em 30 dias']]],
+  ['Pousada ou hotel', /pousada|hotel|\bchales?\b|hostel|hospedagem/, ['Que quartos vocês têm e o que tem na hospedagem?', 'Ex.: casal e família, café da manhã, piscina'], ['Como são as diárias? Mudam no feriado?', 'Ex.: casal R$ 220; feriado é pacote'], [
+    ['Entrada e saída', 'Qual o horário de entrada e de saída?', 'Ex.: entra às 14h, sai até as 12h'],
+    ['Reserva e cancelamento', 'Como garante a reserva, e se cancelar?', 'Ex.: 50% de sinal; devolve até 7 dias antes'],
+    ['Crianças e pets', 'Criança paga? Pode levar pet?', 'Ex.: até 5 anos não paga; pet pequeno pode']]],
+  ['Serviço em casa ou obra', /eletric|encanad|pintor|pedreiro|reforma|ar.?condicionado|marcen|construc|limpeza|dedetiz|vidrac|serralh|jardin/, ['Quais serviços você faz?', 'Ex.: instalação, manutenção e limpeza de ar'], ['Como funciona o orçamento? Eu posso passar algum valor?', 'Ex.: visita grátis; instalação a partir de R$ 400'], [
+    ['Onde atende', 'Em quais bairros ou cidades você atende? Cobra deslocamento?', 'Ex.: a cidade toda, sem taxa'],
+    ['O que pedir antes da visita', 'O que eu já peço pro cliente antes da visita?', 'Ex.: endereço, foto do lugar e o problema'],
+    ['Prazo e garantia', 'Em quanto tempo você costuma ir, e tem garantia?', 'Ex.: em até 2 dias; garantia de 3 meses']]],
+  ['Loja', /\blojas?\b|roupa|calcad|boutique|\botica|joia|\bmove(l|is)\b|presente|cosmetic|perfum|acessorio|celular|eletron/, ['O que você vende aí na loja?', 'Ex.: roupa feminina do P ao GG'], ['Sobre preço: eu posso falar, ou mando o catálogo?', 'Ex.: pode falar; catálogo em...'], [
+    ['Entrega e envio', 'Você entrega ou envia? Pra onde, quanto custa?', 'Ex.: na cidade grátis; Correios pro Brasil'],
+    ['Troca e devolução', 'Como funciona a troca?', 'Ex.: em até 7 dias, com etiqueta'],
+    ['Estoque e reserva', 'Se perguntarem se tem um tamanho ou modelo, o que eu faço? Dá pra reservar?', 'Ex.: me chama pra conferir; reservo por 24h']]]
+];
+const cvLimpa = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const cvKit = tipo => { const t = cvLimpa(tipo); return CV_KITS.find(k => cvLimpa(k[0]) === t) || CV_KITS.find(k => k[1].test(t)) || null; };
+const cvGeral = tipo => { const t = tipo ? `"${tipo}"` : 'seu negócio'; return [null, null, [tipo ? `Legal! E em ${t}, o que você oferece, exatamente?` : 'O que você vende ou faz, exatamente?', 'Ex.: os produtos ou serviços principais'], ['Sobre preço: o que eu posso falar pros clientes?', 'Ex.: pode passar a tabela; desconto é comigo'], [
+  ['Como o cliente compra ou contrata', 'Como funciona pra fechar com você, do começo ao fim?', 'Ex.: conversa, orçamento, sinal e marca o dia'],
+  ['O que perguntar ao cliente', 'O que eu preciso perguntar pro cliente antes de passar pra você?', 'Ex.: nome, cidade e o que ele precisa'],
+  ['Dúvida mais comum', 'Qual é a dúvida que mais chega, e o que você costuma responder?', 'Ex.: "Tem garantia?" Sim, de 3 meses']]]; };
+const CV_NEG = /^(n(a|ã)o( (tem|sei|tenho))?( (nada|nenhum|nenhuma))?|nada|nenhum|nenhuma|por enquanto n(a|ã)o|-)[.!]?$/i;
+
+let CV = null; // { neg, hash, linha, ins, fase, rascunho, regras, gravando, pensa, tempo }
+const cvVazia = () => ({ situacao: 'andando', respostas: [], anteriores: {}, regras_ids: [] });
+const cvLer = async () => (await q(sb.from('conversa_inicial').select('*').eq('negocio_id', N()).limit(1)))[0] || null;
+const cvTipo = l => { const r = (l.respostas || [])[0]; return r ? (r.conf ? r.conf : r.r) || '' : ''; };
+// Ao refazer: o que ele tinha respondido antes. Mudou de ramo = as 3 perguntas do ramo são outras, não aproveita.
+function cvAnt(l, k) { const a = l.anteriores || {}, t = cvTipo(l); if (/^ramo/.test(k) && a.tipo && t && cvKit(t) !== cvKit(a.tipo)) return ''; return a[k] || ''; }
+// A lista tem sempre o mesmo tamanho em qualquer ramo: a posição = quantas respostas já foram
+function cvPassos(l) {
+  const m = S.neg.marca || {}, sub = m.sub || m.nicho || '', tipo = cvTipo(l), k = cvKit(tipo) || cvGeral(tipo);
+  const serv = CV.ins.filter(i => /^Serviço: /.test(i.texto)).map(i => i.texto.slice(9).split(' – ')[0].trim());
+  const conf = (sabe, t) => sabe ? { conf: sabe, pergunta: t } : {};
+  const L = [
+    { k: 'tipo', assunto: 'Tipo de negócio', pergunta: 'Pra começar: que tipo de negócio você tem?', ex: 'Escreva do seu jeito', ops: CV_KITS.map(x => x[0]), ...conf(sub, `Pra começar: vi aqui que você trabalha com "${sub}". É isso mesmo?`), ...(sub ? { ops: null } : {}) },
+    { k: 'servicos', assunto: 'Serviços e produtos', neg: 1, pergunta: k[2][0], ex: k[2][1], ...conf(serv.join(', '), `Já tenho anotado que você faz: ${serv.join(', ')}. Tá completo ou falta alguma coisa?`), ...(serv.length ? { assunto: 'Mais sobre os serviços', sim: 'Tá completo', ex: 'Escreva o que falta ou o que mudou' } : {}) },
+    { k: 'preco', assunto: 'Preços', pergunta: k[3][0], ex: k[3][1] },
+    ...k[4].map((x, i) => ({ k: 'ramo' + (i + 1), assunto: x[0], pergunta: x[1], ex: x[2] })),
+    { k: 'horario', assunto: 'Horário de atendimento', pergunta: 'Quais dias e horários vocês atendem?', ex: 'Ex.: segunda a sexta, 8h às 18h; sábado até 12h', ...conf(m.horario, `O horário de atendimento que eu tenho é: ${m.horario}. Tá certo?`), troca: /^Horário de atendimento: / },
+    { k: 'endereco', assunto: 'Endereço', pergunta: 'Onde fica? Se não tiver lugar fixo, me fala como você atende.', ex: 'Ex.: Rua das Flores, 10, Centro; ou só online', ...conf(m.endereco, `E o endereço é este aqui: ${m.endereco}. Continua o mesmo?`), troca: /^Endereço: / },
+    { k: 'pagamento', assunto: 'Formas de pagamento', pergunta: 'Como o pessoal pode pagar?', ex: 'Toque nas opções e complete se quiser', ops: ['Pix', 'Dinheiro', 'Cartão de débito', 'Cartão de crédito', 'Parcelado no cartão', 'Boleto'], multi: 1 },
+    { k: 'nunca', assunto: 'Nunca fale nem prometa isto aos clientes', neg: 1, pergunta: 'Tem alguma coisa que eu nunca posso falar ou prometer pro cliente?', ex: 'Ex.: nunca dar desconto nem garantir resultado', ops: ['Nada por enquanto'] },
+    { k: 'chamar', assunto: 'Pare e chame o dono quando', neg: 1, pergunta: 'E quando é que eu paro tudo e te chamo?', ex: 'Ex.: reclamação, desconto, cliente bravo', ops: ['Reclamação', 'Pedido de desconto', 'Cancelamento', 'Quando pedirem pra falar com uma pessoa'], multi: 1 },
+    { k: 'tom', assunto: 'Jeito de falar com os clientes', pergunta: 'Última! Como você quer que eu fale com os seus clientes?', ex: 'Ou me explique do seu jeito', ops: ['Bem informal, como amiga', 'Simpática e direta', 'Mais formal'] }
+  ];
+  return L.map(p => { if (p.troca && p.conf) p.assunto += ' (atualizado pelo dono, vale este)';
+    if (p.conf && cvAnt(l, p.k)) { // ao refazer, vale o que ele já tinha respondido, não o cadastro
+       p.conf = null; if (p.k !== 'servicos') p.pergunta = { tipo: 'Pra começar: que tipo de negócio você tem?', horario: 'Quais dias e horários vocês atendem?', endereco: 'Onde fica? Se não tiver lugar fixo, me fala como você atende.' }[p.k]; }
+    return p; });
+}
+const CV_OK = ['Boa, anotei.', 'Entendi!', 'Show, já guardei.', 'Perfeito.', 'Anotado aqui.', 'Ah, bom saber.', 'Beleza!'];
+const CV_PULA = ['Sem problema, vamos pra próxima.', 'Tranquilo, depois você me conta.'];
+const cvRosto = (cl = '') => `<span class="cv-rosto ${cl}" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="23"/><g class="o"><ellipse cx="17" cy="21" rx="2.6" ry="3.6"/><ellipse cx="31" cy="21" rx="2.6" ry="3.6"/></g><path d="M15.5 29.5c2.4 3.6 5.3 5 8.500 5s6.100-1.400 8.500-5"/></svg></span>`;
+
+// Botão que fica nos cartões "Ensine a atendente" (Painel e Base)
+function cvBotao(l) {
+  const n = (l?.respostas || []).length, s = l?.situacao;
+  const t = !l ? 'Fazer a conversa inicial' : ['andando', 'pausada'].includes(s) ? (n ? `Continuar a conversa inicial (${n} de 12)` : 'Fazer a conversa inicial') : 'Refazer a conversa inicial';
+  return `<button class="btn sm" data-cvabre="${s === 'pronta' ? 'refaz' : ''}">${t}</button>`;
+}
+// Chamado depois de desenhar o Painel: abre sozinha só pro dono, em negócio que ainda não conversou
+function cvTalvez() { const l = S.cache.cv; if (S.papel === 'dono' && !CV && (!l || l.situacao === 'andando')) void cvAbrir(false); }
+async function cvAbrir(refaz) {
+  if (CV) return; const meu = CV = { neg: N(), hash: location.hash, fase: 'chat', ins: [], rascunho: null };
+  try {
+    const [l, ins] = await Promise.all([cvLer(), q(sb.from('instrucoes').select('id,texto').eq('negocio_id', N()).eq('ativo', true).order('ordem').order('id'))]);
+    if (CV !== meu) return;
+    // regras que vieram da conversa anterior não contam como "já sei": elas é que vão ser trocadas
+    const minhas = new Set((l?.regras_ids || []).map(Number)); CV.ins = ins.filter(i => !minhas.has(+i.id)); CV.linha = l || cvVazia();
+    if (refaz && l?.situacao === 'pronta') { const ant = {}; (l.respostas || []).forEach(r => { if (r.r && !r.conf) ant[r.k] = r.r; }); await cvGravar({ situacao: 'andando', respostas: [], anteriores: ant }); }
+    else if (l && l.situacao !== 'andando') await cvGravar({ situacao: 'andando' });
+    if (CV !== meu) return;
+    if (CV.linha.respostas.length >= cvPassos(CV.linha).length) cvIrResumo();
+  } catch (e) { if (CV === meu) CV = null; return aviso(msgErro(e), true); }
+  const d = document.createElement('div'); d.className = 'cv-fundo'; d.id = 'cv'; d.innerHTML = '<div class="cv" role="dialog" aria-modal="true" aria-label="Conversa inicial com a atendente"></div>';
+  document.body.appendChild(d); d.addEventListener('click', cvClique); d.addEventListener('keydown', cvTecla);
+  cvDesenhar();
+}
+async function cvGravar(m) {
+  const n = { ...CV.linha, ...m, negocio_id: CV.neg }, neg = CV.neg;
+  await q(sb.from('conversa_inicial').upsert({ negocio_id: neg, situacao: n.situacao, respostas: n.respostas, anteriores: n.anteriores || {}, atualizado_em: new Date().toISOString() }, { onConflict: 'negocio_id' }));
+  if (CV?.neg === neg) CV.linha = n; S.cache.cv = n;
+}
+function cvSoltar() { if (!CV) return; clearTimeout(CV.tempo); CV = null; document.getElementById('cv')?.remove(); }
+async function cvFechar() {
+  if (!CV || CV.gravando) return; const acabou = CV.fase === 'fim';
+  if (!acabou) { try { await cvGravar({ situacao: 'pausada' }); } catch { /* sem internet: fecha assim mesmo, as respostas já estão salvas */ } }
+  cvSoltar(); if (!acabou) aviso('Paramos por aqui. Pra continuar, use o botão em "Ensine a atendente".'); render();
+}
+function cvIrResumo() {
+  const l = CV.linha;
+  // pulou ou nem chegou na pergunta ao refazer: o que ele já tinha ensinado continua valendo
+  CV.regras = cvPassos(l).map(p => { const r = l.respostas.find(x => x.k === p.k); return { k: p.k, p, r: r?.conf ? '' : r?.r || cvAnt(l, p.k) }; })
+    .filter(({ r, p }) => r && !(p.neg && (CV_NEG.test(r.trim()) || r === 'Nada por enquanto')))
+    .map(({ k, p, r }) => ({ k, texto: `${p.assunto}: ${r.replace(/\s*\n+\s*/g, '; ')}` }));
+  CV.fase = 'resumo';
+}
+function cvDesenhar() {
+  const box = document.querySelector('#cv .cv'); if (!box || !CV) return;
+  box.innerHTML = CV.fase === 'chat' ? cvChat() : CV.fase === 'resumo' ? cvResumo() : cvFim();
+  const t = box.querySelector('#cv-txt'); if (t) { const cresce = () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 130) + 'px'; }; t.oninput = cresce; cresce(); if (window.innerWidth > 860) t.focus(); }
+  else box.querySelector('.cv-foco')?.focus();
+  const m = box.querySelector('.cv-msgs'); if (m) m.scrollTop = CV.fase === 'chat' ? m.scrollHeight : 0;
+}
+const cvTopo = (sub, pct) => `<div class="cv-top">${cvRosto(CV.pensa ? 'pensa' : '')}<div class="grow"><b>Sua atendente</b><small>${sub}</small></div>${CV.fase === 'fim' ? '' : `<button class="btn sm" data-cvx>Continuar depois</button>`}</div><div class="cv-barra"><i style="width:${pct}%"></i></div>`;
+function cvChat() {
+  const l = CV.linha, ps = cvPassos(l), n = l.respostas.length, p = ps[n];
+  const ia = t => `<div class="ci-m ia"><div class="ci-b">${esc(t)}</div></div>`;
+  let h = ia(l.regras_ids?.length ? 'Oi de novo! Vamos atualizar o que eu sei do seu negócio. O que você já tinha me falado aparece escrito, é só mudar o que precisar.' : 'Oi! Eu sou a sua atendente, prazer. Antes de sair conversando com os seus clientes, quero conhecer o seu negócio. São 12 perguntinhas, uma de cada vez, e dá pra pular.');
+  l.respostas.forEach((r, i) => { h += ia(r.p) + `<div class="ci-m eu"><div class="ci-b ${r.r ? '' : 'cv-pulou'}">${esc(r.r || 'Pular essa')}</div></div>`;
+    if (i < n - 1 || !CV.pensa) h += ia(r.r ? CV_OK[i % CV_OK.length] : CV_PULA[i % 2]); });
+  if (CV.pensa) return cvTopo('digitando...', Math.round(n / ps.length * 100)) + `<div class="ci-msgs cv-msgs">${h}<div class="ci-m ia"><div class="ci-b ci-pensando"><span></span><span></span><span></span></div></div></div>`;
+  h += `<div class="ci-m ia cv-nova"><div class="ci-b">${esc(p.pergunta)}</div></div>`;
+  const texto = CV.rascunho ?? (p.conf ? '' : cvAnt(l, p.k));
+  const ops = p.conf ? `<button class="btn pri cv-op" data-cvsim>${p.sim || 'É isso mesmo'}</button>` : (p.ops || []).map(o => `<button class="btn cv-op" data-cvop="${esc(o)}">${esc(o)}</button>`).join('');
+  return cvTopo(`Pergunta ${n + 1} de ${ps.length}`, Math.round(n / ps.length * 100)) + `<div class="ci-msgs cv-msgs" aria-live="polite">${h}</div>
+    ${ops ? `<div class="cv-ops">${ops}</div>` : ''}
+    <div class="ci-envio"><textarea id="cv-txt" rows="1" maxlength="1500" placeholder="${esc(p.conf ? (p.k === 'servicos' ? p.ex : 'Se mudou, escreva como é') : p.ex)}" aria-label="Sua resposta">${esc(texto)}</textarea><button class="btn pri" data-cvenvia aria-label="Enviar">${ic('send')}</button></div>
+    <div class="cv-pe"><button class="btn sm" data-cvpula>Pular essa</button>${n ? '<button class="btn sm" data-cvvolta>Corrigir a anterior</button><span class="grow"></span><button class="btn sm" data-cvja>Terminar por aqui</button>' : ''}</div>`;
+}
+function cvResumo() {
+  const r = CV.regras, refez = CV.linha.regras_ids?.length;
+  return cvTopo('Confere pra mim?', 100) + `<div class="ci-msgs cv-msgs"><div class="ci-m ia"><div class="ci-b">${r.length ? 'Prontinho! Olha o que eu entendi. Se algo ficou torto, é só corrigir aqui mesmo.' : 'Você não me passou nada novo dessa vez, e tudo bem. Vou usar só o que eu já sabia.'}</div></div>
+    ${r.map((x, i) => `<div class="cv-regra"><textarea data-cvr="${i}" maxlength="1700" rows="${Math.min(6, Math.ceil(x.texto.length / 52))}" aria-label="Regra ${i + 1}">${esc(x.texto)}</textarea><button class="btn sm" data-cvtira="${i}" aria-label="Tirar">${ic('x')}</button></div>`).join('')}
+    ${refez ? '<div class="mute small">Estas regras entram no lugar das que você passou na conversa anterior. O que você ensinou por fora continua.</div>' : ''}</div>
+    <div class="cv-pe fim"><button class="btn" data-cvvolta>Voltar</button><span class="grow"></span><button class="btn pri cv-foco" data-cvsalva>${r.length ? 'Tá certo, pode anotar' : 'Terminar'}</button></div>`;
+}
+function cvFim() {
+  const n = CV.salvas;
+  return `<div class="cv-confete" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--i:${i};--x:${(i * 37) % 100}%"></i>`).join('')}</div><div class="cv-final">${cvRosto('feliz')}
+    <h2>${n ? 'Anotei tudo!' : 'Tudo certo!'}</h2><p>${n ? `Guardei ${n} regra${n > 1 ? 's' : ''} do seu negócio e já vou usar nas próximas respostas.` : 'Vou atender com o que eu já sabia do seu negócio.'}</p>
+    <p>Se quiser me ensinar mais alguma coisa, é só escrever em <b>Ensine a atendente</b>, aqui no Painel. Tudo o que eu sei fica em <b>Base da atendente</b>, no menu.</p>
+    <div class="row"><button class="btn pri cv-foco" data-cvmostra>Me mostra onde fica</button><button class="btn" data-cvfim>Fechar</button></div></div>`;
+}
+async function cvResponder(r, conf) {
+  if (!CV || CV.gravando || CV.pensa) return; const meu = CV, l = CV.linha, p = cvPassos(l)[l.respostas.length]; if (!p) return;
+  CV.gravando = true;
+  try { await cvGravar({ respostas: [...l.respostas, { k: p.k, p: p.pergunta, r: r || null, ...(conf ? { conf: p.conf } : {}) }] }); }
+  catch (e) { return aviso(msgErro(e), true); } finally { meu.gravando = false; }
+  if (CV !== meu) return; CV.rascunho = null; CV.pensa = true; cvDesenhar();
+  CV.tempo = setTimeout(() => { if (CV !== meu) return; CV.pensa = false; if (CV.linha.respostas.length >= cvPassos(CV.linha).length) cvIrResumo(); cvDesenhar(); }, 750);
+}
+async function cvClique(ev) {
+  const b = ev.target.closest('button'); if (!b || !CV) return; const d = b.dataset, t = document.getElementById('cv-txt');
+  if (CV.gravando) return;
+  document.querySelectorAll('#cv [data-cvr]').forEach(x => { if (CV.regras?.[+x.dataset.cvr]) CV.regras[+x.dataset.cvr].texto = x.value; });
+  if (d.cvx !== undefined || d.cvfim !== undefined) return cvFechar();
+  if (d.cvsim !== undefined) return cvResponder(b.textContent, true);
+  if (d.cvenvia !== undefined) { const v = t.value.trim(); if (!v) { aviso('Escreva a resposta ou toque em "Pular essa".', true); return t.focus(); } return cvResponder(v); }
+  if (d.cvpula !== undefined) return cvResponder(null);
+  if (d.cvop !== undefined) { const p = cvPassos(CV.linha)[CV.linha.respostas.length]; if (!p.multi) return cvResponder(d.cvop);
+    const ja = t.value.split(',').map(x => x.trim()).filter(Boolean), i = ja.findIndex(x => x.toLowerCase() === d.cvop.toLowerCase()); i < 0 ? ja.push(d.cvop) : ja.splice(i, 1);
+    t.value = ja.join(', '); t.oninput(); b.classList.toggle('on', i < 0); return; }
+  if (d.cvvolta !== undefined) { const u = CV.linha.respostas.at(-1); if (!u) { CV.fase = 'chat'; return cvDesenhar(); }
+    CV.gravando = true; const meu = CV; try { await cvGravar({ respostas: CV.linha.respostas.slice(0, -1) }); } catch (e) { return aviso(msgErro(e), true); } finally { meu.gravando = false; }
+    if (CV !== meu) return; CV.rascunho = u.conf ? null : u.r; CV.fase = 'chat'; return cvDesenhar(); }
+  if (d.cvja !== undefined) { cvIrResumo(); return cvDesenhar(); }
+  if (d.cvtira !== undefined) { CV.regras.splice(+d.cvtira, 1); return cvDesenhar(); }
+  if (d.cvsalva !== undefined) {
+    const meu = CV, regras = CV.regras.map(x => ({ ...x, texto: x.texto.trim() })).filter(x => x.texto), ps = cvPassos(CV.linha);
+    // horário ou endereço que o dono corrigiu: a regra antiga sai, pra atendente não ler as duas
+    const tirar = CV.ins.filter(i => ps.some(p => p.troca?.test(i.texto) && regras.some(r => r.k === p.k))).map(i => i.id);
+    CV.gravando = true; b.disabled = true;
+    try {
+      // guarda do jeito que ficou no resumo, pra aparecer igual quando refizer
+      await cvGravar({ respostas: ps.map(p => { const r = regras.find(x => x.k === p.k), a = CV.linha.respostas.find(x => x.k === p.k), pre = p.assunto + ': ';
+        return { k: p.k, p: p.pergunta, r: r ? (r.texto.startsWith(pre) ? r.texto.slice(pre.length) : r.texto) : a?.conf ? a.r : null, ...(a?.conf && !r ? { conf: a.conf } : {}) }; }) });
+      S.cache.cv = await rpc('conversa_inicial_concluir', { _negocio: CV.neg, _regras: regras.map(x => x.texto), _tirar: tirar }); if (CV !== meu) return; CV.salvas = regras.length; CV.fase = 'fim'; }
+    catch (e) { aviso(msgErro(e), true); } finally { meu.gravando = false; b.disabled = false; }
+    if (CV === meu && CV.fase === 'fim') cvDesenhar(); return; }
+  if (d.cvmostra !== undefined) { cvSoltar(); S.cache.cvMostra = true; return vai(`#/n/${N()}/painel`); }
+}
+function cvTecla(ev) {
+  if (ev.key === 'Escape') { ev.preventDefault(); return void cvFechar(); }
+  if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && ev.target.id === 'cv-txt') { ev.preventDefault(); return document.querySelector('#cv [data-cvenvia]')?.click(); }
+  if (ev.key === 'Tab') { const f = [...document.querySelectorAll('#cv button:not(:disabled),#cv textarea')]; if (!f.length) return; const a = document.activeElement;
+    if (ev.shiftKey && a === f[0]) { ev.preventDefault(); f.at(-1).focus(); } else if (!ev.shiftKey && a === f.at(-1)) { ev.preventDefault(); f[0].focus(); } }
+}
+// "Me mostra onde fica": rola até o cartão e dá uma piscada nele
+function cvApontar() { if (!S.cache.cvMostra) return; S.cache.cvMostra = false; const i = document.getElementById('ens'), c = i?.closest('.card'); if (!c) return;
+  c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.add('cv-alvo'); i.focus({ preventScroll: true }); setTimeout(() => c.classList.remove('cv-alvo'), 4500); }
+
 /* ───────── ações (depois de desenhar) ───────── */
 function depois(tela) {
   if (tela === 'concorrentes') ccDesenhar(); else ccSoltar();
@@ -1997,6 +2240,7 @@ function depois(tela) {
         b.disabled = true; await rpc('pergunta_responder', { _id: +d.resp, _resposta: t, _ensinar: $('#en_' + d.resp).checked }); S.abertos.delete(d.resp); aviso('Respondido. Sai pro cliente pelo WhatsApp com o PC ligado.'); return render(); }
       if (d.ign) { await q(sb.from('perguntas').update({ status: 'descartada' }).eq('id', +d.ign)); ofereceDesfazer('Pergunta ignorada.', () => q(sb.from('perguntas').update({ status: 'aberta' }).eq('id', +d.ign))); return render(); }
       if (d.ens !== undefined) { const i = $('#ens'), t = i.value.trim(); if (!t) return; b.disabled = true; await q(sb.from('instrucoes').insert({ negocio_id: N(), texto: t })); i.value = ''; aviso('Entrou na base da atendente.'); return render(); }
+      if (d.cvabre !== undefined) return await cvAbrir(d.cvabre === 'refaz');
       if (d.ined !== undefined) { S.cache.baseEd = d.ined ? +d.ined : null; return render(); }
       if (d.insalva) { const t = $('#ed_' + d.insalva).value.trim(); if (!t) return; await q(sb.from('instrucoes').update({ texto: t }).eq('id', +d.insalva)); S.cache.baseEd = null; aviso('Salvo.'); return render(); }
       if (d.indel) { const id = +d.indel; await q(sb.from('instrucoes').update({ ativo: false }).eq('id', id)); ofereceDesfazer('Instrução excluída.', () => q(sb.from('instrucoes').update({ ativo: true }).eq('id', id))); return render(); }
