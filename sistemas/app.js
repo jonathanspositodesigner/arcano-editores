@@ -578,7 +578,7 @@ TELAS.posts = async (sub) => {
   const perfil = sub[0] === 'perfil';
   const nAprovar = (await q(sb.from('posts').select('id', { count: 'exact', head: false }).eq('negocio_id', N()).eq('status', 'aprovar'))).length;
   const tabs = `<div class="tabsx"><a href="#/n/${N()}/posts" class="${perfil ? '' : 'on'}">Posts para aprovar${nAprovar ? ` <span class="pp-cont">${nAprovar}</span>` : ''}</a><a href="#/n/${N()}/posts/perfil" class="${perfil ? 'on' : ''}">${ic('ig')}Posts do perfil</a></div>`;
-  return tabs + (perfil ? await ppTela() : (await ciCaixa('designer')) + await postsIA());
+  return tabs + (perfil ? await ppTela() : (await ciCaixa('designer')) + `<div id="posts-lista">${await postsIA()}</div>`);
 };
 async function postsIA() {
   const ps = await q(sb.from('posts').select('*').eq('negocio_id', N()).neq('status', 'recusado').order('dia', { ascending: false }).limit(60));
@@ -1360,7 +1360,7 @@ function igPessoas(entradas) {
    ao mandar pra aprovação, vira PNG aqui mesmo e entra em "Posts para aprovar". A social media propõe ações
    (agendar, mudar legenda, automação...) que só acontecem quando o dono confirma. */
 const CI = {
-  designer: { nome: 'Designer de posts', sub: 'Peça um post. Pode mandar foto ou o link de uma pasta do Google Drive.', ph: 'Ex.: carrossel com 5 dicas de cuidado com a pele no verão, usando essas fotos', espera: 'O designer está criando o post. Pode levar até 4 minutos.' },
+  designer: { nome: 'Designer de posts', sub: 'Peça um post. Pode mandar foto ou o link de uma pasta do Google Drive.', ph: 'Ex.: carrossel com 5 dicas de cuidado com a pele no verão, usando essas fotos', espera: 'O designer está trabalhando. O plano sai rápido; criar os cards pode levar até 4 minutos.' },
   social: { nome: 'Social media', sub: 'Ela cuida do Instagram: agenda posts, cria automação, analisa os números.', ph: 'Ex.: agenda os posts aprovados nos melhores horários da semana', espera: 'A social media está pensando...' } };
 const CI_EST = {}; // agente -> { chat, enviando, canal, relogio, anexos: [] }
 async function ciCarregar(ag) {
@@ -1387,26 +1387,37 @@ function ciDesenhar(ag) {
   const e = CI_EST[ag], box = document.getElementById('ci-msgs-' + ag); if (!box || !e) return;
   const msgs = e.chat?.mensagens || [];
   const html = msgs.map((m, k) => {
-    if (m.de === 'eu') return `<div class="ci-m eu"><div class="ci-b">${esc(m.texto || '')}${(m.anexos || []).length ? `<div class="ci-fts">${m.anexos.map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}</div></div>`;
+    if (m.de === 'eu') return `<div class="ci-m eu"><div class="ci-b">${esc(m.mostrar || m.texto || '')}${(m.anexos || []).length ? `<div class="ci-fts">${m.anexos.map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}</div></div>`;
     if (m.erro) return `<div class="ci-m ia"><div class="ci-b erro">Não deu certo: ${esc(m.erro)}<div><button class="btn sm" data-cirefaz>Tentar de novo</button></div></div></div>`;
-    return `<div class="ci-m ia"><div class="ci-b">${esc(m.texto || '').replace(/\n/g, '<br>')}</div>${m.post ? ciPost(m.post, k) : ''}${(m.acoes || []).length ? `<div class="ci-acoes">${m.acoes.map((a, i) => ciAcao(a, k, i)).join('')}</div>` : ''}</div>`;
+    return `<div class="ci-m ia"><div class="ci-b">${esc(m.texto || '').replace(/\n/g, '<br>')}</div>${m.plano ? ciPlano(m.plano, k, msgs) : ''}${m.post ? ciPost(m.post, k) : ''}${(m.acoes || []).length ? `<div class="ci-acoes">${m.acoes.map((a, i) => ciAcao(a, k, i)).join('')}</div>` : ''}</div>`;
   }).join('');
   box.innerHTML = (html || `<div class="ci-vazio mute small">${ag === 'designer' ? 'Diga o post que você quer. Ex.: "uma arte da promoção de dezembro com essa foto" ou "carrossel explicando como funciona o procedimento".' : 'Pergunte ou peça. Ex.: "como foram meus posts esse mês?", "cria uma automação pra quem comentar AGENDA", "agenda os posts aprovados".'}</div>`)
     + (e.enviando ? `<div class="ci-m ia"><div class="ci-b ci-pensando"><span></span><span></span><span></span> ${esc(CI[ag].espera)}</div></div>` : '');
   box.scrollTop = box.scrollHeight;
   box.querySelectorAll('[data-cifr]').forEach(f => ciEncaixar(f));
+  if (ag === 'designer' && !e.salvando) { const k = msgs.map((m, i) => m.post && !m.post.salvo && !m.post.erroSalvar && !(m.post.salvando && Date.now() - m.post.salvando < 5 * 60e3) ? i : -1).filter(i => i >= 0).pop(); if (k != null && k >= 0) setTimeout(() => ciSalvarPost(ag, k), 50); }
   const anx = document.getElementById('ci-anx-' + ag);
   if (anx) anx.innerHTML = (e.anexos || []).map((u, i) => `<span class="ci-anx"><img src="${esc(u)}" alt=""><button data-cianxdel="${i}" aria-label="Tirar">${ic('x')}</button></span>`).join('');
 }
 // Prévia do post do designer, igual ao Instagram, com cada card em HTML de verdade
 const ciDoc = (css, card, st) => `<!doctype html><html><head><meta charset="utf-8">${css || ''}<style>html,body{margin:0;padding:0;overflow:hidden;width:1080px;height:${st ? 1920 : 1350}px;background:#fff}</style></head><body>${card}</body></html>`;
+// Plano do designer: todos os cards descritos, um por um, com o botão "Iniciar a criação"
+function ciPlano(p, k, msgs) {
+  const depois = msgs.slice(k + 1).some(m => m.de === 'eu' || m.post || m.plano);
+  const n = p.cards.length, nome = p.tipo === 'carrossel' ? `Carrossel de ${n} cards` : p.tipo === 'stories' ? `Stories (${n})` : 'Arte';
+  return `<div class="ci-plano"><div class="ci-plano-top"><b>${esc(p.titulo || 'Post')}</b><span class="pill">${nome}</span></div>
+    <div class="ci-plano-g">${p.cards.map((c, i) => `<div class="ci-pc"><span class="ci-pc-n">${i + 1}</span><b>${esc(c.titulo || 'Card ' + (i + 1))}</b><div>${esc(c.texto || '')}</div>${c.visual ? `<small class="mute">${esc(c.visual)}</small>` : ''}</div>`).join('')}</div>
+    ${p.legenda ? `<div class="ci-pc-leg"><small class="mute">Legenda</small>${esc(p.legenda)}</div>` : ''}
+    ${depois ? '' : `<div class="ci-post-ac"><button class="btn pri" data-cicriar="${k}">Iniciar a criação</button><span class="mute small">ou peça uma mudança no plano aqui embaixo</span></div>`}</div>`;
+}
+// Post criado: todos os cards de uma vez; ele já vai sozinho pra "Posts para aprovar"
 function ciPost(p, k) {
-  const st = p.tipo === 'stories', usu = (S.neg.redes || {}).instagram_usuario || S.neg.slug || 'seuperfil';
-  const leg = String(p.legenda || ''), curta = leg.length > 110 ? leg.slice(0, 110).replace(/\s+\S*$/, '') + '...' : '';
-  return `<div class="igp ci-igp ${st ? 'st' : ''}"><div class="igp-top">${awAv((S.neg.redes || {}).instagram_foto || '', usu[0].toUpperCase())}<div class="grow"><b>${esc(usu)}</b><small>${st ? 'Stories' : p.tipo === 'carrossel' ? 'Carrossel' : 'Post'} · ${esc(p.titulo || '')}</small></div></div>
-    <div class="igp-m">${st ? `<div class="igp-bars">${p.cards.map(() => '<i></i>').join('')}</div>` : ''}<div class="igp-trilho" data-igp>${p.cards.map((c, i) => `<div class="igp-sl"><div class="ci-fr" data-cifr="${st ? 1920 : 1350}"><iframe sandbox="allow-same-origin" loading="lazy" srcdoc="${esc(ciDoc(p.css, c, st))}" title="Card ${i + 1}"></iframe></div></div>`).join('')}</div>${p.cards.length > 1 ? `<span class="igp-cont">1/${p.cards.length}</span>` : ''}</div>
-    ${!st ? `<div class="igp-leg small post-leg"><b>${esc(usu)}</b> ${curta ? `<span class="lc">${esc(curta)}</span><span class="lt" hidden>${esc(leg)}</span> <button type="button" class="lnk mute" data-lermais>mais</button>` : esc(leg)}</div>` : ''}
-    <div class="ci-post-ac">${p.salvo ? `<span class="pill g">Mandado pra aprovação</span><a class="btn sm" href="#/n/${N()}/posts">Ver em Posts para aprovar</a>` : `<button class="btn pri" data-cisalva="${k}">Mandar pra aprovação</button><span class="mute small">ou peça uma mudança aqui embaixo</span>`}</div></div>`;
+  const st = p.tipo === 'stories', h = st ? 1920 : 1350;
+  const cards = (p.urls || []).length ? p.urls.map((u, i) => `<div class="ci-card"><span class="ci-pc-n">${i + 1}</span><img src="${esc(u)}" alt="Card ${i + 1}" loading="lazy"></div>`).join('')
+    : p.cards.map((c, i) => `<div class="ci-card"><span class="ci-pc-n">${i + 1}</span><div class="ci-fr" data-cifr="${h}"><iframe sandbox="allow-same-origin" loading="lazy" srcdoc="${esc(ciDoc(p.css, c, st))}" title="Card ${i + 1}"></iframe></div></div>`).join('');
+  const est = p.salvo ? `<span class="pill g">Está em Posts para aprovar</span><button class="btn sm" data-ciir>Ver lá embaixo</button>` : p.erroSalvar ? `<span class="aviso r small">${esc(p.erroSalvar)}</span><button class="btn sm" data-cisalva="${k}">Tentar de novo</button>` : '<span class="mute small ci-gerando">Montando as imagens e mandando pra aprovação...</span>';
+  return `<div class="ci-pronto ${st ? 'st' : ''}"><div class="ci-plano-top"><b>${esc(p.titulo || 'Post')}</b><span class="pill">${p.tipo === 'carrossel' ? p.cards.length + ' cards' : st ? 'Stories' : 'Arte'}</span></div>
+    <div class="ci-cards">${cards}</div>${p.legenda ? `<div class="ci-pc-leg"><small class="mute">Legenda</small>${esc(p.legenda)}</div>` : ''}<div class="ci-post-ac">${est}</div></div>`;
 }
 function ciEncaixar(f) { const w = f.clientWidth || f.parentElement.clientWidth, h = +f.dataset.cifr; const fr = f.querySelector('iframe'); if (!w || !fr) return; fr.style.transform = `scale(${w / 1080})`; f.style.height = (h * w / 1080) + 'px'; }
 // Social media: ações propostas, cada uma só acontece no "Confirmar"
@@ -1431,20 +1442,20 @@ function ciAcao(a, k, i) {
     ${a.feito ? '<span class="pill g">Feito</span>' : `<button class="btn sm ${a.tipo.startsWith('apagar') || a.tipo === 'reprovar_post' ? '' : 'pri'}" data-ciac="${k}:${i}">Confirmar</button>`}</div>`;
 }
 async function ciGravarMsgs(ag) { const e = CI_EST[ag]; await q(sb.from('chats_ia').update({ mensagens: e.chat.mensagens, atualizado_em: new Date().toISOString() }).eq('id', e.chat.id)); }
-async function ciEnviar(ag, texto, { anexos = [], novo = false } = {}) {
+async function ciEnviar(ag, texto, { anexos = [], novo = false, mostrar = '' } = {}) {
   const e = CI_EST[ag] = CI_EST[ag] || { anexos: [] };
   if (!texto && !anexos.length) return;
   // Link de pasta do Google Drive: as fotos vêm pra cá (o Claude e o post usam)
   const drive = String(texto || '').match(/https?:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([\w-]{10,})/);
   if (drive) { try { aviso('Pegando as fotos da pasta...'); const r = await zernio('drive_pasta', { pasta: drive[1] }); anexos = [...anexos, ...(r.imagens || [])].slice(0, 12); if (!(r.imagens || []).length) aviso('Não achei fotos nessa pasta. Ela precisa estar aberta pra "qualquer pessoa com o link".', true); } catch (x) { aviso(msgErro(x), true); } }
-  const msg = { de: 'eu', texto: String(texto || '').slice(0, 2000), anexos, em: new Date().toISOString() };
+  const msg = { de: 'eu', texto: String(texto || '').slice(0, 2000), anexos, em: new Date().toISOString(), ...(mostrar ? { mostrar } : {}) };
   if (!e.chat || novo) { e.chat = await q(sb.from('chats_ia').insert({ negocio_id: N(), agente: ag, titulo: msg.texto.slice(0, 60), mensagens: [msg] }).select().single()); e.neg = N(); ciOuvir(ag); }
   else { e.chat.mensagens = [...(e.chat.mensagens || []), msg]; await ciGravarMsgs(ag); }
   e.enviando = true; ciDesenhar(ag);
   await q(sb.from('pedidos_ia').insert({ negocio_id: N(), tipo: 'chat', texto: (msg.texto || 'imagens').padEnd(3, '.'), contexto: { chat: e.chat.id, agente: ag } }));
   clearTimeout(e.relogio);
   e.relogio = setTimeout(async () => { const r = (await q(sb.from('chats_ia').select('*').eq('id', e.chat.id)))[0]; if (r) e.chat = r;
-    if ((e.chat.mensagens || []).slice(-1)[0]?.de !== 'ia') { e.enviando = false; e.chat.mensagens = [...e.chat.mensagens, { de: 'ia', erro: 'O Claude do computador do atendimento não respondeu. Deixe o WhatsApp aberto com a extensão ligada (versão 1.0.24 ou mais nova).', em: new Date().toISOString() }]; await ciGravarMsgs(ag).catch(() => null); }
+    if ((e.chat.mensagens || []).slice(-1)[0]?.de !== 'ia') { e.enviando = false; e.chat.mensagens = [...e.chat.mensagens, { de: 'ia', erro: 'O Claude do computador do atendimento não respondeu. Deixe o WhatsApp aberto com a extensão ligada (versão 1.0.25 ou mais nova).', em: new Date().toISOString() }]; await ciGravarMsgs(ag).catch(() => null); }
     ciDesenhar(ag); }, ag === 'designer' ? 470e3 : 200e3);
 }
 // Card em HTML vira PNG aqui no navegador (o Instagram precisa de imagem)
@@ -1463,21 +1474,33 @@ async function ciPng(css, card, st) {
     return blob;
   } finally { fr.remove(); }
 }
+// Assim que o post chega, vira imagem e entra em "Posts para aprovar" (mudança pedida depois troca o mesmo post)
 async function ciSalvarPost(ag, k, b) {
-  const e = CI_EST[ag], m = e.chat.mensagens[k], p = m?.post; if (!p || p.salvo) return;
-  b.disabled = true;
+  const e = CI_EST[ag]; if (!e?.chat || e.salvando) return;
+  const fresco = (await q(sb.from('chats_ia').select('mensagens').eq('id', e.chat.id)))[0]; if (fresco) e.chat.mensagens = fresco.mensagens;
+  const m = e.chat.mensagens[k], p = m?.post; if (!p || p.salvo || (p.salvando && Date.now() - p.salvando < 5 * 60e3)) return;
+  e.salvando = true; p.salvando = Date.now(); delete p.erroSalvar; await ciGravarMsgs(ag).catch(() => null); ciDesenhar(ag);
   try {
     const urls = [];
-    for (let i = 0; i < p.cards.length; i++) { b.textContent = `Gerando card ${i + 1} de ${p.cards.length}...`;
+    for (let i = 0; i < p.cards.length; i++) {
+      const el = document.querySelector(`#ci-msgs-${ag} .ci-gerando`); if (el) el.textContent = `Montando o card ${i + 1} de ${p.cards.length}...`;
       const blob = await ciPng(p.css, p.cards[i], p.tipo === 'stories'), cam = `${N()}/posts/ia-${Date.now().toString(36)}-${i + 1}.png`;
       const { error } = await sb.storage.from('posts').upload(cam, blob, { contentType: 'image/png', upsert: false }); if (error) throw error;
       urls.push(sb.storage.from('posts').getPublicUrl(cam).data.publicUrl); }
-    b.textContent = 'Salvando...';
-    const ja = new Set((await q(sb.from('posts').select('dia').eq('negocio_id', N()).neq('status', 'recusado').gte('dia', hojeISO()))).map(x => x.dia));
-    const d = new Date(); d.setDate(d.getDate() + 1); while (ja.has(agISO(d))) d.setDate(d.getDate() + 1);
-    const novo = await q(sb.from('posts').insert({ negocio_id: N(), dia: agISO(d), tipo: p.tipo, titulo: String(p.titulo || 'Post').slice(0, 120), legenda: p.legenda || '', midias: urls, status: 'aprovar' }).select('id').single());
-    p.salvo = novo.id; await ciGravarMsgs(ag); aviso('Pronto: o post está em "Posts para aprovar".'); render();
-  } catch (x) { b.disabled = false; b.textContent = 'Tentar de novo'; aviso('Não consegui gerar o post: ' + msgErro(x), true); }
+    const dados = { tipo: p.tipo, titulo: String(p.titulo || 'Post').slice(0, 120), legenda: p.legenda || '', midias: urls };
+    // Já tinha um post desta conversa esperando aprovação? A versão nova toma o lugar dele.
+    const antigo = [...e.chat.mensagens.slice(0, k)].reverse().find(x => x.post?.salvo)?.post?.salvo;
+    let id = null;
+    if (antigo) id = (await q(sb.from('posts').update({ ...dados, atualizado_em: new Date().toISOString() }).eq('id', antigo).in('status', ['aprovar', 'ajustando', 'erro']).select('id')))[0]?.id || null;
+    if (!id) { const ja = new Set((await q(sb.from('posts').select('dia').eq('negocio_id', N()).neq('status', 'recusado').gte('dia', hojeISO()))).map(x => x.dia));
+      const d = new Date(); d.setDate(d.getDate() + 1); while (ja.has(agISO(d))) d.setDate(d.getDate() + 1);
+      id = (await q(sb.from('posts').insert({ negocio_id: N(), dia: agISO(d), ...dados, status: 'aprovar' }).select('id').single())).id; }
+    // a conversa pode ter sido trocada pelo aviso em tempo real no meio do caminho: grava no objeto atual
+    const pa = e.chat.mensagens[k]?.post || p; pa.salvo = id; pa.urls = urls; delete pa.salvando;
+    await ciGravarMsgs(ag); aviso('O post está em "Posts para aprovar".');
+    const lista = document.getElementById('posts-lista'); if (lista) { lista.innerHTML = await postsIA(); igpLigar(); }
+  } catch (x) { const pa = e.chat.mensagens[k]?.post || p; delete pa.salvando; pa.erroSalvar = 'Não consegui montar as imagens: ' + msgErro(x); await ciGravarMsgs(ag).catch(() => null); }
+  finally { e.salvando = false; ciDesenhar(ag); }
 }
 async function ciFazerAcao(ag, k, i, b) {
   const e = CI_EST[ag], a = e.chat.mensagens[k]?.acoes?.[i]; if (!a || a.feito) return;
@@ -1522,6 +1545,8 @@ function ciLigar() {
         if (d.cirefaz !== undefined) { const ult = [...e.chat.mensagens].reverse().find(m => m.de === 'eu'); if (!ult) return; e.chat.mensagens = e.chat.mensagens.filter(m => !(m.de === 'ia' && m.erro)); await ciGravarMsgs(ag);
           e.enviando = true; ciDesenhar(ag); await q(sb.from('pedidos_ia').insert({ negocio_id: N(), tipo: 'chat', texto: (ult.texto || 'imagens').padEnd(3, '.'), contexto: { chat: e.chat.id, agente: ag } })); return; }
         if (d.cisalva !== undefined) return ciSalvarPost(ag, +d.cisalva, b);
+        if (d.cicriar !== undefined) { if (e.enviando) return; b.disabled = true; return ciEnviar(ag, 'INICIAR A CRIAÇÃO', { mostrar: 'Iniciar a criação' }); }
+        if (d.ciir !== undefined) { document.getElementById('posts-lista')?.scrollIntoView({ behavior: 'smooth' }); return; }
         if (d.ciac) { const [k, i] = d.ciac.split(':').map(Number); return ciFazerAcao(ag, k, i, b); }
         if (d.lermais !== undefined) { const w = b.closest('.post-leg'), ab = w.querySelector('.lt').hidden; w.querySelector('.lt').hidden = !ab; w.querySelector('.lc').hidden = ab; b.textContent = ab ? 'menos' : 'mais'; }
       } catch (x) { aviso(msgErro(x), true); } };
