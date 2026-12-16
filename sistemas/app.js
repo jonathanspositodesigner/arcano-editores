@@ -122,14 +122,14 @@ async function render() {
 function casca(tela, miolo) {
   const n = S.neg, ad = S.admin, m = n?.marca || {};
   const it = (t, icone, nome, extra = '') => `<a href="#/n/${n.id}/${t}" class="${tela === t ? 'on' : ''}">${ic(icone)}${nome}${extra}</a>`;
-  const nome = { painel: 'Painel', clientes: 'Clientes', agenda: 'Agenda', base: 'Base da IA', posts: 'Posts', funil: 'Funil de vendas', config: 'Integração e implantação (só administrador)', instagram: 'Instagram', ajustes: 'Ajustes', automacao: 'Automação' }[tela] || '';
+  const nome = { painel: 'Painel', clientes: 'Clientes', agenda: 'Agenda', base: 'Base da atendente', posts: 'Posts', funil: 'Funil de vendas', config: 'Integração e implantação (só administrador)', instagram: 'Instagram', ajustes: 'Ajustes', automacao: 'Automação' }[tela] || '';
   return `<div class="app"><aside class="side">
     <div class="marca"><div class="mk">${esc(m.sigla || ini(n?.nome))}</div><div><b>${esc(n?.nome || '')}</b><small>${esc(m.sub || '')}</small></div></div>
     <nav class="nav">
       ${it('painel', 'dash', 'Painel', S.cache.esperando ? `<span class="cont">${S.cache.esperando}</span>` : '')}
       ${it('clientes', 'users', 'Clientes')}
       ${n?.agenda_ligada ? it('agenda', 'cal', 'Agenda') : ''}
-      ${it('base', 'book', 'Base da IA')}
+      ${it('base', 'book', 'Base da atendente')}
       ${it('ajustes', 'sliders', 'Ajustes')}
       <div class="lb">Marketing</div>
       ${it('instagram', 'ig', 'Instagram')}
@@ -332,8 +332,8 @@ TELAS.painel = async () => {
     const nome = p.clientes?.nome || p.contato || 'Cliente', ab = S.abertos.has(String(p.id));
     return `<div><button class="esp ${p.urgente ? 'urg' : ''}" data-esp="${p.id}" aria-expanded="${ab}"><span class="dot"></span><b>${esc(nome)}</b><span class="q">${ab ? '' : esc(p.pergunta)}</span><span class="pill">${esc(p.canal)}</span><span class="mute small">${esc(quando(p.criado_em))}</span></button>
     ${ab ? `<div class="aberto"><div class="bolha"><small>${esc(nome)} · ${esc(p.canal)} · ${esc(quando(p.criado_em))}</small>${esc(p.pergunta)}</div>
-      <div class="envio"><input id="rr_${p.id}" placeholder="Sua resposta (vai pro cliente e a IA aprende)" autocomplete="off"><button class="btn pri" data-resp="${p.id}" aria-label="Responder">${ic('send')}</button></div>
-      <div class="row" style="margin-top:10px"><label class="chk small"><input type="checkbox" id="en_${p.id}" checked> A IA aprende essa resposta</label><span class="grow"></span>
+      <div class="envio"><input id="rr_${p.id}" placeholder="Sua resposta (vai pro cliente e a atendente aprende)" autocomplete="off"><button class="btn pri" data-resp="${p.id}" aria-label="Responder">${ic('send')}</button></div>
+      <div class="row" style="margin-top:10px"><label class="chk small"><input type="checkbox" id="en_${p.id}" checked> A atendente aprende essa resposta</label><span class="grow"></span>
       ${p.cliente_id ? `<a class="btn sm" href="#/n/${N()}/clientes/${p.cliente_id}">Ficha</a>` : ''}<button class="btn sm" data-ign="${p.id}">Ignorar</button></div></div>` : ''}</div>`;
   }).join('');
   const hoje = (r.agenda_hoje || []).map(a => `<div class="li"><b style="width:52px">${esc(a.hora)}</b><div class="grow">${esc(a.titulo)}<div class="mute small">${esc(a.cliente || '')}</div></div></div>`).join('');
@@ -341,16 +341,16 @@ TELAS.painel = async () => {
   return `
   <div class="g4">
     <div class="card kpi"><b>${r.conversas_hoje || 0}</b><span>atendimentos hoje</span></div>
-    <div class="card kpi"><b>${r.ia_resolveu || 0}</b><span>a IA resolveu sozinha</span></div>
+    <div class="card kpi"><b>${r.ia_resolveu || 0}</b><span>a atendente resolveu sozinha</span></div>
     <div class="card kpi"><b>${pergs.length}</b><span>esperando você</span></div>
     <div class="card kpi"><b>${r.novos_hoje || 0}</b><span>contatos novos hoje</span></div>
   </div>
   <div class="card"><div class="ch"><h2>Esperando você</h2><span class="pill ${pergs.length ? 'a' : 'g'}">${pergs.length}</span><span class="mute small">Toque pra ver e responder</span></div>
-    <div class="lista">${esp || '<div class="vazio">Nada esperando você. A IA está dando conta.</div>'}</div></div>
+    <div class="lista">${esp || '<div class="vazio">Nada esperando você. A atendente está dando conta.</div>'}</div></div>
   <div class="g2">
     <div class="card"><div class="ch"><h2>Para hoje</h2></div><div class="lista">${hoje || ''}${niver || ''}${(!hoje && !niver) ? '<div class="vazio">Nada marcado pra hoje.</div>' : ''}</div></div>
-    <div class="card cp"><h2>Ensine a IA</h2><p class="mute small" style="margin:4px 0 0">Escreva algo que ela deve saber ou fazer. Ex.: "Aos sábados abrimos até 12h."</p>
-      <div class="envio"><input id="ens" placeholder="O que a IA precisa saber?" autocomplete="off"><button class="btn pri" data-ens aria-label="Ensinar">${ic('send')}</button></div>
+    <div class="card cp"><h2>Ensine a atendente</h2><p class="mute small" style="margin:4px 0 0">Escreva algo que ela deve saber ou fazer. Ex.: "Aos sábados abrimos até 12h."</p>
+      <div class="envio"><input id="ens" placeholder="O que a atendente precisa saber?" autocomplete="off"><button class="btn pri" data-ens aria-label="Ensinar">${ic('send')}</button></div>
       <div class="row small mute" style="margin-top:12px"><span>Extensão no PC: ${pcOk ? '<span class="pill g">ligada</span>' : '<span class="pill r">desligada</span>'}</span>
       ${posts.length ? `<a class="pill a" href="#/n/${N()}/posts">${posts.length} post${posts.length > 1 ? 's' : ''} pra aprovar</a>` : ''}
       <span>Aprendeu ${r.aprendeu_semana || 0} coisa${r.aprendeu_semana === 1 ? '' : 's'} na semana</span></div></div>
@@ -419,7 +419,7 @@ async function telaFicha(id) {
 
 /* Agenda */
 /* Horário de funcionamento por dia (dono, 16/12/2026). Vale pra agenda (horários livres), pro texto
-   que a IA fala e pro modo folga da extensão (fora desses horários a IA atende sozinha). */
+   que a atendente fala e pro modo folga da extensão (fora desses horários a atendente responde sozinha). */
 const ORDEM_DIAS = [1, 2, 3, 4, 5, 6, 0];
 const faixaHora = (i = '09:00', f = '18:00') => `<div class="row hfx" style="gap:6px;margin-bottom:6px;flex-wrap:nowrap"><input type="time" name="hi" value="${esc(i)}" required style="max-width:120px"><span class="mute small">até</span><input type="time" name="hf" value="${esc(f)}" required style="max-width:120px"><button type="button" class="btn sm perigo" data-hdel>Tirar</button></div>`;
 function editorHorario(disp, comDuracao) {
@@ -431,7 +431,7 @@ function editorHorario(disp, comDuracao) {
     <form id="fhor"><div class="lista">${dias}</div>
     <div class="cp form" style="border-top:1px solid var(--line)">
       ${comDuracao ? `<label class="fld" style="max-width:260px">Cada atendimento na agenda (minutos)<input type="number" name="dur" value="${dur}" min="10" max="480"></label>` : `<input type="hidden" name="dur" value="${dur}">`}
-      <div class="mute small">Esse horário vale pra agenda, pro que a IA fala pro cliente e pro modo folga: fora dele a IA atende sozinha (se a folga estiver ligada).</div>
+      <div class="mute small">Esse horário vale pra agenda, pro que a atendente fala pro cliente e pro modo folga: fora dele a atendente responde sozinha (se a folga estiver ligada).</div>
       <div><button class="btn pri">Salvar horário</button></div></div></form></div>`;
 }
 function lerHorario(f) {
@@ -441,7 +441,7 @@ function lerHorario(f) {
   return { itens, erro };
 }
 
-// Resumo do horário por extenso, igual ao que a IA fala (ex.: "segunda a sexta, 9h às 18h; sábado, 9h às 12h")
+// Resumo do horário por extenso, igual ao que a atendente fala (ex.: "segunda a sexta, 9h às 18h; sábado, 9h às 12h")
 function resumoHorario(disp) {
   const hh = t => { const [h, m] = String(t).slice(0, 5).split(':'); return (+h) + 'h' + (m !== '00' ? m : ''); };
   const nomes = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -455,7 +455,7 @@ function cartaoHorario(disp) {
   if (S.cache.horEd) return editorHorario(disp, S.neg.agenda_ligada) .replace('<div><button class="btn pri">Salvar horário</button></div>', '<div class="row" style="gap:8px"><button class="btn pri">Salvar horário</button><button type="button" class="btn" data-horfecha>Cancelar</button></div>');
   const dur = disp[0]?.duracao_min;
   return `<div class="card cp hor-res"><div class="grow"><h2>Horário de funcionamento</h2>
-    ${disp.length ? `<div class="hor-txt">${esc((t => t[0].toUpperCase() + t.slice(1))(resumoHorario(disp)))}</div><div class="mute small">Fora desses dias e horários está fechado.${S.neg.agenda_ligada && dur ? ' Cada atendimento na agenda: ' + dur + ' min.' : ''}</div>` : '<div class="mute small">Ainda não configurado. A IA usa esse horário pra falar com o cliente, pra agenda e pro modo folga.</div>'}</div>
+    ${disp.length ? `<div class="hor-txt">${esc((t => t[0].toUpperCase() + t.slice(1))(resumoHorario(disp)))}</div><div class="mute small">Fora desses dias e horários está fechado.${S.neg.agenda_ligada && dur ? ' Cada atendimento na agenda: ' + dur + ' min.' : ''}</div>` : '<div class="mute small">Ainda não configurado. A atendente usa esse horário pra falar com o cliente, pra agenda e pro modo folga.</div>'}</div>
     <button class="btn ${disp.length ? '' : 'pri'}" data-horabre>${disp.length ? 'Editar horário de funcionamento' : 'Configurar horário de funcionamento'}</button></div>`;
 }
 
@@ -501,7 +501,7 @@ TELAS.agenda = async () => {
       <div class="g2"><label class="fld">O que é<input name="titulo" required placeholder="Ex.: Limpeza de pele"></label><label class="fld">Tipo<select name="tipo">${Object.entries(tipos).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('')}</select></label></div>
       <label class="fld">Minutos (vazio = o padrão)<input type="number" name="min" min="10" max="480"></label>
       <div><button class="btn pri">Marcar</button></div></form></div>` : '';
-  return `${disp.length ? '' : `<div class="aviso">O horário de funcionamento ainda não foi configurado. Sem ele a IA não consegue marcar sozinha. <a href="#/n/${N()}/ajustes">Configurar em Ajustes</a></div>`}
+  return `${disp.length ? '' : `<div class="aviso">O horário de funcionamento ainda não foi configurado. Sem ele a atendente não consegue marcar sozinha. <a href="#/n/${N()}/ajustes">Configurar em Ajustes</a></div>`}
   <div class="ag">
     <div class="card ag-cal"><div class="ag-topo"><button class="btn sm" data-agmes="-1" aria-label="Mês anterior">‹</button><h2>${esc(nomeMes)}</h2><button class="btn sm" data-agmes="1" aria-label="Próximo mês">›</button><span class="grow"></span><button class="btn sm" data-aghoje>Hoje</button></div>
       <div class="ag-sem">${['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'].map(x => `<span>${x}</span>`).join('')}</div>
@@ -534,7 +534,7 @@ function agLigar() {
       const st = agEstado(); st.edita = null; st.dia = f.dia.value; st.mes = f.dia.value.slice(0, 7); aviso('Horário alterado.'); render(); } catch (e) { aviso(msgErro(e), true); } }; });
 }
 
-/* Base da IA */
+/* Base da atendente */
 TELAS.ajustes = async () => {
   const ia = S.neg.ia || {}, m = S.neg.marca || {}, l = S.neg.limites || {}, rd = S.neg.redes || {};
   const [pcs, cl, disp] = await Promise.all([q(sb.from('computadores').select('visto_em').eq('negocio_id', N()).order('visto_em', { ascending: false }).limit(1)), rpc('conector_situacao', { _negocio: N() }).catch(() => null), q(sb.from('disponibilidade').select('*').eq('negocio_id', N()).order('dia_semana').order('inicio'))]);
@@ -543,9 +543,9 @@ TELAS.ajustes = async () => {
   const con = (t, sub, ok) => `<div class="li"><span class="dot ${ok ? 'g' : 'r'}"></span><div class="grow"><b>${t}</b><div class="mute small">${esc(sub)}</div></div><span class="pill ${ok ? 'g' : ''}">${ok ? 'Conectado' : 'Desconectado'}</span></div>`;
   return `<form id="fajustes"><div class="g2" style="align-items:start">
     <div class="card"><div class="ch"><h2>Atendimento</h2></div><div class="lista">
-      ${sw('ligada', 'Atendimento automático no WhatsApp', 'A IA responde nas conversas com o robô ligado', ia.ligada !== false)}
+      ${sw('ligada', 'Atendimento automático no WhatsApp', 'A atendente responde nas conversas com o robô ligado', ia.ligada !== false)}
       ${sw('instagram', 'Atendimento automático no Instagram', 'Direct e comentários', ia.instagram !== false)}
-      ${sw('folga', 'Modo folga fora do horário', 'Fora do horário de funcionamento' + (m.horario ? ' (' + esc(m.horario) + ')' : '') + ', a IA atende todas as conversas sem chamar você', !!ia.folga)}
+      ${sw('folga', 'Modo folga fora do horário', 'Fora do horário de funcionamento' + (m.horario ? ' (' + esc(m.horario) + ')' : '') + ', a atendente responde todas as conversas sem chamar você', !!ia.folga)}
       ${sw('transcrever', 'Transcrever áudios', 'O áudio é transcrito no próprio computador, sem sair dele', ia.transcrever !== false)}
       ${sw('grupos', 'Responder em grupos', 'Grupos ficam de fora', !!ia.grupos)}
       <div class="li"><div class="grow"><b>Iniciar conversa com quem nunca falou ${esc(m.doNeg ? 'com ' + (m.oNeg || 'o negócio') : 'com o negócio')}</b><div class="mute small">Sempre bloqueado. Sem prospecção.</div></div><span class="pill">Bloqueado</span></div>
@@ -564,21 +564,21 @@ TELAS.base = async () => {
     q(sb.from('aprendizado').select('*').eq('negocio_id', N()).eq('ativo', true).order('quando', { ascending: false }).limit(200))
   ]);
   const ed = S.cache.baseEd;
-  return `<div class="card cp"><h2>Ensine a IA</h2><p class="mute small" style="margin:4px 0 0">Escreva do jeito que você explicaria pra uma pessoa nova da equipe.</p>
+  return `<div class="card cp"><h2>Ensine a atendente</h2><p class="mute small" style="margin:4px 0 0">Escreva do jeito que você explicaria pra uma pessoa nova da equipe.</p>
     <div class="envio"><input id="ens" placeholder="Ex.: A avaliação é grátis e dura 30 minutos." autocomplete="off"><button class="btn pri" data-ens aria-label="Ensinar">${ic('send')}</button></div></div>
-  <div class="card"><div class="ch"><h2>O que a IA sabe</h2><span class="mute small">${ins.length}</span></div><div class="lista">
+  <div class="card"><div class="ch"><h2>O que a atendente sabe</h2><span class="mute small">${ins.length}</span></div><div class="lista">
     ${ins.map(i => ed === i.id ? `<div class="cp"><textarea id="ed_${i.id}">${esc(i.texto)}</textarea><div class="row" style="margin-top:8px"><button class="btn pri sm" data-insalva="${i.id}">Salvar</button><button class="btn sm" data-ined="">Cancelar</button></div></div>`
       : `<div class="li"><div class="grow">${esc(i.texto)}</div><button class="btn sm" data-ined="${i.id}" aria-label="Editar">${ic('pen')}</button><button class="btn sm perigo" data-indel="${i.id}" aria-label="Excluir">${ic('x')}</button></div>`).join('') || '<div class="vazio">Nada cadastrado ainda. Comece pelos serviços, preços, horário e endereço.</div>'}</div></div>
-  <div class="card"><div class="ch"><h2>O que a IA aprendeu com você</h2><span class="mute small">${apr.length}</span></div><div class="lista">
-    ${apr.map(a => `<div class="li"><div class="grow">${a.pergunta ? `<div class="mute small">${esc(a.pergunta)}</div>` : ''}${esc(a.texto)}<div class="mute small">${esc(quando(a.quando))}</div></div><button class="btn sm" data-aprdel="${a.id}">Desfazer</button></div>`).join('') || '<div class="vazio">Quando você responder uma pergunta da IA, ela aprende e aparece aqui.</div>'}</div></div>`;
+  <div class="card"><div class="ch"><h2>O que a atendente aprendeu com você</h2><span class="mute small">${apr.length}</span></div><div class="lista">
+    ${apr.map(a => `<div class="li"><div class="grow">${a.pergunta ? `<div class="mute small">${esc(a.pergunta)}</div>` : ''}${esc(a.texto)}<div class="mute small">${esc(quando(a.quando))}</div></div><button class="btn sm" data-aprdel="${a.id}">Desfazer</button></div>`).join('') || '<div class="vazio">Quando você responder uma pergunta da atendente, ela aprende e aparece aqui.</div>'}</div></div>`;
 };
 
 /* Posts */
 TELAS.posts = async (sub) => {
   const perfil = sub[0] === 'perfil';
   const nAprovar = (await q(sb.from('posts').select('id', { count: 'exact', head: false }).eq('negocio_id', N()).eq('status', 'aprovar'))).length;
-  const tabs = `<div class="tabsx"><a href="#/n/${N()}/posts" class="${perfil ? '' : 'on'}">Novos da IA pra aprovar${nAprovar ? ` <span class="pp-cont">${nAprovar}</span>` : ''}</a><a href="#/n/${N()}/posts/perfil" class="${perfil ? 'on' : ''}">${ic('ig')}Posts do perfil</a></div>`;
-  return tabs + (perfil ? await ppTela() : await postsIA());
+  const tabs = `<div class="tabsx"><a href="#/n/${N()}/posts" class="${perfil ? '' : 'on'}">Posts para aprovar${nAprovar ? ` <span class="pp-cont">${nAprovar}</span>` : ''}</a><a href="#/n/${N()}/posts/perfil" class="${perfil ? 'on' : ''}">${ic('ig')}Posts do perfil</a></div>`;
+  return tabs + (perfil ? await ppTela() : (await ciCaixa('designer')) + await postsIA());
 };
 async function postsIA() {
   const ps = await q(sb.from('posts').select('*').eq('negocio_id', N()).neq('status', 'recusado').order('dia', { ascending: false }).limit(60));
@@ -748,7 +748,7 @@ async function ppClique(b, d) {
     ppEscuta(id); aviso('Pedido feito. O Claude do computador do atendimento analisa em instantes.'); return render(); }
   if (d.ppCria) { const [pid, k] = d.ppCria.split(':').map(Number); const r = (await q(sb.from('pedidos_ia').select('resultado').eq('id', pid)))[0]; const pp = r?.resultado?.ideias?.[k]; if (!pp?.ideia) return;
     b.disabled = true; await rpc('post_pedir_ideia', { _negocio: N(), _ideia: pp.ideia, _tipo: ['arte', 'carrossel', 'stories'].includes(pp.tipo) ? pp.tipo : 'arte' });
-    b.textContent = 'Pedido feito'; aviso('O Claude faz esse post e manda pra você aprovar na aba "Novos da IA pra aprovar".'); return; }
+    b.textContent = 'Pedido feito'; aviso('O Claude faz esse post e manda pra você aprovar na aba "Posts para aprovar".'); return; }
 }
 
 
@@ -1075,7 +1075,7 @@ TELAS.automacao = async (sub) => {
   }
   S.cache.fx.ed = null;
   const ia = S.neg.ia || {}, lig = fluxos.filter(f => f.ativo).length, disp = fluxos.reduce((a, f) => a + f.disparos, 0), fim = fluxos.reduce((a, f) => a + f.terminaram, 0), pas = fluxos.reduce((a, f) => a + f.passaram, 0);
-  return tabs + `<div class="card fx-ia"><div class="grow"><b>Atendimento com IA no WhatsApp</b><div class="mute small">A IA responde as conversas com o robô ligado. Um fluxo roda antes dela quando o gatilho dele bate; quando o fluxo acaba, a IA volta a atender.</div></div><label class="sw"><input type="checkbox" data-fxia="ligada" ${ia.ligada !== false ? 'checked' : ''} aria-label="Atendimento com IA no WhatsApp"><i></i></label></div>
+  return tabs + `<div class="card fx-ia"><div class="grow"><b>Atendente no WhatsApp</b><div class="mute small">A atendente responde as conversas com o robô ligado. Um fluxo roda antes dela quando o gatilho dele bate; quando o fluxo acaba, a atendente volta a atender.</div></div><label class="sw"><input type="checkbox" data-fxia="ligada" ${ia.ligada !== false ? 'checked' : ''} aria-label="Atendente no WhatsApp"><i></i></label></div>
   <div class="g4"><div class="card kpi"><b>${lig} de ${fluxos.length}</b><span>fluxos ligados</span></div><div class="card kpi"><b>${fN(disp)}</b><span>vezes que dispararam</span></div><div class="card kpi"><b>${disp ? Math.round(fim / disp * 100) + '%' : '–'}</b><span>foram até o fim</span></div><div class="card kpi"><b>${fN(pas)}</b><span>passaram pra você</span></div></div>
   <div class="row" style="justify-content:space-between"><h2>Fluxos do WhatsApp</h2><a class="btn pri" href="#/n/${N()}/automacao/fluxo/novo">${ic('plus')}Novo fluxo</a></div>
   <div class="fx-lista">${fluxos.map(fxCartao).join('')}<a class="fx-novo" href="#/n/${N()}/automacao/fluxo/novo"><b>+ Novo fluxo</b><span class="mute small">Ex.: quem escrever "preço" recebe a lista e escolhe o procedimento</span></a></div>`;
@@ -1094,7 +1094,7 @@ async function fxInstagram() {
   const autos = await q(sb.from('automacoes').select('*').eq('negocio_id', N()).order('id'));
   S.cache.autos = autos;
   const sum = k => autos.reduce((a, x) => a + (Number(x[k]) || 0), 0);
-  return `<div class="card fx-ia"><div class="grow"><b>Atendimento com IA no Instagram</b><div class="mute small">A IA responde Direct e comentários com o computador ligado. Ela pergunta pra você quando não sabe.</div></div><label class="sw"><input type="checkbox" data-fxia="instagram" ${ia.instagram !== false ? 'checked' : ''} aria-label="Atendimento com IA no Instagram"><i></i></label></div>
+  return `<div class="card fx-ia"><div class="grow"><b>Atendente no Instagram</b><div class="mute small">A atendente responde Direct e comentários com o computador ligado. Ela pergunta pra você quando não sabe.</div></div><label class="sw"><input type="checkbox" data-fxia="instagram" ${ia.instagram !== false ? 'checked' : ''} aria-label="Atendente no Instagram"><i></i></label></div>
   <div class="g4"><div class="card kpi"><b>${autos.filter(a => a.ligada).length}</b><span>automações ligadas</span></div><div class="card kpi"><b>${fN(sum('disparos'))}</b><span>escreveram a palavra</span></div><div class="card kpi"><b>${fN(sum('conversas'))}</b><span>receberam o Direct</span></div><div class="card kpi"><b>${fN(sum('cliques'))}</b><span>clicaram no botão</span></div></div>
   <div class="card"><div class="ch"><h2>Direct automático</h2><span class="mute small">Comentou a palavra ou respondeu o story, recebe o Direct</span></div>
     <div class="cp" style="display:grid;gap:12px">${autos.map(cartaoAuto).join('') || `<div class="aw-vazio"><b>Nenhuma automação ainda</b><span>Exemplo: a pessoa comenta "eu quero" no seu Reels e recebe na hora, no Direct, o link da sua agenda.</span></div>`}
@@ -1127,7 +1127,7 @@ function fxEditor() {
   return `<div class="card"><div class="fx-topo"><a class="btn sm" href="#/n/${N()}/automacao">← Fluxos</a><input class="fx-nome" id="fxnome" value="${esc(f.nome)}" maxlength="80" aria-label="Nome do fluxo">
       <label class="chk"><input type="checkbox" id="fxativo" ${f.ativo ? 'checked' : ''}> Ligado</label><button class="btn" data-fxteste>${fx.teste ? 'Fechar teste' : 'Testar no celular'}</button><button class="btn pri" data-fxsalvar>Salvar</button></div>
     <div class="fx-gat"><span class="mute small">Começa quando o cliente</span><select id="fxgat">${FX_GATS.map(x => `<option value="${x[0]}" ${g.tipo === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select>
-      ${g.tipo === 'palavraChave' ? `<div class="aw-chipsel" style="flex:1 1 240px">${(g.palavras || []).map((p, i) => `<span class="aw-chipp">${esc(p)}<button type="button" data-fxgdel="${i}" aria-label="Tirar">×</button></span>`).join('')}<input id="fxpal" placeholder="palavra + Enter" maxlength="40"></div>` : `<span class="mute small">${g.tipo === 'mensagem' ? 'Cuidado: responde toda mensagem, a IA só atende depois que o fluxo acaba.' : ''}</span>`}</div>
+      ${g.tipo === 'palavraChave' ? `<div class="aw-chipsel" style="flex:1 1 240px">${(g.palavras || []).map((p, i) => `<span class="aw-chipp">${esc(p)}<button type="button" data-fxgdel="${i}" aria-label="Tirar">×</button></span>`).join('')}<input id="fxpal" placeholder="palavra + Enter" maxlength="40"></div>` : `<span class="mute small">${g.tipo === 'mensagem' ? 'Cuidado: responde toda mensagem, a atendente só atende depois que o fluxo acaba.' : ''}</span>`}</div>
     ${pr.length ? `<div class="aviso small" style="margin:0 14px 12px">${pr.map(esc).join(' ')} ${f.ativo ? 'Ele só liga depois de arrumar.' : ''}</div>` : ''}</div>
   <div class="fx-corpo ${fx.teste ? '' : 'so'}"><div class="fx-quadro" id="fxq"><div class="fx-dica">Clique num bloco pra editar · + pra adicionar</div><div class="fx-pano" style="width:${W}px;height:${H}px">
     <svg class="fx-lig" width="${W}" height="${H}"><path d="${out.l.join(' ')}"/></svg>
@@ -1167,7 +1167,7 @@ async function fxSimRodar(lista, vez) {
     if (p.tipo === 'esperar') { FXS.msgs.push({ n: 'O robô espera ' + fxTempo(p.min) + ' (no teste passa na hora)' }); fxSimTela(); await fxDorme(400); continue; }
     if (p.tipo === 'mover') { FXS.msgs.push({ n: 'Cliente vai pra etapa ' + fxNomeEtapa(p.etapa), c: 'v' }); fxSimTela(); continue; }
     if (p.tipo === 'humano') { FXS.msgs.push({ n: 'A conversa passa pra você. O robô para.', c: 'r' }); fxSimTela(); return 'fim'; }
-    if (p.tipo === 'fim') { FXS.msgs.push({ n: 'Fim do fluxo. Daqui a IA atende.' }); fxSimTela(); return 'fim'; }
+    if (p.tipo === 'fim') { FXS.msgs.push({ n: 'Fim do fluxo. Daqui a atendente responde.' }); fxSimTela(); return 'fim'; }
     FXS.digitando = true; fxSimTela(); await fxDorme(550); if (vez !== FXS.vez) return 'fim'; FXS.digitando = false;
     if (['imagem', 'audio', 'video'].includes(p.tipo)) FXS.msgs.push({ de: 'bot', tipo: p.tipo, url: p.url, t: p.legenda || p.nomeArquivo });
     else FXS.msgs.push({ de: 'bot', t: p.tipo === 'pergunta' && p.numerar !== false ? p.texto + '\n\n' + p.opcoes.map((o, i) => `${i + 1}. ${o.rotulo}`).join('\n') : p.texto });
@@ -1189,11 +1189,11 @@ async function fxSimCliente(t) {
   if (FXS.esperando) { const r = FXS.esperando; FXS.esperando = null; fxSimTela(); r(t); return; }
   if (FXS.digitando) return fxSimTela();
   const g = S.cache.fx.ed.arvore.gatilho;
-  if (FXS.disparou) { FXS.msgs.push({ n: 'O fluxo já acabou. Aqui a IA continuaria o atendimento.' }); return fxSimTela(); }
+  if (FXS.disparou) { FXS.msgs.push({ n: 'O fluxo já acabou. Aqui a atendente continuaria o atendimento.' }); return fxSimTela(); }
   if (g.tipo === 'palavraChave' && !(g.palavras || []).some(p => fxCasa(t, p))) { FXS.msgs.push({ n: 'Não disparou: a mensagem não tem ' + ((g.palavras || []).map(x => '"' + x + '"').join(' ou ') || 'a palavra do gatilho'), c: 'r' }); return fxSimTela(); }
   FXS.disparou = true; FXS.msgs.push({ n: 'Fluxo "' + S.cache.fx.ed.nome + '" disparou', c: 'v' }); fxSimTela();
   const r = await fxSimRodar(S.cache.fx.ed.arvore.passos, FXS.vez);
-  if (r !== 'fim' && FXS.disparou) { FXS.msgs.push({ n: 'Fim do fluxo. Daqui a IA atende.' }); fxSimTela(); }
+  if (r !== 'fim' && FXS.disparou) { FXS.msgs.push({ n: 'Fim do fluxo. Daqui a atendente responde.' }); fxSimTela(); }
 }
 
 /* ── gaveta de editar passo ── */
@@ -1204,13 +1204,13 @@ function fxGaveta(id) {
   const campos = {
     texto: () => `<label class="fld">Mensagem<textarea id="fg-txt" rows="6" maxlength="4000">${esc(p.texto)}</textarea></label>`,
     imagem: () => midia('imagem'), audio: () => midia('audio'), video: () => midia('video'),
-    esperar: () => `<label class="fld">Esperar quanto tempo<select id="fg-min">${[1, 5, 10, 30, 60, 120, 360, 720, 1440, 2880].map(m => `<option value="${m}" ${+p.min === m ? 'selected' : ''}>${fxTempo(m)}</option>`).join('')}</select></label><div class="mute small">Se o cliente escrever enquanto espera, a IA responde; o fluxo continua quando o tempo acabar.</div>`,
+    esperar: () => `<label class="fld">Esperar quanto tempo<select id="fg-min">${[1, 5, 10, 30, 60, 120, 360, 720, 1440, 2880].map(m => `<option value="${m}" ${+p.min === m ? 'selected' : ''}>${fxTempo(m)}</option>`).join('')}</select></label><div class="mute small">Se o cliente escrever enquanto espera, a atendente responde; o fluxo continua quando o tempo acabar.</div>`,
     pergunta: () => `<label class="fld">Pergunta<textarea id="fg-txt" rows="3" maxlength="2000">${esc(p.texto)}</textarea></label><label class="chk"><input type="checkbox" id="fg-num" ${p.numerar !== false ? 'checked' : ''}> Mostrar as opções numeradas embaixo da pergunta (1, 2, 3...)</label><b class="small">Opções de resposta</b>
       ${p.opcoes.map((o, i) => `<div class="fx-op"><div class="row" style="flex-wrap:nowrap"><input data-forot="${i}" value="${esc(o.rotulo)}" maxlength="60" aria-label="Opção ${i + 1}"><button type="button" class="btn sm perigo" data-fodel="${i}">Tirar</button></div><input data-fopal="${i}" value="${esc((o.palavras || []).join(', '))}" placeholder="Também vale se escrever: sim, quero..." aria-label="Outras palavras da opção ${i + 1}"></div>`).join('')}
       <button type="button" class="btn sm" data-foadd>${ic('plus')}Opção</button><div class="mute small">A pessoa pode responder o número, o nome da opção ou uma das palavras. O que não bater vai pelo caminho "Outra resposta".</div>`,
     mover: () => `<label class="fld">Mover pra etapa<select id="fg-et">${fxEtapas().map(e => `<option value="${esc(e[0])}" ${p.etapa === e[0] ? 'selected' : ''}>${esc(e[1])}</option>`).join('')}</select></label><div class="mute small">Só muda se o cliente já tiver ficha.</div>`,
-    humano: () => `<p class="mute">O robô para, a IA desliga nessa conversa e ela aparece em "Esperando você".</p>`,
-    fim: () => `<p class="mute">O fluxo termina aqui. Se o cliente escrever de novo, a IA atende.</p>`,
+    humano: () => `<p class="mute">O robô para, a atendente desliga nessa conversa e ela aparece em "Esperando você".</p>`,
+    fim: () => `<p class="mute">O fluxo termina aqui. Se o cliente escrever de novo, a atendente responde.</p>`,
   }[p.tipo]();
   g.innerHTML = `<div class="fx-gav" role="dialog" aria-label="Editar passo"><div class="fx-gav-t">${fxTip(p.tipo)}<b class="grow">${FX_NOME[p.tipo]}</b><button type="button" class="btn sm" data-fgok>Fechar</button></div><div class="fx-gav-c">${campos}</div>
     <div class="fx-gav-p"><button type="button" class="btn perigo" data-fgdel>Apagar passo</button><button type="button" class="btn pri" data-fgok>Pronto</button></div></div>`;
@@ -1285,7 +1285,7 @@ TELAS.instagram = async (sub) => {
   if (r.instagram_account_id) { const aba = sub[0] === 'concorrentes';
     const tabs = `<div class="tabsx"><a href="#/n/${N()}/instagram" class="${aba ? '' : 'on'}">${ic('ig')}Números e atendimento</a><a href="#/n/${N()}/instagram/concorrentes" class="${aba ? 'on' : ''}">Concorrentes</a></div>`;
     if (aba) return tabs + await igConcorrentes();
-    return tabs + await igNumeros(r); }
+    return tabs + (await ciCaixa('social')) + await igNumeros(r); }
   return igNumeros(r);
 };
 async function igNumeros(r) {
@@ -1308,7 +1308,7 @@ async function igNumeros(r) {
   return `<div class="row" style="justify-content:space-between"><span class="mute small">@${esc(r.instagram_usuario)}${ult ? ' · números de ' + esc(quando(ult)) : ''}</span><button class="btn sm" data-igatual>Atualizar</button></div>
   <div class="g4"><div class="card kpi"><b>${fN(atual)}</b><span>seguidores</span></div><div class="card kpi"><b>${fN(tot.reach)}</b><span>alcançadas em 30 dias</span></div>
     <div class="card kpi"><b>${fN(tot.views)}</b><span>visualizações em 30 dias</span></div><div class="card kpi"><b>${fN((tot.profile_links_taps || 0) + (tot.website_clicks || 0))}</b><span>cliques no link</span></div></div>
-  <div class="card"><div class="ch"><h2>Atendimento no Instagram</h2><span class="mute small">Direct e comentários respondidos pela IA com o PC ligado</span></div>
+  <div class="card"><div class="ch"><h2>Atendimento no Instagram</h2><span class="mute small">Direct e comentários respondidos pela atendente com o PC ligado</span></div>
     <div class="lista">${igPessoas(entradas)}</div></div>
   <div class="g2"><div class="card"><div class="ch"><h2>Crescimento</h2></div><div class="cp">${seg.filter(x => x != null).length > 1 ? linhaSeg(seg) : `<div class="vazio">${atual != null ? 'Hoje: ' + fN(atual) + ' seguidores. ' : ''}O Instagram não entrega o histórico de seguidores pra trás; o gráfico vai enchendo dia a dia a partir da conexão.${tot.seguiram != null ? ' Nos últimos 30 dias: +' + fN(tot.seguiram) + ' novos, ' + fN(tot.deixaram || 0) + ' deixaram de seguir.' : ''}</div>`}</div></div>
     <div class="card"><div class="ch"><h2>O que mais funciona</h2></div><div class="lista">${fmt.map(f => `<div class="li"><div class="grow">${esc({ REELS: 'Reels', FEED: 'Posts e carrosséis', POST: 'Posts e carrosséis', STORY: 'Stories', CAROUSEL_CONTAINER: 'Carrossel', AD: 'Anúncios' }[f.dimension] || f.dimension)}</div><b>${fN(f.value)}</b><span class="mute small">visualizações</span></div>`).join('') || '<div class="vazio">Sem dados por formato ainda.</div>'}
@@ -1349,9 +1349,184 @@ function igPessoas(entradas) {
     const link = e.tipo === 'dm' ? `https://ig.me/m/${encodeURIComponent(e.autor)}` : `https://instagram.com/${encodeURIComponent(e.autor)}`;
     return `<div class="ige ${ab ? 'on' : ''}"><button class="ige-l" data-igabre="${esc(k)}" aria-expanded="${ab}"><div class="av">${esc(String(e.autor || '?')[0].toUpperCase())}</div>
       <span class="ige-quem"><b>${esc(e.nome || '@' + e.autor)}</b><small class="mute">${e.tipo === 'dm' ? 'Direct' : 'Comentário'} · ${esc(quando(e.criado_em))}${l.length > 1 ? ' · ' + l.length + ' mensagens' : ''}</small></span><span class="pill ${st[0]}">${st[1]}</span></button>
-      ${ab ? `<div class="ige-c"><div class="ige-msg"><small>${esc(e.nome || '@' + e.autor)}</small>${esc(e.texto)}</div>${e.resposta ? `<div class="ige-resp"><small>Resposta da IA</small>${esc(e.resposta)}</div>` : ''}${e.erro ? `<div class="aviso r small">${esc(e.erro)}</div>` : ''}
-        ${['passou', 'erro', 'pergunta'].includes(e.status) ? `<div class="envio"><input id="igens_${e.id}" placeholder="Ensine a IA o que responder nesse caso"><button class="btn" data-igens="${e.id}">Ensinar</button></div>` : ''}
+      ${ab ? `<div class="ige-c"><div class="ige-msg"><small>${esc(e.nome || '@' + e.autor)}</small>${esc(e.texto)}</div>${e.resposta ? `<div class="ige-resp"><small>Resposta da atendente</small>${esc(e.resposta)}</div>` : ''}${e.erro ? `<div class="aviso r small">${esc(e.erro)}</div>` : ''}
+        ${['passou', 'erro', 'pergunta'].includes(e.status) ? `<div class="envio"><input id="igens_${e.id}" placeholder="Ensine a atendente o que responder nesse caso"><button class="btn" data-igens="${e.id}">Ensinar</button></div>` : ''}
         <a class="btn sm" href="${link}" target="_blank" rel="noopener">${ic('ig')}${e.tipo === 'dm' ? 'Ver a conversa toda no Instagram' : 'Abrir no Instagram'}</a></div>` : ''}</div>`; }).join('');
+}
+
+/* ═════════ IAs que conversam (dono, 16/12/2026): Designer de posts e Social media ═════════
+   O dono escreve (e manda foto ou link de pasta); a conversa fica em chats_ia; o Claude do computador do
+   atendimento (extensão) responde. O designer entrega o post em HTML; o painel mostra igual ao Instagram e,
+   ao mandar pra aprovação, vira PNG aqui mesmo e entra em "Posts para aprovar". A social media propõe ações
+   (agendar, mudar legenda, automação...) que só acontecem quando o dono confirma. */
+const CI = {
+  designer: { nome: 'Designer de posts', sub: 'Peça um post. Pode mandar foto ou o link de uma pasta do Google Drive.', ph: 'Ex.: carrossel com 5 dicas de cuidado com a pele no verão, usando essas fotos', espera: 'O designer está criando o post. Pode levar até 4 minutos.' },
+  social: { nome: 'Social media', sub: 'Ela cuida do Instagram: agenda posts, cria automação, analisa os números.', ph: 'Ex.: agenda os posts aprovados nos melhores horários da semana', espera: 'A social media está pensando...' } };
+const CI_EST = {}; // agente -> { chat, enviando, canal, relogio, anexos: [] }
+async function ciCarregar(ag) {
+  const e = CI_EST[ag] = CI_EST[ag] || { anexos: [] };
+  if (!e.chat || e.neg !== N()) { e.neg = N(); e.chat = (await q(sb.from('chats_ia').select('*').eq('negocio_id', N()).eq('agente', ag).order('atualizado_em', { ascending: false }).limit(1)))[0] || null; }
+  ciOuvir(ag); return e;
+}
+function ciOuvir(ag) {
+  const e = CI_EST[ag]; if (!e.chat || e.canalId === e.chat.id) return;
+  if (e.canal) { try { sb.removeChannel(e.canal); } catch { /* fechado */ } }
+  e.canalId = e.chat.id;
+  e.canal = sb.channel('chat-' + e.chat.id).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chats_ia', filter: 'id=eq.' + e.chat.id }, x => {
+    e.chat = x.new; const ult = (e.chat.mensagens || []).slice(-1)[0]; if (ult?.de === 'ia') { e.enviando = false; clearTimeout(e.relogio); } ciDesenhar(ag); }).subscribe();
+}
+async function ciCaixa(ag) {
+  const e = await ciCarregar(ag), c = CI[ag];
+  if (ag === 'social') { [e.posts, e.autos] = await Promise.all([q(sb.from('posts').select('id,titulo').eq('negocio_id', N()).order('id', { ascending: false }).limit(60)), q(sb.from('automacoes').select('id,nome').eq('negocio_id', N()))]); }
+  return `<div class="card ci" id="ci-${ag}" data-ag="${ag}"><div class="ci-top"><span class="ci-av">${ic(ag === 'designer' ? 'layout' : 'ig')}</span><div class="grow"><b>${c.nome}</b><small class="mute">${c.sub}</small></div>${e.chat?.mensagens?.length ? '<button class="btn sm" data-cinova>Nova conversa</button>' : ''}</div>
+    <div class="ci-msgs" id="ci-msgs-${ag}"></div>
+    <div class="ci-anexos" id="ci-anx-${ag}"></div>
+    <div class="ci-envio"><label class="btn ci-clip" title="Mandar foto">${ic('plus')}<input type="file" accept="image/*" multiple hidden data-cifoto></label><textarea id="ci-txt-${ag}" rows="1" placeholder="${esc(c.ph)}"></textarea><button class="btn pri" data-cienvia aria-label="Enviar">${ic('send')}</button></div></div>`;
+}
+function ciDesenhar(ag) {
+  const e = CI_EST[ag], box = document.getElementById('ci-msgs-' + ag); if (!box || !e) return;
+  const msgs = e.chat?.mensagens || [];
+  const html = msgs.map((m, k) => {
+    if (m.de === 'eu') return `<div class="ci-m eu"><div class="ci-b">${esc(m.texto || '')}${(m.anexos || []).length ? `<div class="ci-fts">${m.anexos.map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}</div></div>`;
+    if (m.erro) return `<div class="ci-m ia"><div class="ci-b erro">Não deu certo: ${esc(m.erro)}<div><button class="btn sm" data-cirefaz>Tentar de novo</button></div></div></div>`;
+    return `<div class="ci-m ia"><div class="ci-b">${esc(m.texto || '').replace(/\n/g, '<br>')}</div>${m.post ? ciPost(m.post, k) : ''}${(m.acoes || []).length ? `<div class="ci-acoes">${m.acoes.map((a, i) => ciAcao(a, k, i)).join('')}</div>` : ''}</div>`;
+  }).join('');
+  box.innerHTML = (html || `<div class="ci-vazio mute small">${ag === 'designer' ? 'Diga o post que você quer. Ex.: "uma arte da promoção de dezembro com essa foto" ou "carrossel explicando como funciona o procedimento".' : 'Pergunte ou peça. Ex.: "como foram meus posts esse mês?", "cria uma automação pra quem comentar AGENDA", "agenda os posts aprovados".'}</div>`)
+    + (e.enviando ? `<div class="ci-m ia"><div class="ci-b ci-pensando"><span></span><span></span><span></span> ${esc(CI[ag].espera)}</div></div>` : '');
+  box.scrollTop = box.scrollHeight;
+  box.querySelectorAll('[data-cifr]').forEach(f => ciEncaixar(f));
+  const anx = document.getElementById('ci-anx-' + ag);
+  if (anx) anx.innerHTML = (e.anexos || []).map((u, i) => `<span class="ci-anx"><img src="${esc(u)}" alt=""><button data-cianxdel="${i}" aria-label="Tirar">${ic('x')}</button></span>`).join('');
+}
+// Prévia do post do designer, igual ao Instagram, com cada card em HTML de verdade
+const ciDoc = (css, card, st) => `<!doctype html><html><head><meta charset="utf-8">${css || ''}<style>html,body{margin:0;padding:0;overflow:hidden;width:1080px;height:${st ? 1920 : 1350}px;background:#fff}</style></head><body>${card}</body></html>`;
+function ciPost(p, k) {
+  const st = p.tipo === 'stories', usu = (S.neg.redes || {}).instagram_usuario || S.neg.slug || 'seuperfil';
+  const leg = String(p.legenda || ''), curta = leg.length > 110 ? leg.slice(0, 110).replace(/\s+\S*$/, '') + '...' : '';
+  return `<div class="igp ci-igp ${st ? 'st' : ''}"><div class="igp-top">${awAv((S.neg.redes || {}).instagram_foto || '', usu[0].toUpperCase())}<div class="grow"><b>${esc(usu)}</b><small>${st ? 'Stories' : p.tipo === 'carrossel' ? 'Carrossel' : 'Post'} · ${esc(p.titulo || '')}</small></div></div>
+    <div class="igp-m">${st ? `<div class="igp-bars">${p.cards.map(() => '<i></i>').join('')}</div>` : ''}<div class="igp-trilho" data-igp>${p.cards.map((c, i) => `<div class="igp-sl"><div class="ci-fr" data-cifr="${st ? 1920 : 1350}"><iframe sandbox="allow-same-origin" loading="lazy" srcdoc="${esc(ciDoc(p.css, c, st))}" title="Card ${i + 1}"></iframe></div></div>`).join('')}</div>${p.cards.length > 1 ? `<span class="igp-cont">1/${p.cards.length}</span>` : ''}</div>
+    ${!st ? `<div class="igp-leg small post-leg"><b>${esc(usu)}</b> ${curta ? `<span class="lc">${esc(curta)}</span><span class="lt" hidden>${esc(leg)}</span> <button type="button" class="lnk mute" data-lermais>mais</button>` : esc(leg)}</div>` : ''}
+    <div class="ci-post-ac">${p.salvo ? `<span class="pill g">Mandado pra aprovação</span><a class="btn sm" href="#/n/${N()}/posts">Ver em Posts para aprovar</a>` : `<button class="btn pri" data-cisalva="${k}">Mandar pra aprovação</button><span class="mute small">ou peça uma mudança aqui embaixo</span>`}</div></div>`;
+}
+function ciEncaixar(f) { const w = f.clientWidth || f.parentElement.clientWidth, h = +f.dataset.cifr; const fr = f.querySelector('iframe'); if (!w || !fr) return; fr.style.transform = `scale(${w / 1080})`; f.style.height = (h * w / 1080) + 'px'; }
+// Social media: ações propostas, cada uma só acontece no "Confirmar"
+function ciAcaoTxt(a) {
+  const ps = (CI_EST.social?.posts || []), pt = id => { const p = ps.find(x => x.id === +id); return p ? '"' + p.titulo + '"' : 'o post ' + id; };
+  const at = id => { const x = (CI_EST.social?.autos || []).find(y => y.id === +id); return x ? '"' + x.nome + '"' : 'a automação ' + id; };
+  const dt = (d, h) => d ? new Date(d + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }) + (h ? ' às ' + h : '') : '';
+  switch (a.tipo) {
+    case 'agendar_post': return `Agendar ${pt(a.id)} pra ${dt(a.dia, a.hora)}`;
+    case 'mudar_legenda': return `Trocar a legenda de ${pt(a.id)}`;
+    case 'reprovar_post': return `Tirar ${pt(a.id)} (não vai pro Instagram)`;
+    case 'pedir_post': return `Pedir pro designer: ${a.tipo_post || a.formato || 'post'} sobre "${a.ideia || ''}"`;
+    case 'criar_automacao': return `Criar a automação "${a.nome || 'Direct automático'}": quem ${a.gatilho === 'story_reply' ? 'responder o story' : 'comentar'} ${(a.palavras || []).map(x => '"' + x + '"').join(' ou ')} recebe o Direct`;
+    case 'ligar_automacao': return `Ligar ${at(a.id)}`;
+    case 'pausar_automacao': return `Pausar ${at(a.id)}`;
+    case 'apagar_automacao': return `Apagar ${at(a.id)}`;
+  } return a.tipo;
+}
+function ciAcao(a, k, i) {
+  const extra = a.tipo === 'mudar_legenda' ? `<div class="ci-ac-x">${esc(a.legenda || '')}</div>` : a.tipo === 'criar_automacao' ? `<div class="ci-ac-x">Direct: ${esc(a.mensagem_dm || '')}${a.botao_texto ? `<br>Botão: ${esc(a.botao_texto)} → ${esc(a.botao_link || '')}` : ''}${a.so_seguidores !== false ? '<br>Só pra quem segue' : ''}</div>` : '';
+  return `<div class="ci-ac ${a.feito ? 'ok' : ''}"><div class="grow"><b>${esc(ciAcaoTxt(a))}</b>${a.explicacao ? `<small class="mute">${esc(a.explicacao)}</small>` : ''}${extra}${a.erro ? `<div class="aviso r small">${esc(a.erro)}</div>` : ''}</div>
+    ${a.feito ? '<span class="pill g">Feito</span>' : `<button class="btn sm ${a.tipo.startsWith('apagar') || a.tipo === 'reprovar_post' ? '' : 'pri'}" data-ciac="${k}:${i}">Confirmar</button>`}</div>`;
+}
+async function ciGravarMsgs(ag) { const e = CI_EST[ag]; await q(sb.from('chats_ia').update({ mensagens: e.chat.mensagens, atualizado_em: new Date().toISOString() }).eq('id', e.chat.id)); }
+async function ciEnviar(ag, texto, { anexos = [], novo = false } = {}) {
+  const e = CI_EST[ag] = CI_EST[ag] || { anexos: [] };
+  if (!texto && !anexos.length) return;
+  // Link de pasta do Google Drive: as fotos vêm pra cá (o Claude e o post usam)
+  const drive = String(texto || '').match(/https?:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([\w-]{10,})/);
+  if (drive) { try { aviso('Pegando as fotos da pasta...'); const r = await zernio('drive_pasta', { pasta: drive[1] }); anexos = [...anexos, ...(r.imagens || [])].slice(0, 12); if (!(r.imagens || []).length) aviso('Não achei fotos nessa pasta. Ela precisa estar aberta pra "qualquer pessoa com o link".', true); } catch (x) { aviso(msgErro(x), true); } }
+  const msg = { de: 'eu', texto: String(texto || '').slice(0, 2000), anexos, em: new Date().toISOString() };
+  if (!e.chat || novo) { e.chat = await q(sb.from('chats_ia').insert({ negocio_id: N(), agente: ag, titulo: msg.texto.slice(0, 60), mensagens: [msg] }).select().single()); e.neg = N(); ciOuvir(ag); }
+  else { e.chat.mensagens = [...(e.chat.mensagens || []), msg]; await ciGravarMsgs(ag); }
+  e.enviando = true; ciDesenhar(ag);
+  await q(sb.from('pedidos_ia').insert({ negocio_id: N(), tipo: 'chat', texto: (msg.texto || 'imagens').padEnd(3, '.'), contexto: { chat: e.chat.id, agente: ag } }));
+  clearTimeout(e.relogio);
+  e.relogio = setTimeout(async () => { const r = (await q(sb.from('chats_ia').select('*').eq('id', e.chat.id)))[0]; if (r) e.chat = r;
+    if ((e.chat.mensagens || []).slice(-1)[0]?.de !== 'ia') { e.enviando = false; e.chat.mensagens = [...e.chat.mensagens, { de: 'ia', erro: 'O Claude do computador do atendimento não respondeu. Deixe o WhatsApp aberto com a extensão ligada (versão 1.0.24 ou mais nova).', em: new Date().toISOString() }]; await ciGravarMsgs(ag).catch(() => null); }
+    ciDesenhar(ag); }, ag === 'designer' ? 470e3 : 200e3);
+}
+// Card em HTML vira PNG aqui no navegador (o Instagram precisa de imagem)
+let ciShot = null;
+async function ciPng(css, card, st) {
+  ciShot = ciShot || import('https://cdn.jsdelivr.net/npm/modern-screenshot@4.6.0/+esm');
+  const { domToBlob } = await ciShot, h = st ? 1920 : 1350;
+  const fr = document.createElement('iframe'); fr.style.cssText = `position:fixed;left:-20000px;top:0;width:1080px;height:${h}px;border:0`; document.body.appendChild(fr);
+  try {
+    fr.srcdoc = ciDoc(css, card, st); await new Promise(r => { fr.onload = r; setTimeout(r, 8000); });
+    const doc = fr.contentDocument; await doc.fonts?.ready; await Promise.all([...doc.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 8000); })));
+    await new Promise(r => setTimeout(r, 300));
+    const el = doc.body.firstElementChild || doc.body;
+    const blob = await domToBlob(el, { width: 1080, height: h, scale: 1, type: 'image/png', fetch: { requestInit: { mode: 'cors', cache: 'force-cache' } } });
+    if (!blob || blob.size < 2000) throw new Error('a imagem do card saiu vazia');
+    return blob;
+  } finally { fr.remove(); }
+}
+async function ciSalvarPost(ag, k, b) {
+  const e = CI_EST[ag], m = e.chat.mensagens[k], p = m?.post; if (!p || p.salvo) return;
+  b.disabled = true;
+  try {
+    const urls = [];
+    for (let i = 0; i < p.cards.length; i++) { b.textContent = `Gerando card ${i + 1} de ${p.cards.length}...`;
+      const blob = await ciPng(p.css, p.cards[i], p.tipo === 'stories'), cam = `${N()}/posts/ia-${Date.now().toString(36)}-${i + 1}.png`;
+      const { error } = await sb.storage.from('posts').upload(cam, blob, { contentType: 'image/png', upsert: false }); if (error) throw error;
+      urls.push(sb.storage.from('posts').getPublicUrl(cam).data.publicUrl); }
+    b.textContent = 'Salvando...';
+    const ja = new Set((await q(sb.from('posts').select('dia').eq('negocio_id', N()).neq('status', 'recusado').gte('dia', hojeISO()))).map(x => x.dia));
+    const d = new Date(); d.setDate(d.getDate() + 1); while (ja.has(agISO(d))) d.setDate(d.getDate() + 1);
+    const novo = await q(sb.from('posts').insert({ negocio_id: N(), dia: agISO(d), tipo: p.tipo, titulo: String(p.titulo || 'Post').slice(0, 120), legenda: p.legenda || '', midias: urls, status: 'aprovar' }).select('id').single());
+    p.salvo = novo.id; await ciGravarMsgs(ag); aviso('Pronto: o post está em "Posts para aprovar".'); render();
+  } catch (x) { b.disabled = false; b.textContent = 'Tentar de novo'; aviso('Não consegui gerar o post: ' + msgErro(x), true); }
+}
+async function ciFazerAcao(ag, k, i, b) {
+  const e = CI_EST[ag], a = e.chat.mensagens[k]?.acoes?.[i]; if (!a || a.feito) return;
+  if (/^(apagar_automacao|reprovar_post)$/.test(a.tipo) && b.dataset.certeza !== '1') { b.dataset.certeza = '1'; b.textContent = 'Toque de novo'; setTimeout(() => { if (b.isConnected) { b.dataset.certeza = ''; b.textContent = 'Confirmar'; } }, 4000); return; }
+  b.disabled = true; b.textContent = 'Fazendo...'; const ig = !!(S.neg.redes || {}).instagram_account_id;
+  try {
+    if (a.tipo === 'agendar_post') { await rpc('post_aprovar', { _id: +a.id, _dia: a.dia, _hora: a.hora, _instagram: true, _tiktok: !!(S.neg.redes || {}).tiktok_account_id && a.tiktok !== false }); if (ig) await zernio('post_agendar', { id: +a.id }); }
+    else if (a.tipo === 'mudar_legenda') { const p = (await q(sb.from('posts').update({ legenda: String(a.legenda || ''), atualizado_em: new Date().toISOString() }).eq('id', +a.id).in('status', ['aprovar', 'agendado', 'ajustando', 'erro']).select('status')))[0]; if (!p) throw new Error('esse post já saiu ou não existe'); if (p.status === 'agendado' && ig) await zernio('post_agendar', { id: +a.id }); }
+    else if (a.tipo === 'reprovar_post') await rpc('post_reprovar', { _id: +a.id });
+    else if (a.tipo === 'pedir_post') { await ciEnviar('designer', `${a.tipo_post || a.formato || 'Post'}: ${a.ideia || ''}`, { novo: true }); }
+    else if (a.tipo === 'criar_automacao') {
+      const linha = { negocio_id: N(), nome: String(a.nome || 'Direct automático').slice(0, 60), gatilho: a.gatilho === 'story_reply' ? 'story_reply' : 'comment', palavras: (a.palavras || []).map(x => String(x).toUpperCase().slice(0, 40)).filter(Boolean).slice(0, 6),
+        post_plataforma: a.gatilho === 'story_reply' ? null : (a.post ? String(a.post) : null), mensagem_dm: String(a.mensagem_dm || '').slice(0, 640), botao_texto: a.botao_texto ? String(a.botao_texto).slice(0, 20) : null, botao_link: /^https?:\/\//.test(a.botao_link || '') ? a.botao_link : null,
+        respostas_publicas: a.gatilho === 'story_reply' ? [] : (a.respostas_publicas || []).map(String).slice(0, 6), so_seguidores: a.so_seguidores !== false, ligada: true, atualizado_em: new Date().toISOString() };
+      if (!linha.palavras.length || !linha.mensagem_dm) throw new Error('faltou a palavra ou o texto do Direct');
+      const s2 = await q(sb.from('automacoes').insert(linha).select('id').single()); await zernio('automacao_salvar', { id: s2.id }); }
+    else if (a.tipo === 'ligar_automacao' || a.tipo === 'pausar_automacao') { await q(sb.from('automacoes').update({ ligada: a.tipo === 'ligar_automacao', atualizado_em: new Date().toISOString() }).eq('id', +a.id)); await zernio('automacao_salvar', { id: +a.id }); }
+    else if (a.tipo === 'apagar_automacao') await zernio('automacao_apagar', { id: +a.id });
+    a.feito = true; delete a.erro; aviso('Feito.');
+  } catch (x) { a.erro = msgErro(x); }
+  await ciGravarMsgs(ag).catch(() => null); ciDesenhar(ag);
+}
+function ciLigar() {
+  document.querySelectorAll('.ci').forEach(box => {
+    const ag = box.dataset.ag, e = CI_EST[ag], txt = document.getElementById('ci-txt-' + ag);
+    ciDesenhar(ag); igpLigar();
+    const ajusta = () => { txt.style.height = 'auto'; txt.style.height = Math.min(txt.scrollHeight, 160) + 'px'; };
+    txt.oninput = ajusta;
+    txt.onkeydown = ev => { if (ev.key === 'Enter' && !ev.shiftKey && window.innerWidth > 860) { ev.preventDefault(); box.querySelector('[data-cienvia]').click(); } };
+    box.querySelector('[data-cifoto]').onchange = async ev => { const fs = [...ev.target.files].slice(0, 8); ev.target.value = '';
+      for (const f of fs) { if (!/^image\//.test(f.type)) continue; if (f.size > 12e6) { aviso('Foto grande demais (máx. 12 MB).', true); continue; }
+        const cam = `${N()}/chat/${Date.now().toString(36)}-${f.name.replace(/[^\w.-]+/g, '_').slice(-60)}`;
+        const { error } = await sb.storage.from('posts').upload(cam, f, { contentType: f.type, upsert: false }); if (error) { aviso(msgErro(error), true); continue; }
+        e.anexos = [...(e.anexos || []), sb.storage.from('posts').getPublicUrl(cam).data.publicUrl].slice(0, 12); }
+      ciDesenhar(ag); };
+    box.onclick = async ev => { const b = ev.target.closest('button'); if (!b) return; const d = b.dataset; ev.stopPropagation();
+      try {
+        if (d.cienvia !== undefined) { if (e.enviando) return aviso('Espere a resposta antes de mandar outra mensagem.', true); const t = txt.value.trim(), anx = e.anexos || [];
+          if (!t && !anx.length) return txt.focus(); b.disabled = true; txt.value = ''; ajusta(); e.anexos = []; try { await ciEnviar(ag, t, { anexos: anx }); } finally { b.disabled = false; } return; }
+        if (d.cinova !== undefined) { e.chat = null; e.enviando = false; clearTimeout(e.relogio); ciDesenhar(ag); box.querySelector('[data-cinova]')?.remove(); txt.focus(); return; }
+        if (d.cianxdel !== undefined) { e.anexos.splice(+d.cianxdel, 1); return ciDesenhar(ag); }
+        if (d.cirefaz !== undefined) { const ult = [...e.chat.mensagens].reverse().find(m => m.de === 'eu'); if (!ult) return; e.chat.mensagens = e.chat.mensagens.filter(m => !(m.de === 'ia' && m.erro)); await ciGravarMsgs(ag);
+          e.enviando = true; ciDesenhar(ag); await q(sb.from('pedidos_ia').insert({ negocio_id: N(), tipo: 'chat', texto: (ult.texto || 'imagens').padEnd(3, '.'), contexto: { chat: e.chat.id, agente: ag } })); return; }
+        if (d.cisalva !== undefined) return ciSalvarPost(ag, +d.cisalva, b);
+        if (d.ciac) { const [k, i] = d.ciac.split(':').map(Number); return ciFazerAcao(ag, k, i, b); }
+        if (d.lermais !== undefined) { const w = b.closest('.post-leg'), ab = w.querySelector('.lt').hidden; w.querySelector('.lt').hidden = !ab; w.querySelector('.lc').hidden = ab; b.textContent = ab ? 'menos' : 'mais'; }
+      } catch (x) { aviso(msgErro(x), true); } };
+  });
+  if (!window.__ciResize) { window.__ciResize = true; addEventListener('resize', () => document.querySelectorAll('[data-cifr]').forEach(ciEncaixar)); }
 }
 
 /* Funil */
@@ -1378,7 +1553,7 @@ const PARAMS_META = 'utm_source=meta&utm_medium=pago&utm_campaign={{campaign.nam
 function paginaURL() { const d = (S.neg.dominio || '').replace(/^https?:\/\//, '').replace(/\/$/, ''); return d ? `https://${d}/` : `https://layers.voxvisual.com.br/sistemas/p/?n=${encodeURIComponent(S.neg.slug)}`; }
 
 /* Configurações (só admin) */
-const SECOES = [['implantacao', 'Implantação'], ['dados', 'Dados do negócio'], ['etapas', 'Etapas'], ['agenda', 'Agenda'], ['ia', 'IA'], ['mensagens', 'Mensagens automáticas'], ['freio', 'Freio contra bloqueio'], ['instagram', 'Instagram'], ['claude', 'Claude do cliente'], ['whatsapp', 'WhatsApp'], ['pagina', 'Página de vendas'], ['equipe', 'Equipe']];
+const SECOES = [['implantacao', 'Implantação'], ['dados', 'Dados do negócio'], ['etapas', 'Etapas'], ['agenda', 'Agenda'], ['ia', 'Atendente'], ['mensagens', 'Mensagens automáticas'], ['freio', 'Freio contra bloqueio'], ['instagram', 'Instagram'], ['claude', 'Claude do cliente'], ['whatsapp', 'WhatsApp'], ['pagina', 'Página de vendas'], ['equipe', 'Equipe']];
 TELAS.config = async (sub) => {
   if (!S.admin) return '<div class="aviso">Só o administrador mexe nas configurações.</div>';
   const sec = sub[0] || 'implantacao';
@@ -1397,7 +1572,7 @@ CONFIG.implantacao = async () => {
     ['dados', 'Dados do negócio', !!(m.whatsapp && m.cidade && m.horario), 'WhatsApp, cidade e horário preenchidos'],
     ['etapas', 'Etapas do quadro', (n().etapas || []).length >= 2, 'Pelo menos 2 etapas'],
     ['equipe', 'Dono com login', eq.some(e => e.papel === 'dono'), 'Login do dono criado'],
-    ['ia', 'Base da IA', ins.length >= 3, `${ins.length} instruções (pelo menos 3: serviços, preços, endereço)`],
+    ['ia', 'Base da atendente', ins.length >= 3, `${ins.length} instruções (pelo menos 3: serviços, preços, endereço)`],
     ['mensagens', 'Mensagens automáticas', regras.length >= 1, `${regras.length} ligada${regras.length === 1 ? '' : 's'}`],
     ['instagram', 'Instagram conectado', !!(n().redes || {}).instagram_usuario, (n().redes || {}).instagram_usuario ? '@' + n().redes.instagram_usuario : ((n().redes || {}).chave_salva ? 'Chave salva, falta conectar o Instagram no Zernio' : 'Falta a chave do Zernio')],
     ['claude', 'Claude do cliente ligado', !!cl?.visto_em, cl?.visto_em ? 'Leu o sistema ' + quando(cl.visto_em) : (cl?.tem_link ? 'Link gerado, falta o Claude ler' : 'Falta gerar o link')],
@@ -1430,7 +1605,7 @@ CONFIG.etapas = async () => {
 };
 CONFIG.agenda = async () => {
   const t = n().tipos_agenda || {};
-  return `<div class="card cp"><form class="form" id="fagcfg"><label class="chk"><input type="checkbox" name="ligada" ${n().agenda_ligada ? 'checked' : ''}> Esse negócio marca horário (mostra a Agenda e a IA marca nos horários livres)</label>
+  return `<div class="card cp"><form class="form" id="fagcfg"><label class="chk"><input type="checkbox" name="ligada" ${n().agenda_ligada ? 'checked' : ''}> Esse negócio marca horário (mostra a Agenda e a atendente marca nos horários livres)</label>
     <label class="fld">Tipos de horário (um por linha)<textarea name="tipos">${esc(Object.values(t).join('\n'))}</textarea></label>
     <p class="mute small" style="margin:0">Os horários de atendimento ficam na tela Agenda.</p><div><button class="btn pri">Salvar</button></div></form></div>`;
 };
@@ -1438,8 +1613,8 @@ CONFIG.ia = async () => {
   const ia = n().ia || {};
   const [proprio, padrao] = await Promise.all([q(sb.from('textos').select('texto').eq('negocio_id', N()).eq('chave', 'regras_atendente').maybeSingle()), q(sb.from('textos').select('texto').is('negocio_id', null).eq('chave', 'regras_atendente').maybeSingle())]);
   return `<div class="card cp"><form class="form" id="fia">
-    <label class="chk"><input type="checkbox" name="ligada" ${ia.ligada !== false ? 'checked' : ''}> IA respondendo os clientes</label>
-    <label class="chk"><input type="checkbox" name="folga" ${ia.folga ? 'checked' : ''}> Modo folga (a IA responde tudo, sem chamar o dono)</label>
+    <label class="chk"><input type="checkbox" name="ligada" ${ia.ligada !== false ? 'checked' : ''}> Atendente respondendo os clientes</label>
+    <label class="chk"><input type="checkbox" name="folga" ${ia.folga ? 'checked' : ''}> Modo folga (a atendente responde tudo, sem chamar o dono)</label>
     <label class="chk"><input type="checkbox" name="transcrever" ${ia.transcrever !== false ? 'checked' : ''}> Ouvir áudio do cliente (transcreve antes de responder)</label>
     <label class="chk"><input type="checkbox" name="grupos" ${ia.grupos ? 'checked' : ''}> Responder em grupos</label>
     <label class="fld" style="max-width:260px">Esperar antes de responder (segundos)<input type="number" name="espera_s" value="${esc(ia.espera_s ?? 12)}" min="0" max="120"><small>Junta as mensagens que o cliente manda em sequência.</small></label>
@@ -1493,12 +1668,12 @@ CONFIG.whatsapp = async () => {
     <div class="cp" style="border-top:1px solid var(--line)"><a class="btn pri" id="bext-exe" href="https://layers.voxvisual.com.br/sistemas/extensao/InstalarSistemaAtendimento.exe?_force=1" download>Baixar o instalador (Windows)</a> <a class="btn" id="bext-zip" href="https://layers.voxvisual.com.br/sistemas/extensao/SistemaAtendimento.zip?_force=1" download>Só o zip</a> <span class="mute small" id="bext-v"></span></div></div>
   <div class="card"><div class="ch"><h2>Como instalar no computador que atende</h2></div><div class="pad"><ol class="passos">
     <li>Crie o login do dono em <a href="#/n/${N()}/config/equipe">Equipe</a> (você escolhe o e-mail e a senha). É com ele que a extensão sabe de qual negócio é.</li>
-    <li>No computador que vai atender, baixe o <b>instalador</b> no botão acima e abra (se o Windows avisar, clique em Mais informações e Executar assim mesmo). Ele põe a extensão numa pasta certa, liga a IA ao Claude do computador e já abre as extensões do Chrome.</li>
+    <li>No computador que vai atender, baixe o <b>instalador</b> no botão acima e abra (se o Windows avisar, clique em Mais informações e Executar assim mesmo). Ele põe a extensão numa pasta certa, liga a atendente ao Claude do computador e já abre as extensões do Chrome.</li>
     <li>No Chrome, ligue o <b>Modo do desenvolvedor</b> (canto de cima, à direita) e clique em <b>Carregar sem compactação</b>. Na janela, clique na barra de endereço lá em cima, aperte <b>Ctrl+V</b> (o instalador já copiou o endereço da pasta), Enter e <b>Selecionar pasta</b>.</li>
     <li>O instalador cuida do resto sozinho: se faltar o Node.js ele baixa, se faltar o <b>Claude Code</b> ele instala (instalador oficial da Anthropic), e se o Claude não estiver logado abre uma janela do Claude. Nessa janela, entre com a conta da assinatura do Claude do cliente (Pro ou maior; o plano grátis não funciona) e feche.</li>
     <li>Abra <b>web.whatsapp.com</b> e aperte F5. A faixa preta aparece em cima e o painel <b>Ajustes</b> abre sozinho: entre com o e-mail e a senha do passo 1. O WhatsApp recarrega já com o negócio.</li>
     <li>Ainda em Ajustes, clique em <b>Testar</b> no "Claude deste computador". Tem que aparecer "Funcionando". Se aparecer erro, o motivo vem escrito ali.</li>
-    <li>Confira as etapas do CRM (botão <b>Configurar</b> em cima da lista de conversas) e ligue o robozinho nas conversas que a IA vai atender. Pronto: aqui em cima o computador aparece como ligado.</li>
+    <li>Confira as etapas do CRM (botão <b>Configurar</b> em cima da lista de conversas) e ligue o robozinho nas conversas que a atendente vai atender. Pronto: aqui em cima o computador aparece como ligado.</li>
   </ol><p class="mute small">Pode instalar em mais de um computador: só um atende por vez, e dá pra trocar qual atende pela própria extensão. Atualização: quando sai versão nova aparece o botão <b>Nova versão: atualizar</b> na faixa de cima da extensão (ou em Ajustes, Procurar atualização). Um clique e o WhatsApp recarrega já atualizado, sem baixar nada.</p></div></div>`;
 };
 CONFIG.pagina = async () => {
@@ -1540,11 +1715,11 @@ function depois(tela) {
       if (d.resp) { const t = $('#rr_' + d.resp).value.trim(); if (!t) return aviso('Escreva a resposta.', true);
         b.disabled = true; await rpc('pergunta_responder', { _id: +d.resp, _resposta: t, _ensinar: $('#en_' + d.resp).checked }); S.abertos.delete(d.resp); aviso('Respondido. Sai pro cliente pelo WhatsApp com o PC ligado.'); return render(); }
       if (d.ign) { await q(sb.from('perguntas').update({ status: 'descartada' }).eq('id', +d.ign)); ofereceDesfazer('Pergunta ignorada.', () => q(sb.from('perguntas').update({ status: 'aberta' }).eq('id', +d.ign))); return render(); }
-      if (d.ens !== undefined) { const i = $('#ens'), t = i.value.trim(); if (!t) return; b.disabled = true; await q(sb.from('instrucoes').insert({ negocio_id: N(), texto: t })); i.value = ''; aviso('Entrou na base da IA.'); return render(); }
+      if (d.ens !== undefined) { const i = $('#ens'), t = i.value.trim(); if (!t) return; b.disabled = true; await q(sb.from('instrucoes').insert({ negocio_id: N(), texto: t })); i.value = ''; aviso('Entrou na base da atendente.'); return render(); }
       if (d.ined !== undefined) { S.cache.baseEd = d.ined ? +d.ined : null; return render(); }
       if (d.insalva) { const t = $('#ed_' + d.insalva).value.trim(); if (!t) return; await q(sb.from('instrucoes').update({ texto: t }).eq('id', +d.insalva)); S.cache.baseEd = null; aviso('Salvo.'); return render(); }
       if (d.indel) { const id = +d.indel; await q(sb.from('instrucoes').update({ ativo: false }).eq('id', id)); ofereceDesfazer('Instrução excluída.', () => q(sb.from('instrucoes').update({ ativo: true }).eq('id', id))); return render(); }
-      if (d.aprdel) { const id = +d.aprdel; await q(sb.from('aprendizado').update({ ativo: false }).eq('id', id)); ofereceDesfazer('A IA esqueceu isso.', () => q(sb.from('aprendizado').update({ ativo: true }).eq('id', id))); return render(); }
+      if (d.aprdel) { const id = +d.aprdel; await q(sb.from('aprendizado').update({ ativo: false }).eq('id', id)); ofereceDesfazer('A atendente esqueceu isso.', () => q(sb.from('aprendizado').update({ ativo: true }).eq('id', id))); return render(); }
       if (d.livre) { const [dia, hora] = d.livre.split('|'); const f = $('#fag'); f.dia.value = dia; f.hora.value = hora; f.titulo.focus(); return; }
       if (d.hadd) { const l = b.closest('.hdia').querySelector('.hfxs'); l.querySelector('.hfecha')?.remove(); const ult = [...l.querySelectorAll('[name=hf]')].pop()?.value; l.insertAdjacentHTML('beforeend', ult ? faixaHora(ult < '14:00' ? '14:00' : ult, '18:00') : faixaHora()); return; }
       if (d.hdel !== undefined) { const l = b.closest('.hfxs'); b.closest('.hfx').remove(); if (!l.querySelector('.hfx')) l.innerHTML = '<div class="mute small hfecha" style="padding:6px 0">Fechado</div>'; return; }
@@ -1570,7 +1745,7 @@ function depois(tela) {
       if (d.autoed !== undefined) { if (d.autoed === '') return; return abrirAW(+d.autoed ? (S.cache.autos || []).find(a => a.id === +d.autoed) : null); }
       if (d.autotg) { b.disabled = true; await q(sb.from('automacoes').update({ ligada: d.ligar === '1', atualizado_em: new Date().toISOString() }).eq('id', +d.autotg)); await zernio('automacao_salvar', { id: +d.autotg }); aviso(d.ligar === '1' ? 'Ligada.' : 'Pausada.'); return render(); }
       if (d.autodel) { if (!confirm('Apagar essa automação? Ela para de mandar Direct na hora.')) return; b.disabled = true; await zernio('automacao_apagar', { id: +d.autodel }); aviso('Apagada.'); return render(); }
-      if (d.igens) { const t = $('#igens_' + d.igens).value.trim(); if (!t) return aviso('Escreva o que a IA deve saber.', true); await q(sb.from('instrucoes').insert({ negocio_id: N(), texto: t })); await q(sb.from('instagram_entrada').update({ status: 'ignorada' }).eq('id', +d.igens)); aviso('Entrou na base da IA. Na próxima ela responde sozinha.'); return render(); }
+      if (d.igens) { const t = $('#igens_' + d.igens).value.trim(); if (!t) return aviso('Escreva o que a atendente deve saber.', true); await q(sb.from('instrucoes').insert({ negocio_id: N(), texto: t })); await q(sb.from('instagram_entrada').update({ status: 'ignorada' }).eq('id', +d.igens)); aviso('Entrou na base da atendente. Na próxima ela responde sozinha.'); return render(); }
       if (d.ideia) { const c = await q(sb.from('concorrentes').select('ideia').eq('id', +d.ideia).single()); b.disabled = true; await rpc('post_pedir_ideia', { _negocio: N(), _ideia: c.ideia, _tipo: 'carrossel' }); aviso('Pedido feito. O Claude do cliente faz e manda pra você aprovar em Posts.'); return; }
       if (d.zconectar !== undefined) { b.disabled = true; const z = await zernio('conectar'); if (z.ok) await zernio('metricas', { forcar: true }).catch(() => null); S.neg = null; aviso(z.ok ? 'Conectado: @' + z.instagram_usuario : (z.zernio_erro || 'Não achei Instagram nessa conta do Zernio.'), !z.ok); return render(); }
       if (d.cgerar !== undefined) { if (d.cgerar === 'troca' && !confirm('Gerar um link novo? O link antigo para de funcionar no Claude do cliente.')) return; S.cache.linkConector = await rpc('conector_gerar', { _negocio: N() }); return render(); }
@@ -1628,6 +1803,7 @@ function depois(tela) {
   ligarAjustes(); void linksExtensao();
   if (tela === 'automacao') fxLigar();
   if (tela === 'posts') ppLigar();
+  if (tela === 'posts' || tela === 'instagram') ciLigar();
   if (tela === 'agenda') agLigar();
   form('#fia', async f => { const ia = { ...(n().ia || {}), ligada: f.ligada.checked, folga: f.folga.checked, transcrever: f.transcrever.checked, grupos: f.grupos.checked, espera_s: +f.espera_s.value || 0 };
     const padrao = await q(sb.from('textos').select('texto').is('negocio_id', null).eq('chave', 'regras_atendente').maybeSingle());
