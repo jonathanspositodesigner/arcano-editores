@@ -1531,7 +1531,7 @@ function ciPlano(p, k, msgs) {
   return `<div class="ci-plano"><div class="ci-plano-top"><b>${esc(p.titulo || 'Post')}</b><span class="pill">${nome}</span></div>
     <div class="ci-plano-g" data-civgrupo>${p.cards.map((c, i) => `<div class="ci-pc" data-civer role="button" tabindex="0"><span class="ci-pc-n">${i + 1}</span><b>${esc(c.titulo || 'Card ' + (i + 1))}</b><div>${esc(c.texto || '')}</div>${c.visual ? `<small class="mute">${esc(c.visual)}</small>` : ''}</div>`).join('')}</div>
     ${p.legenda ? `<div class="ci-pc-leg"><small class="mute">Legenda</small>${esc(p.legenda)}</div>` : ''}
-    ${depois ? '' : `<div class="ci-post-ac"><button class="btn pri" data-cicriar="${k}">Aprovar roteiro</button><span class="mute small">ou peça uma mudança no roteiro aqui embaixo. Depois de aprovar, pesquiso 20 referências do mercado e monto a capa pra você aprovar.</span></div>`}</div>`;
+    ${depois ? '' : `<div class="ci-post-ac"><button class="btn pri" data-cicriar="${k}">Aprovar roteiro</button><span class="mute small">ou peça uma mudança no roteiro aqui embaixo. Depois de aprovar, pesquiso 20 referências do mercado pra definir o design do carrossel inteiro e te mostro a capa primeiro.</span></div>`}</div>`;
 }
 // Post criado: todos os cards de uma vez; ele já vai sozinho pra "Posts para aprovar"
 function ciPost(p, k, msgs = []) {
@@ -1710,7 +1710,7 @@ function ciLigar() {
           catch (x) { aviso('Não consegui pesquisar as referências agora: ' + msgErro(x), true); }
           return ciEnviar(ag, tot ? `ROTEIRO APROVADO. O sistema pesquisou ${tot} referências do mercado (folhas numeradas anexadas). Olhe todas e crie SÓ A CAPA.` : 'ROTEIRO APROVADO. As referências não vieram (falha na pesquisa). Crie SÓ A CAPA pelo nicho.',
             { anexos: folhas, mostrar: tot ? `Roteiro aprovado. Pesquisei ${tot} referências do mercado pra criar a capa.` : 'Roteiro aprovado.' }); }
-        if (d.cicapa !== undefined) { if (e.enviando) return; b.disabled = true; return ciEnviar(ag, 'CAPA APROVADA. Crie todos os cards no mesmo estilo, com o card 1 igual à capa aprovada.', { mostrar: 'Capa aprovada. Pode criar o resto.' }); }
+        if (d.cicapa !== undefined) { if (e.enviando) return; b.disabled = true; return ciEnviar(ag, 'CAPA APROVADA. Crie todos os cards com a mesma direção de arte das referências do mercado (olhe as folhas de novo pro miolo e pro CTA), com o card 1 igual à capa aprovada.', { mostrar: 'Capa aprovada. Pode criar o resto.' }); }
         if (d.ciir !== undefined) { document.getElementById('posts-lista')?.scrollIntoView({ behavior: 'smooth' }); return; }
         if (d.ciac) { const [k, i] = d.ciac.split(':').map(Number); return ciFazerAcao(ag, k, i, b); }
         if (d.lermais !== undefined) { const w = b.closest('.post-leg'), ab = w.querySelector('.lt').hidden; w.querySelector('.lt').hidden = !ab; w.querySelector('.lc').hidden = ab; b.textContent = ab ? 'menos' : 'mais'; }
