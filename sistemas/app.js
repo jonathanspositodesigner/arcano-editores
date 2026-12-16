@@ -370,8 +370,9 @@ TELAS.clientes = async (sub) => {
 };
 function linhasClientes(l) {
   if (!l.length) return '<div class="vazio">Nenhum cliente ainda. Quem falar no WhatsApp ou no Instagram entra aqui sozinho.</div>';
-  return l.map(c => `<div class="li"><a class="row grow" style="gap:12px;text-decoration:none;align-items:center" href="#/n/${N()}/clientes/${c.id}"><div class="av">${esc(ini(c.nome))}</div><div class="grow"><b>${esc(c.nome)}</b><div class="mute small">${esc(c.telefone ? telBonito(c.telefone) : (c.instagram ? '@' + c.instagram : ''))}${c.origem?.o ? ' · veio por ' + esc(c.origem.o) : ''}</div></div><span class="pill">${esc(nomeEtapa(c.etapa))}</span><span class="mute small" style="width:90px;text-align:right">${esc(c.ultima_conversa ? quando(c.ultima_conversa) : '')}</span></a>
-    <a class="btn sm" href="#/n/${N()}/clientes/${c.id}">Editar</a><button class="btn sm" data-cliexc="${c.id}" data-clinome="${esc(c.nome)}">Excluir</button></div>`).join('');
+  return l.map(c => `<div class="cli"><a class="cli-a" href="#/n/${N()}/clientes/${c.id}"><div class="av">${esc(ini(c.nome))}</div><div class="cli-i"><b>${esc(c.nome)}</b><span class="mute small">${esc(c.telefone ? telBonito(c.telefone) : (c.instagram ? '@' + c.instagram : 'Sem contato'))}</span>
+      <span class="cli-p"><span class="pill">${esc(nomeEtapa(c.etapa))}</span>${c.ultima_conversa ? `<span class="mute small">${esc(quando(c.ultima_conversa))}</span>` : ''}${c.origem?.o ? `<span class="mute small">veio por ${esc(c.origem.o)}</span>` : ''}</span></div></a>
+    <div class="cli-ac"><a class="btn sm" href="#/n/${N()}/clientes/${c.id}" aria-label="Editar">${ic('pen')}<span>Editar</span></a><button class="btn sm" data-cliexc="${c.id}" data-clinome="${esc(c.nome)}" aria-label="Excluir">${ic('x')}<span>Excluir</span></button></div></div>`).join('');
 }
 function telaClienteNovo() {
   return `<div><a class="btn sm" href="#/n/${N()}/clientes">${ic('back')}Clientes</a></div>
@@ -440,37 +441,98 @@ function lerHorario(f) {
   return { itens, erro };
 }
 
+// Resumo do horário por extenso, igual ao que a IA fala (ex.: "segunda a sexta, 9h às 18h; sábado, 9h às 12h")
+function resumoHorario(disp) {
+  const hh = t => { const [h, m] = String(t).slice(0, 5).split(':'); return (+h) + 'h' + (m !== '00' ? m : ''); };
+  const nomes = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+  const fx = d => disp.filter(x => x.dia_semana === d).map(x => hh(x.inicio) + ' às ' + hh(x.fim)).join(' e ');
+  const grupos = []; ORDEM_DIAS.forEach(d => { const f = fx(d); if (!f) return; const g = grupos[grupos.length - 1];
+    if (g && g.f === f && ORDEM_DIAS.indexOf(d) === ORDEM_DIAS.indexOf(g.ate) + 1) g.ate = d; else grupos.push({ de: d, ate: d, f }); });
+  return grupos.map(g => (g.de === g.ate ? nomes[g.de] : nomes[g.de] + (ORDEM_DIAS.indexOf(g.ate) - ORDEM_DIAS.indexOf(g.de) > 1 ? ' a ' : ' e ') + nomes[g.ate]) + ', ' + g.f).join('; ');
+}
+// Ajustes: horário configurado uma vez; o editor só abre no botão
+function cartaoHorario(disp) {
+  if (S.cache.horEd) return editorHorario(disp, S.neg.agenda_ligada) .replace('<div><button class="btn pri">Salvar horário</button></div>', '<div class="row" style="gap:8px"><button class="btn pri">Salvar horário</button><button type="button" class="btn" data-horfecha>Cancelar</button></div>');
+  const dur = disp[0]?.duracao_min;
+  return `<div class="card cp hor-res"><div class="grow"><h2>Horário de funcionamento</h2>
+    ${disp.length ? `<div class="hor-txt">${esc((t => t[0].toUpperCase() + t.slice(1))(resumoHorario(disp)))}</div><div class="mute small">Fora desses dias e horários está fechado.${S.neg.agenda_ligada && dur ? ' Cada atendimento na agenda: ' + dur + ' min.' : ''}</div>` : '<div class="mute small">Ainda não configurado. A IA usa esse horário pra falar com o cliente, pra agenda e pro modo folga.</div>'}</div>
+    <button class="btn ${disp.length ? '' : 'pri'}" data-horabre>${disp.length ? 'Editar horário de funcionamento' : 'Configurar horário de funcionamento'}</button></div>`;
+}
+
+/* ───────── Agenda (dono, 16/12/2026): calendário do mês; toca no dia e vê, edita, marca como feito ou cancela ───────── */
+const AG_ST = { marcado: ['', 'Marcado'], confirmado: ['g', 'Confirmado'], feito: ['g', 'Feito'], faltou: ['a', 'Faltou'], cancelado: ['r', 'Cancelado'] };
+function agEstado() { const h = hojeISO(); return S.cache.ag = S.cache.ag || { mes: h.slice(0, 7), dia: h, marcar: false, edita: null }; }
+const agISO = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 TELAS.agenda = async () => {
   if (!S.neg.agenda_ligada) return '<div class="aviso">A agenda está desligada pra esse negócio.</div>';
-  const de = new Date(); de.setHours(0, 0, 0, 0);
-  const [prox, livres, disp, clis] = await Promise.all([
-    q(sb.from('agenda').select('id,inicio,fim,titulo,tipo,status,cliente_id,clientes(nome,telefone)').eq('negocio_id', N()).gte('inicio', de.toISOString()).neq('status', 'cancelado').order('inicio').limit(100)),
-    rpc('horarios_livres', { _negocio: N(), _de: null, _dias: 7 }),
-    q(sb.from('disponibilidade').select('*').eq('negocio_id', N()).order('dia_semana').order('inicio')),
-    q(sb.from('clientes').select('id,nome').eq('negocio_id', N()).order('nome').limit(2000))
+  const st = agEstado(), cliPre = new URLSearchParams(location.hash.split('?')[1] || '').get('cliente');
+  if (cliPre && !st.marcarDe) { st.marcar = true; st.marcarDe = cliPre; }
+  const [ano, mes] = st.mes.split('-').map(Number), ini = new Date(ano, mes - 1, 1), fim = new Date(ano, mes, 1);
+  const [ags, disp, clis, livres] = await Promise.all([
+    q(sb.from('agenda').select('id,inicio,fim,titulo,tipo,status,obs,cliente_id,clientes(nome,telefone)').eq('negocio_id', N()).gte('inicio', ini.toISOString()).lt('inicio', fim.toISOString()).neq('status', 'cancelado').order('inicio').limit(1000)),
+    q(sb.from('disponibilidade').select('dia_semana').eq('negocio_id', N())),
+    st.marcar ? q(sb.from('clientes').select('id,nome').eq('negocio_id', N()).order('nome').limit(2000)) : [],
+    st.marcar && st.dia >= hojeISO() ? rpc('horarios_livres', { _negocio: N(), _de: st.dia, _dias: 1 }).catch(() => []) : []
   ]);
-  const cliPre = new URLSearchParams(location.hash.split('?')[1] || '').get('cliente');
-  const tipos = S.neg.tipos_agenda || { a: 'Atendimento' };
-  const porDia = {}; prox.forEach(a => { const k = new Date(a.inicio).toDateString(); (porDia[k] = porDia[k] || []).push(a); });
-  const blocos = Object.values(porDia).map(l => `<div class="ch" style="background:var(--soft)"><h3>${esc(new Date(l[0].inicio).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' }))}</h3></div>
-    ${l.map(a => `<div class="li"><b style="width:52px">${esc(horaBR(a.inicio))}</b><div class="grow">${esc(a.titulo)}<div class="mute small">${esc(a.clientes?.nome || '')}</div></div>
-    <select data-ast="${a.id}" style="max-width:150px;min-height:32px">${[['marcado','Marcado'],['confirmado','Confirmado'],['feito','Atendido'],['faltou','Faltou'],['cancelado','Cancelar']].map(s => `<option value="${s[0]}" ${s[0] === a.status ? 'selected' : ''}>${s[1]}</option>`).join('')}</select>
-    ${a.clientes?.telefone ? `<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${esc(a.clientes.telefone)}" aria-label="WhatsApp">${ic('wa')}</a>` : ''}</div>`).join('')}`).join('');
-  const lv = {}; (livres || []).forEach(h => { (lv[h.dia] = lv[h.dia] || []).push(h); });
-  return `<div class="g2" style="align-items:start">
-    <div class="card"><div class="ch"><h2>Próximos</h2><span class="mute small">${prox.length}</span></div><div class="lista">${blocos || '<div class="vazio">Nada marcado.</div>'}</div></div>
-    <div style="display:flex;flex-direction:column;gap:16px">
-      <div class="card cp"><h2>Marcar horário</h2><form class="form" id="fag" style="margin-top:12px">
-        <label class="fld">Cliente<select name="cliente"><option value="">Sem cliente</option>${clis.map(c => `<option value="${c.id}" ${String(c.id) === cliPre ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}</select></label>
-        <div class="g2"><label class="fld">Dia<input type="date" name="dia" required value="${hojeISO()}"></label><label class="fld">Hora<input type="time" name="hora" required></label></div>
-        <div class="g2"><label class="fld">O que é<input name="titulo" required placeholder="Ex.: Limpeza de pele"></label><label class="fld">Tipo<select name="tipo">${Object.entries(tipos).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('')}</select></label></div>
-        <label class="fld">Minutos (vazio = o da agenda)<input type="number" name="min" min="10" max="480"></label>
-        <div><button class="btn pri">Marcar</button></div></form>
-        <div style="margin-top:14px"><div class="mute small" style="margin-bottom:6px">Horários livres (toque pra usar)</div>
-        ${Object.entries(lv).slice(0, 4).map(([d, hs]) => `<div style="margin-bottom:8px"><div class="small" style="margin-bottom:4px">${esc(new Date(d + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }))}</div><div class="chips">${hs.map(h => `<button class="chip" data-livre="${esc(d)}|${esc(String(h.hora).slice(0, 5))}">${esc(String(h.hora).slice(0, 5))}</button>`).join('')}</div></div>`).join('') || (disp.length ? '<div class="mute small">Sem horário livre nos próximos 7 dias.</div>' : '<div class="aviso">Preencha o horário de funcionamento aqui embaixo. Sem ele a agenda não mostra horário livre e a IA não consegue marcar.</div>')}</div></div>
-      ${editorHorario(disp, true)}
+  S.cache.agLista = ags;
+  const porDia = {}; ags.forEach(a => { const k = agISO(new Date(a.inicio)); (porDia[k] = porDia[k] || []).push(a); });
+  // Grade do mês (começa no domingo)
+  const prim = new Date(ano, mes - 1, 1 - ini.getDay()), cels = [];
+  for (let i = 0; i < 42; i++) { const d = new Date(prim); d.setDate(prim.getDate() + i); if (i >= 35 && d.getMonth() !== mes - 1) break; cels.push(d); }
+  const hoje = hojeISO(), nm0 = ini.toLocaleDateString('pt-BR', { month: 'long' }), nomeMes = nm0[0].toUpperCase() + nm0.slice(1) + ' ' + ano;
+  const grade = cels.map(d => { const k = agISO(d), l = porDia[k] || [], fora = d.getMonth() !== mes - 1;
+    return `<button class="ag-d ${fora ? 'fora' : ''} ${k === hoje ? 'hoje' : ''} ${k === st.dia ? 'sel' : ''}" data-agdia="${k}"><span class="ag-n">${d.getDate()}</span>
+      ${l.length ? `<span class="ag-itens">${l.slice(0, 2).map(a => `<i>${esc(horaBR(a.inicio))} ${esc(a.titulo)}</i>`).join('')}${l.length > 2 ? `<i class="mais">+${l.length - 2}</i>` : ''}</span><span class="ag-qt">${l.length}</span>` : ''}</button>`; }).join('');
+  const doDia = porDia[st.dia] || [], tipos = S.neg.tipos_agenda || { a: 'Atendimento' };
+  const diaTxt = new Date(st.dia + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
+  const item = a => { const s = AG_ST[a.status] || ['', a.status];
+    if (st.edita === a.id) { const ini2 = new Date(a.inicio);
+      return `<form class="ag-it ag-ed form" data-agform="${a.id}"><div class="g2"><label class="fld">Dia<input type="date" name="dia" value="${agISO(ini2)}" required></label><label class="fld">Hora<input type="time" name="hora" value="${horaBR(a.inicio)}" required></label></div>
+        <label class="fld">O que é<input name="titulo" value="${esc(a.titulo)}" required></label>
+        <div class="row" style="gap:8px"><button class="btn pri">Salvar</button><button type="button" class="btn" data-agedfecha>Cancelar edição</button></div></form>`; }
+    return `<div class="ag-it ${a.status === 'feito' ? 'ok' : ''}"><div class="ag-h">${esc(horaBR(a.inicio))}<small>${esc(horaBR(a.fim))}</small></div>
+      <div class="grow"><b>${esc(a.titulo)}</b><div class="mute small">${esc(a.clientes?.nome || 'Sem cliente')}${tipos[a.tipo] ? ' · ' + esc(tipos[a.tipo]) : ''}</div><span class="pill ${s[0]}">${s[1]}</span></div>
+      <div class="ag-ac">${a.status !== 'feito' ? `<button class="btn sm" data-agfeito="${a.id}">${ic('check')}Feito</button>` : ''}<button class="btn sm" data-agedita="${a.id}">${ic('pen')}Editar</button><button class="btn sm" data-agcanc="${a.id}">Cancelar</button>
+        ${a.clientes?.telefone ? `<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${esc(a.clientes.telefone)}" aria-label="WhatsApp">${ic('wa')}</a>` : ''}</div></div>`; };
+  const marcar = st.marcar ? `<div class="card cp ag-marcar"><div class="row" style="justify-content:space-between"><h2>Marcar horário</h2><button class="btn sm" data-agmarcarfecha>Fechar</button></div><form class="form" id="fag" style="margin-top:10px">
+      <label class="fld">Cliente<select name="cliente"><option value="">Sem cliente</option>${clis.map(c => `<option value="${c.id}" ${String(c.id) === String(st.marcarDe || '') ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}</select></label>
+      <div class="g2"><label class="fld">Dia<input type="date" name="dia" required value="${esc(st.dia)}"></label><label class="fld">Hora<input type="time" name="hora" required></label></div>
+      ${(livres || []).length ? `<div><div class="mute small" style="margin-bottom:6px">Horários livres nesse dia (toque pra usar)</div><div class="chips">${livres.map(h => `<button type="button" class="chip" data-livre="${esc(st.dia)}|${esc(String(h.hora).slice(0, 5))}">${esc(String(h.hora).slice(0, 5))}</button>`).join('')}</div></div>` : ''}
+      <div class="g2"><label class="fld">O que é<input name="titulo" required placeholder="Ex.: Limpeza de pele"></label><label class="fld">Tipo<select name="tipo">${Object.entries(tipos).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('')}</select></label></div>
+      <label class="fld">Minutos (vazio = o padrão)<input type="number" name="min" min="10" max="480"></label>
+      <div><button class="btn pri">Marcar</button></div></form></div>` : '';
+  return `${disp.length ? '' : `<div class="aviso">O horário de funcionamento ainda não foi configurado. Sem ele a IA não consegue marcar sozinha. <a href="#/n/${N()}/ajustes">Configurar em Ajustes</a></div>`}
+  <div class="ag">
+    <div class="card ag-cal"><div class="ag-topo"><button class="btn sm" data-agmes="-1" aria-label="Mês anterior">‹</button><h2>${esc(nomeMes)}</h2><button class="btn sm" data-agmes="1" aria-label="Próximo mês">›</button><span class="grow"></span><button class="btn sm" data-aghoje>Hoje</button></div>
+      <div class="ag-sem">${['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'].map(x => `<span>${x}</span>`).join('')}</div>
+      <div class="ag-grade">${grade}</div></div>
+    <div class="ag-lado">
+      <div class="card"><div class="ch ag-dch"><h2 class="ag-dtit">${esc(diaTxt[0].toUpperCase() + diaTxt.slice(1))}</h2><button class="btn pri sm" data-agmarcar>${ic('plus')}Marcar horário</button></div>
+        <div class="ag-lista">${doDia.map(item).join('') || '<div class="vazio">Nada marcado nesse dia.</div>'}</div></div>
+      ${marcar}
     </div></div>`;
 };
+async function agClique(b, d) {
+  const st = agEstado();
+  if (d.agdia) { st.dia = d.agdia; st.edita = null; if (d.agdia.slice(0, 7) !== st.mes) st.mes = d.agdia.slice(0, 7); return render(); }
+  if (d.agmes) { const [a, m] = st.mes.split('-').map(Number), n = new Date(a, m - 1 + (+d.agmes), 1); st.mes = agISO(n).slice(0, 7); return render(); }
+  if (d.aghoje !== undefined) { st.dia = hojeISO(); st.mes = st.dia.slice(0, 7); return render(); }
+  if (d.agmarcar !== undefined) { st.marcar = true; render(); setTimeout(() => $('.ag-marcar')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 200); return; }
+  if (d.agmarcarfecha !== undefined) { st.marcar = false; st.marcarDe = null; return render(); }
+  if (d.agfeito) { await q(sb.from('agenda').update({ status: 'feito' }).eq('id', +d.agfeito)); aviso('Marcado como feito.'); return render(); }
+  if (d.agedita) { st.edita = +d.agedita; return render(); }
+  if (d.agedfecha !== undefined) { st.edita = null; return render(); }
+  if (d.agcanc) { if (b.dataset.certeza !== '1') { b.dataset.certeza = '1'; b.textContent = 'Toque de novo pra cancelar'; setTimeout(() => { if (b.isConnected) { b.dataset.certeza = ''; b.textContent = 'Cancelar'; } }, 4000); return; }
+    await q(sb.from('agenda').update({ status: 'cancelado' }).eq('id', +d.agcanc)); aviso('Horário cancelado.'); return render(); }
+  return 'nada';
+}
+function agLigar() {
+  document.querySelectorAll('[data-agform]').forEach(f => { f.onsubmit = async ev => { ev.preventDefault();
+    const a = (S.cache.agLista || []).find(x => x.id === +f.dataset.agform); if (!a) return;
+    const ini = new Date(f.dia.value + 'T' + f.hora.value), dur = new Date(a.fim) - new Date(a.inicio);
+    try { await q(sb.from('agenda').update({ inicio: ini.toISOString(), fim: new Date(ini.getTime() + dur).toISOString(), titulo: f.titulo.value.trim() }).eq('id', a.id));
+      const st = agEstado(); st.edita = null; st.dia = f.dia.value; st.mes = f.dia.value.slice(0, 7); aviso('Horário alterado.'); render(); } catch (e) { aviso(msgErro(e), true); } }; });
+}
 
 /* Base da IA */
 TELAS.ajustes = async () => {
@@ -494,7 +556,7 @@ TELAS.ajustes = async () => {
       <div class="lista">${con('Extensão no WhatsApp Web', ligadoPc ? 'Computador ligado' : 'Computador desligado ou sem a extensão aberta', ligadoPc)}${con('Instagram', rd.instagram_usuario ? '@' + rd.instagram_usuario : 'Não conectado', !!rd.instagram_account_id)}${con('Claude', cl?.visto_em ? 'Assinatura conectada' : 'Não conectado', !!cl?.visto_em)}</div>
       <div><button class="btn pri">Salvar</button></div></div></div>
   </div></form>
-  <div style="margin-top:16px">${editorHorario(disp, S.neg.agenda_ligada)}</div>`;
+  <div style="margin-top:16px">${cartaoHorario(disp)}</div>`;
 };
 TELAS.base = async () => {
   const [ins, apr] = await Promise.all([
@@ -593,8 +655,14 @@ async function ppTela() {
   if (!com.length) return barra + quando + resumo + sem + ppGrade(itens, st, media);
   const ord = [...com].sort((a, b) => ppPontos(b.n) - ppPontos(a.n)), melhor = ord[0];
   // Destaques: o post campeão em cada número
-  const dest = [['views', 'Mais visto', 'visualizações'], ['salvos', 'Mais salvo', 'salvaram'], ['compart', 'Mais enviado', 'mandaram pra alguém'], ['comentarios', 'Mais comentado', 'comentários']]
-    .map(([k, t, u]) => { const p = [...com].sort((a, b) => (b.n[k] || 0) - (a.n[k] || 0))[0]; return p && p.n[k] ? `<a class="card pp-dest" href="${esc(p.url || '#')}" target="_blank" rel="noopener">${ppThumb(p, 'pp-dest-img')}<div><span class="mute small">${t}</span><b>${fN(p.n[k])}</b><small class="mute">${u} · ${ppDataC(p.quando)}</small></div></a>` : ''; }).join('');
+  const aberto = S.cache.ppDest;
+  const dest = [['views', 'Mais visto', 'visualizações'], ['salvos', 'Mais salvo', 'salvaram'], ['compart', 'Mais enviado', 'mandaram pra alguém'], ['comentarios', 'Mais comentado', 'comentários'], ['seguiram', 'Mais trouxe seguidor', 'seguiram']]
+    .map(([k, t, u]) => { const p = [...com].sort((a, b) => (b.n[k] || 0) - (a.n[k] || 0))[0]; if (!p || !p.n[k]) return '';
+      const ab = aberto === k, n = p.n, met = (v, l) => v == null ? '' : `<div class="pp-m"><b>${fN(v)}</b><span>${l}</span></div>`;
+      return `<div class="pp-rk ${ab ? 'on' : ''}"><button class="pp-rk-l" data-pp-dest="${k}" aria-expanded="${ab}">${ppThumb(p, 'pp-rk-img')}<span class="grow"><span class="mute small">${t}</span><b>${fN(n[k])} <small class="mute">${u}</small></b></span><span class="mute small">${ppDataC(p.quando)}</span><span class="pp-rk-seta">${ab ? '−' : '+'}</span></button>
+        ${ab ? `<div class="pp-rk-c"><a class="pp-rk-ft ${p.tipo === 'reels' || p.tipo === 'video' ? 'vert' : ''}" href="${esc(p.url || '#')}" target="_blank" rel="noopener">${ppThumb(p)}</a><div class="grow">${p.legenda ? `<p class="pp-leg">${esc(p.legenda.slice(0, 160))}${p.legenda.length > 160 ? '...' : ''}</p>` : ''}
+          <div class="pp-ms">${met(n.views, 'visualizações')}${met(n.alcance, 'contas alcançadas')}${met(n.curtidas, 'curtidas')}${met(n.comentarios, 'comentários')}${met(n.salvos, 'salvaram')}${met(n.compart, 'mandaram pra alguém')}${met(n.seguiram, 'seguiram')}${met(n.visitas, 'visitas ao perfil')}</div>
+          ${p.url ? `<a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">${ic('ig')}Ver no Instagram</a>` : ''}</div></div>` : ''}</div>`; }).join('');
   // Qual formato funciona melhor (média de visualizações por formato)
   const fm = {}; com.forEach(p => { const f = fm[p.tipo] = fm[p.tipo] || { n: 0, v: 0, i: 0 }; f.n++; f.v += p.n.views || 0; f.i += ppPontos(p.n); });
   const fl = Object.entries(fm).map(([k, f]) => ({ k, n: f.n, v: f.v / f.n, i: f.i / f.n })).sort((a, b) => b.v - a.v), fmx = Math.max(...fl.map(f => f.v), 1);
@@ -607,7 +675,7 @@ async function ppTela() {
       ${melhor.legenda ? `<p class="pp-leg">${esc(melhor.legenda.slice(0, 180))}${melhor.legenda.length > 180 ? '...' : ''}</p>` : ''}
       <div class="pp-ms">${lin(m.views, 'visualizações', 'views')}${lin(m.curtidas, 'curtidas', 'curtidas')}${lin(m.comentarios, 'comentários', 'comentarios')}${lin(m.salvos, 'salvaram', 'salvos')}${lin(m.compart, 'mandaram pra alguém', 'compart')}${lin(m.seguiram, 'seguiram', 'seguiram')}</div>
       ${rec}</div></div>`;
-  return barra + quando + resumo + topo + `<div class="pp-dests">${dest}</div>` + formatos + ppGrade(itens, st, media);
+  return barra + quando + resumo + topo + (dest ? `<div class="card pp-rank"><div class="ch"><h2>Campeões do período</h2><span class="mute small">toque pra ver os números</span></div>${dest}</div>` : '') + formatos + ppGrade(itens, st, media);
 }
 function ppGrade(itens, st, media) {
   const k = st.ord, ord = [...itens].sort((a, b) => ppVal(b, k) - ppVal(a, k));
@@ -1229,13 +1297,13 @@ TELAS.instagram = async () => {
   const ult = dias[0]?.lido_em;
   S.cache.autos = autos;
   return `<div class="row" style="justify-content:space-between"><span class="mute small">@${esc(r.instagram_usuario)}${ult ? ' · números de ' + esc(quando(ult)) : ''}</span><button class="btn sm" data-igatual>Atualizar</button></div>
-  <div class="g4"><div class="card kpi"><b>${fN(atual)}</b><span>seguidores${tot.seguiram != null ? ' · +' + fN(tot.seguiram) + ' novos e ' + fN(tot.deixaram || 0) + ' deixaram de seguir (30 dias)' : (ganhos ? ' · +' + fN(ganhos) + ' em 30 dias' : '')}</span></div><div class="card kpi"><b>${fN(tot.reach)}</b><span>contas alcançadas (30 dias)</span></div>
-    <div class="card kpi"><b>${fN(tot.views)}</b><span>visualizações (30 dias)${anuncio ? ' · ' + fN(anuncio) + ' de anúncios' : ''}</span></div><div class="card kpi"><b>${fN((tot.profile_links_taps || 0) + (tot.website_clicks || 0))}</b><span>cliques no link do perfil (30 dias)${tot.profile_views ? ' · ' + fN(tot.profile_views) + ' visitas ao perfil' : ''}</span></div></div>
+  <div class="g4"><div class="card kpi"><b>${fN(atual)}</b><span>seguidores</span></div><div class="card kpi"><b>${fN(tot.reach)}</b><span>alcançadas em 30 dias</span></div>
+    <div class="card kpi"><b>${fN(tot.views)}</b><span>visualizações em 30 dias</span></div><div class="card kpi"><b>${fN((tot.profile_links_taps || 0) + (tot.website_clicks || 0))}</b><span>cliques no link</span></div></div>
   <div class="card"><div class="ch"><h2>Atendimento no Instagram</h2><span class="mute small">Direct e comentários respondidos pela IA com o PC ligado</span></div>
     <div class="lista">${entradas.map(e => { const st = { respondida: ['g', 'IA respondeu'], pergunta: ['a', 'Perguntou pra você'], passou: ['a', 'Passou pra você'], erro: ['r', 'Não respondeu'], nova: ['', 'Chegou agora'] }[e.status] || ['', e.status];
-      return `<div class="li" style="align-items:flex-start"><span class="pill ${st[0]}">${st[1]}</span><div class="grow"><b>@${esc(e.autor)}</b> <span class="mute small">${e.tipo === 'dm' ? 'Direct' : 'comentário'} · ${esc(quando(e.criado_em))}</span><div class="small">${esc(e.texto)}</div>${e.resposta ? `<div class="small mute">Resposta: ${esc(e.resposta)}</div>` : ''}${e.erro ? `<div class="aviso r small">${esc(e.erro)}</div>` : ''}
-        ${['passou', 'erro'].includes(e.status) ? `<div class="envio"><input id="igens_${e.id}" placeholder="Ensine a IA o que responder nesse caso"><button class="btn" data-igens="${e.id}">Ensinar</button></div>` : ''}</div><a class="btn sm" target="_blank" rel="noopener" href="https://instagram.com/${esc(e.autor)}">Abrir no Instagram</a></div>`; }).join('') || '<div class="vazio">Nenhum Direct ou comentário ainda. Eles chegam aqui depois que o Instagram estiver conectado.</div>'}</div></div>
-  <div class="card cp row" style="justify-content:space-between"><div><b>Direct automático</b><div class="mute small">Agora fica em Automação, junto com os fluxos do WhatsApp.</div></div><a class="btn" href="#/n/${N()}/automacao/instagram">Abrir</a></div>
+      return `<div class="ige"><div class="ige-top"><div class="av">${esc(String(e.autor || '?')[0].toUpperCase())}</div><div class="grow ige-quem"><a href="https://instagram.com/${esc(e.autor)}" target="_blank" rel="noopener"><b>@${esc(e.autor)}</b></a><small class="mute">${e.tipo === 'dm' ? 'Direct' : 'Comentário'} · ${esc(quando(e.criado_em))}</small></div><span class="pill ${st[0]}">${st[1]}</span></div>
+        <div class="ige-msg">${esc(e.texto)}</div>${e.resposta ? `<div class="ige-resp"><small>Resposta da IA</small>${esc(e.resposta)}</div>` : ''}${e.erro ? `<div class="aviso r small">${esc(e.erro)}</div>` : ''}
+        ${['passou', 'erro'].includes(e.status) ? `<div class="envio"><input id="igens_${e.id}" placeholder="Ensine a IA o que responder nesse caso"><button class="btn" data-igens="${e.id}">Ensinar</button></div>` : ''}</div>`; }).join('') || '<div class="vazio">Nenhum Direct ou comentário ainda. Eles chegam aqui depois que o Instagram estiver conectado.</div>'}</div></div>
   <div class="g2"><div class="card"><div class="ch"><h2>Crescimento</h2></div><div class="cp">${seg.filter(x => x != null).length > 1 ? linhaSeg(seg) : `<div class="vazio">${atual != null ? 'Hoje: ' + fN(atual) + ' seguidores. ' : ''}O Instagram não entrega o histórico de seguidores pra trás; o gráfico vai enchendo dia a dia a partir da conexão.${tot.seguiram != null ? ' Nos últimos 30 dias: +' + fN(tot.seguiram) + ' novos, ' + fN(tot.deixaram || 0) + ' deixaram de seguir.' : ''}</div>`}</div></div>
     <div class="card"><div class="ch"><h2>O que mais funciona</h2></div><div class="lista">${fmt.map(f => `<div class="li"><div class="grow">${esc({ REELS: 'Reels', FEED: 'Posts e carrosséis', POST: 'Posts e carrosséis', STORY: 'Stories', CAROUSEL_CONTAINER: 'Carrossel', AD: 'Anúncios' }[f.dimension] || f.dimension)}</div><b>${fN(f.value)}</b><span class="mute small">visualizações</span></div>`).join('') || '<div class="vazio">Sem dados por formato ainda.</div>'}
       ${slots.length ? `<div class="li"><div class="grow"><b>Melhores horários</b><div class="mute small">${slots.map(x => esc(horaLocal(x.day_of_week, x.hour, S.neg.fuso))).join(' · ')}</div></div></div>` : ''}</div></div></div>
@@ -1442,6 +1510,10 @@ function depois(tela) {
       if (d.paprova) { const id = d.paprova; b.disabled = true; await rpc('post_aprovar', { _id: +id, _dia: $('#pd_' + id).value, _hora: $('#ph_' + id).value, _instagram: $('#pi_' + id).checked, _tiktok: $('#pt_' + id).checked });
         if ((S.neg.redes || {}).instagram_account_id) { try { await zernio('post_agendar', { id: +id }); aviso('Aprovado e agendado no Instagram.'); } catch (e) { aviso(msgErro(e), true); } }
         else aviso('Aprovado. Sai quando o Instagram estiver conectado em Configurações.'); return render(); }
+      if (tela === 'agenda' && Object.keys(d).some(k => k.startsWith('ag')) && (await agClique(b, d)) !== 'nada') return;
+      if (d.horabre !== undefined) { S.cache.horEd = true; return render(); }
+      if (d.horfecha !== undefined) { S.cache.horEd = false; return render(); }
+      if (d.ppDest) { S.cache.ppDest = S.cache.ppDest === d.ppDest ? null : d.ppDest; return render(); }
       if (d.ppPer !== undefined || d.ppAplica !== undefined || d.ppAtual !== undefined || d.ppRec !== undefined || d.ppCria) return await ppClique(b, d);
       if (d.lermais !== undefined) { const w = b.closest('.post-leg'), ab = w.querySelector('.lt').hidden; w.querySelector('.lt').hidden = !ab; w.querySelector('.lc').hidden = ab; b.textContent = ab ? 'ler menos' : 'ler mais'; return; }
       if (d.preprova) { if (b.dataset.certeza !== '1') { b.dataset.certeza = '1'; b.textContent = 'Clique de novo pra reprovar'; setTimeout(() => { if (b.isConnected) { b.dataset.certeza = ''; b.textContent = 'Reprovar'; } }, 4000); return; }
@@ -1489,10 +1561,10 @@ function depois(tela) {
     if (f.etapa.value !== c.etapa) await rpc('cliente_mudar_etapa', { _id: c.id, _etapa: f.etapa.value });
     aviso('Salvo.'); render(); });
   form('#fmsg', async f => { await rpc('mensagem_agendar', { _cliente: S.cache.ficha.id, _quando: new Date(f.quando.value).toISOString(), _texto: f.texto.value, _tipo: 'Mensagem' }); aviso('Agendada.'); render(); });
-  form('#fag', async f => { await rpc('agenda_marcar', { _negocio: N(), _cliente: f.cliente.value ? +f.cliente.value : null, _inicio: new Date(f.dia.value + 'T' + f.hora.value).toISOString(), _titulo: f.titulo.value.trim(), _tipo: f.tipo.value, _minutos: f.min.value ? +f.min.value : null, _criado_por: 'equipe', _obs: null }); aviso('Marcado.'); render(); });
+  form('#fag', async f => { await rpc('agenda_marcar', { _negocio: N(), _cliente: f.cliente.value ? +f.cliente.value : null, _inicio: new Date(f.dia.value + 'T' + f.hora.value).toISOString(), _titulo: f.titulo.value.trim(), _tipo: f.tipo.value, _minutos: f.min.value ? +f.min.value : null, _criado_por: 'equipe', _obs: null }); const st = agEstado(); st.marcar = false; st.marcarDe = null; st.dia = f.dia.value; st.mes = f.dia.value.slice(0, 7); aviso('Marcado.'); render(); });
   form('#fhor', async f => { const { itens, erro } = lerHorario(f); if (erro) return aviso(erro, true);
     const t = await rpc('negocio_horarios_salvar', { _negocio: N(), _itens: itens, _duracao: +f.dur.value || 60 }); S.neg = { ...S.neg, marca: { ...(S.neg.marca || {}), horario: t || '' } };
-    aviso(t ? 'Horário salvo: ' + t : 'Horário salvo: fechado todos os dias.'); render(); });
+    S.cache.horEd = false; aviso(t ? 'Horário salvo: ' + t : 'Horário salvo: fechado todos os dias.'); render(); });
   form('#flink', async f => { await q(sb.from('links').insert({ negocio_id: N(), nome: f.nome.value.trim(), source: slugDe(f.source.value), medium: slugDe(f.medium.value), campaign: slugDe(f.campaign.value) })); aviso('Link criado.'); render(); });
   form('#fdados', async f => { const m = { ...(n().marca || {}) }; ['sub', 'sigla', 'cor', 'nicho', 'cidade', 'whatsapp', 'instagram', 'endereco', 'link_avaliacao'].forEach(k => { m[k] = f[k].value.trim(); });
     await salvarNegocio({ nome: f._nome.value.trim(), marca: m }); });
@@ -1505,6 +1577,7 @@ function depois(tela) {
   ligarAjustes(); void linksExtensao();
   if (tela === 'automacao') fxLigar();
   if (tela === 'posts') ppLigar();
+  if (tela === 'agenda') agLigar();
   form('#fia', async f => { const ia = { ...(n().ia || {}), ligada: f.ligada.checked, folga: f.folga.checked, transcrever: f.transcrever.checked, grupos: f.grupos.checked, espera_s: +f.espera_s.value || 0 };
     const padrao = await q(sb.from('textos').select('texto').is('negocio_id', null).eq('chave', 'regras_atendente').maybeSingle());
     const t = f.regras.value.trim();
