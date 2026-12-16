@@ -696,7 +696,7 @@ CONFIG.claude = async () => {
 CONFIG.whatsapp = async () => {
   const pcs = await q(sb.from('computadores').select('*').eq('negocio_id', N()).order('visto_em', { ascending: false }));
   return `<div class="card"><div class="ch"><h2>Extensão no PC</h2></div><div class="lista">${pcs.map(p => { const ok = Date.now() - new Date(p.visto_em) < 30 * 60e3; return `<div class="li"><span class="pill ${ok ? 'g' : 'r'}">${ok ? 'ligada' : 'desligada'}</span><div class="grow">${esc(p.pc)}${p.versao ? ' · versão ' + esc(p.versao) : ''}</div><span class="mute small">${esc(quando(p.visto_em))}</span></div>`; }).join('') || '<div class="vazio">A extensão ainda não foi ligada em nenhum PC deste negócio.</div>'}</div>
-    <div class="cp" style="border-top:1px solid var(--line)"><a class="btn pri" href="https://layers.voxvisual.com.br/sistemas/extensao/InstalarSistemaAtendimento.exe?_force=1" download>Baixar o instalador (Windows)</a> <a class="btn" href="https://layers.voxvisual.com.br/sistemas/extensao/SistemaAtendimento.zip?_force=1" download>Só o zip</a></div></div>
+    <div class="cp" style="border-top:1px solid var(--line)"><a class="btn pri" id="bext-exe" href="https://layers.voxvisual.com.br/sistemas/extensao/InstalarSistemaAtendimento.exe?_force=1" download>Baixar o instalador (Windows)</a> <a class="btn" id="bext-zip" href="https://layers.voxvisual.com.br/sistemas/extensao/SistemaAtendimento.zip?_force=1" download>Só o zip</a> <span class="mute small" id="bext-v"></span></div></div>
   <div class="card"><div class="ch"><h2>Como instalar no computador que atende</h2></div><div class="pad"><ol class="passos">
     <li>Baixe o <b>instalador</b> no botão acima e abra (se o Windows avisar, clique em Mais informações e Executar assim mesmo). Ele põe a extensão numa pasta certa, liga a IA ao Claude do computador e já abre as extensões do Chrome.</li>
     <li>No Chrome, ligue o <b>Modo do desenvolvedor</b> (canto de cima, à direita) e clique em <b>Carregar sem compactação</b>. Na janela, clique na barra de endereço lá em cima, aperte <b>Ctrl+V</b> (o instalador já copiou o endereço da pasta), Enter e <b>Selecionar pasta</b>.</li>
@@ -807,7 +807,7 @@ function depois(tela) {
     await salvarNegocio({ etapas: et, etapa_cliente: ec }); });
   form('#fagcfg', async f => { const tipos = {}; f.tipos.value.split('\n').map(x => x.trim()).filter(Boolean).forEach((t, i) => { tipos[i === 0 ? 'a' : 't' + i] = t; });
     await salvarNegocio({ agenda_ligada: f.ligada.checked, tipos_agenda: Object.keys(tipos).length ? tipos : { a: 'Atendimento' } }); });
-  ligarAjustes();
+  ligarAjustes(); void linksExtensao();
   form('#fia', async f => { const ia = { ...(n().ia || {}), ligada: f.ligada.checked, folga: f.folga.checked, transcrever: f.transcrever.checked, grupos: f.grupos.checked, espera_s: +f.espera_s.value || 0 };
     const padrao = await q(sb.from('textos').select('texto').is('negocio_id', null).eq('chave', 'regras_atendente').maybeSingle());
     const t = f.regras.value.trim();
@@ -831,6 +831,11 @@ function depois(tela) {
     try { await zernio('automacao_salvar', { id: salvo.id }); S.cache.autoEd = null; aviso('Salva e ligada no Instagram.'); } catch (e) { aviso(msgErro(e), true); }
     render(); });
   form('#fconv', async f => { await q(sb.from('convites').insert({ negocio_id: N(), email: f.email.value.trim().toLowerCase(), papel: f.papel.value })); aviso('Convite criado. Copie o link e mande pra pessoa.'); render(); });
+}
+async function linksExtensao() {
+  const e = $('#bext-exe'); if (!e) return;
+  try { const j = await (await fetch('https://layers.voxvisual.com.br/sistemas/extensao/latest.json?t=' + Date.now(), { cache: 'no-store' })).json();
+    if (j.instalador) e.href = j.instalador; if (j.url) $('#bext-zip').href = j.url; $('#bext-v').textContent = 'versão ' + j.versao; } catch { /* fica o link fixo */ }
 }
 function ligarAjustes() {
   form('#fajustes', async f => { const r = await rpc('negocio_ajustes', { _negocio: N(), _d: { ligada: f.ligada.checked, instagram: f.instagram.checked, folga: f.folga.checked, transcrever: f.transcrever.checked, grupos: f.grupos.checked, espera_s: +f.espera_s.value || 0, horario: f.horario.value } });
