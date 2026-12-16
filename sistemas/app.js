@@ -130,10 +130,10 @@ function casca(tela, miolo) {
       ${it('clientes', 'users', 'Clientes')}
       ${n?.agenda_ligada ? it('agenda', 'cal', 'Agenda') : ''}
       ${it('base', 'book', 'Base da IA')}
-      ${it('automacao', 'raio', 'Automação')}
       ${it('ajustes', 'sliders', 'Ajustes')}
       <div class="lb">Marketing</div>
       ${it('instagram', 'ig', 'Instagram')}
+      ${it('automacao', 'raio', 'Automação')}
       ${it('posts', 'layout', 'Posts')}
       ${it('funil', 'funil', 'Funil de vendas')}
       ${ad ? '<div class="lb">Administrador</div>' + it('config', 'folder', 'Integração e implantação') : ''}
@@ -512,7 +512,13 @@ TELAS.base = async () => {
 };
 
 /* Posts */
-TELAS.posts = async () => {
+TELAS.posts = async (sub) => {
+  const perfil = sub[0] === 'perfil';
+  const nAprovar = (await q(sb.from('posts').select('id', { count: 'exact', head: false }).eq('negocio_id', N()).eq('status', 'aprovar'))).length;
+  const tabs = `<div class="tabsx"><a href="#/n/${N()}/posts" class="${perfil ? '' : 'on'}">Novos da IA pra aprovar${nAprovar ? ` <span class="pp-cont">${nAprovar}</span>` : ''}</a><a href="#/n/${N()}/posts/perfil" class="${perfil ? 'on' : ''}">${ic('ig')}Posts do perfil</a></div>`;
+  return tabs + (perfil ? await ppTela() : await postsIA());
+};
+async function postsIA() {
   const ps = await q(sb.from('posts').select('*').eq('negocio_id', N()).neq('status', 'recusado').order('dia', { ascending: false }).limit(60));
   if ((S.neg.redes || {}).instagram_account_id) noFundo('posts', () => zernio('posts_situacao'));
   const grupos = [['criando', 'Pedidos pro Claude (ele faz e manda pra aprovar)'], ['aprovar', 'Esperando você aprovar'], ['ajustando', 'Pedido de ajuste (o Claude refaz)'], ['agendado', 'Agendados'], ['publicado', 'Publicados'], ['erro', 'Com erro']];
@@ -526,7 +532,136 @@ TELAS.posts = async () => {
       <div class="envio" style="margin-top:0"><input id="pa_${p.id}" placeholder="O que mudar?"><button class="btn" data-pajuste="${p.id}">Pedir ajuste</button></div>` : ''}${['criando', 'aprovar', 'ajustando', 'erro'].includes(p.status) && !p.zernio_post_id ? `<button class="btn" data-preprova="${p.id}">Reprovar</button>` : ''}</div></div>`; };
   const corpo = grupos.map(([k, t]) => { const l = ps.filter(p => p.status === k); return l.length ? `<h2>${t} <span class="mute small">${l.length}</span></h2><div class="posts">${l.map(card).join('')}</div>` : ''; }).join('');
   return corpo || '<div class="card"><div class="vazio">Nenhum post ainda. Quando o Claude do cliente estiver conectado, os posts do dia aparecem aqui pra aprovar.</div></div>';
-};
+}
+/* ───────── Posts do perfil: números de cada post, o melhor do período e a recomendação do Claude (dono, 16/12/2026) ───────── */
+const PP_PER = [['7', '7 dias'], ['30', '30 dias'], ['90', '90 dias'], ['mes', 'Este mês'], ['mesant', 'Mês passado'], ['ano', '12 meses']];
+const PP_ORD = [['pontos', 'Melhores primeiro'], ['views', 'Mais vistos'], ['curtidas', 'Mais curtidos'], ['comentarios', 'Mais comentados'], ['salvos', 'Mais salvos'], ['compart', 'Mais enviados'], ['seguiram', 'Mais trouxeram seguidor'], ['quando', 'Mais recentes']];
+const PP_TIPO = { reels: 'Reels', carrossel: 'Carrossel', foto: 'Foto', video: 'Vídeo' };
+const ppISO = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+function ppPeriodo(k, de, ate) {
+  const h = new Date();
+  if (k === 'mes') return { de: ppISO(new Date(h.getFullYear(), h.getMonth(), 1)), ate: ppISO(h) };
+  if (k === 'mesant') return { de: ppISO(new Date(h.getFullYear(), h.getMonth() - 1, 1)), ate: ppISO(new Date(h.getFullYear(), h.getMonth(), 0)) };
+  if (k === 'ano') return { de: ppISO(new Date(h.getTime() - 364 * 864e5)), ate: ppISO(h) };
+  if (k === 'outro') return { de, ate };
+  return { de: ppISO(new Date(h.getTime() - (+k - 1) * 864e5)), ate: ppISO(h) };
+}
+// Nota do post: o que mais mostra interesse vale mais (salvar e mandar pra alguém pesam mais que curtir)
+const ppPontos = n => !n ? -1 : (n.curtidas || 0) + 2 * (n.comentarios || 0) + 3 * (n.salvos || 0) + 3 * (n.compart || 0) + 5 * (n.seguiram || 0) + (n.views || 0) / 100;
+const ppVal = (p, k) => k === 'pontos' ? ppPontos(p.n) : k === 'quando' ? Date.parse(p.quando) : (p.n?.[k] ?? -1);
+function ppEstado() { return S.cache.pp = S.cache.pp || { per: '30', ord: 'pontos', de: '', ate: '', dados: null, neg: null }; }
+async function ppCarregar(forcar) {
+  const st = ppEstado(), { de, ate } = ppPeriodo(st.per, st.de, st.ate);
+  if (!forcar && st.dados && st.neg === N() && st.dados.de === de && st.dados.ate === ate) return st.dados;
+  // O que já foi lido nos últimos 20 min vem do banco, sem chamar o Zernio
+  if (!forcar) {
+    const g = (await q(sb.from('metricas_extras').select('dados,lido_em').eq('negocio_id', N()).eq('chave', 'posts_perfil')))[0];
+    if (g && g.dados?.de === de && g.dados?.ate === ate && Date.now() - Date.parse(g.lido_em) < 20 * 60e3) { st.dados = { ...g.dados, lido_em: g.lido_em }; st.neg = N(); return st.dados; }
+  }
+  st.dados = await zernio('posts_perfil', { de, ate, forcar: !!forcar }); st.neg = N(); return st.dados;
+}
+const ppThumb = (p, cls = '') => p.thumb ? `<img class="${cls}" src="${esc(p.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="${cls} pp-semfoto">${ic('ig')}</span>`;
+const ppDataC = iso => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+function ppVezes(v, m) { if (v == null || !m) return ''; const x = v / m; return x >= 1.15 ? `<em class="pp-up">${x >= 10 ? Math.round(x) : x.toFixed(1).replace('.', ',')}x a média</em>` : x <= 0.85 ? `<em class="pp-down">abaixo da média</em>` : '<em>na média</em>'; }
+async function ppTela() {
+  const st = ppEstado();
+  if (!(S.neg.redes || {}).instagram_account_id) return `<div class="card"><div class="vazio">Conecte o Instagram em Ajustes pra ver os posts do perfil e os números de cada um.</div></div>`;
+  const { de, ate } = ppPeriodo(st.per, st.de, st.ate);
+  const barra = `<div class="pp-barra"><div class="pp-pers">${PP_PER.map(([k, t]) => `<button class="pp-per ${st.per === k ? 'on' : ''}" data-pp-per="${k}">${t}</button>`).join('')}<button class="pp-per ${st.per === 'outro' ? 'on' : ''}" data-pp-per="outro">Escolher datas</button></div>
+    ${st.per === 'outro' ? `<div class="pp-datas"><input type="date" id="pp-de" value="${esc(de || '')}"><span class="mute small">até</span><input type="date" id="pp-ate" value="${esc(ate || hojeISO())}"><button class="btn" data-pp-aplica>Ver</button></div>` : ''}
+    <button class="btn" data-pp-atual title="Ler de novo do Instagram">Atualizar</button></div>`;
+  if (st.per === 'outro' && !(de && ate)) return barra + '<div class="card"><div class="vazio">Escolha as duas datas e clique em Ver.</div></div>';
+  let D;
+  try { D = await ppCarregar(false); } catch (e) { return barra + `<div class="aviso r">${esc(msgErro(e))}</div>`; }
+  const itens = D.itens || [], com = itens.filter(p => p.n);
+  const quando = `<div class="mute small pp-lido">Período: ${esc(dataBR(D.de + 'T12:00'))} a ${esc(dataBR(D.ate + 'T12:00'))}${D.lido_em ? ' · lido às ' + new Date(D.lido_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''}</div>`;
+  if (!itens.length) return barra + quando + `<div class="card"><div class="vazio">Nenhum post publicado nesse período. Escolha um período maior.</div></div>`;
+  const soma = k => com.reduce((a, p) => a + (p.n[k] || 0), 0), med = k => com.length ? soma(k) / com.length : 0;
+  const media = { views: med('views'), curtidas: med('curtidas'), comentarios: med('comentarios'), salvos: med('salvos'), compart: med('compart'), seguiram: med('seguiram') };
+  const sem = !com.length ? `<div class="aviso">${D.sem_numeros ? 'O plano do Zernio deste cliente não libera os números dos posts. As fotos aparecem, mas sem visualizações e curtidas.' : 'Os números dos posts ainda não chegaram. O Instagram demora até 1 dia pra mandar depois que a conta é conectada.'}</div>` : '';
+  // Resumo do período
+  const kpi = (v, t, sub = '') => `<div class="card kpi"><b>${fN(v)}</b><span>${t}</span>${sub ? `<small class="mute">${sub}</small>` : ''}</div>`;
+  const resumo = `<div class="pp-kpis">${kpi(itens.length, 'posts no período')}${com.length ? kpi(soma('views'), 'visualizações', 'média de ' + fN(Math.round(media.views)) + ' por post') + kpi(soma('curtidas') + soma('comentarios'), 'curtidas e comentários') + kpi(soma('salvos'), 'salvaram', 'guardaram pra ver depois') + kpi(soma('compart'), 'mandaram pra alguém') + kpi(soma('seguiram'), 'seguiram pelo post') : ''}</div>`;
+  if (!com.length) return barra + quando + resumo + sem + ppGrade(itens, st, media);
+  const ord = [...com].sort((a, b) => ppPontos(b.n) - ppPontos(a.n)), melhor = ord[0];
+  // Destaques: o post campeão em cada número
+  const dest = [['views', 'Mais visto', 'visualizações'], ['salvos', 'Mais salvo', 'salvaram'], ['compart', 'Mais enviado', 'mandaram pra alguém'], ['comentarios', 'Mais comentado', 'comentários']]
+    .map(([k, t, u]) => { const p = [...com].sort((a, b) => (b.n[k] || 0) - (a.n[k] || 0))[0]; return p && p.n[k] ? `<a class="card pp-dest" href="${esc(p.url || '#')}" target="_blank" rel="noopener">${ppThumb(p, 'pp-dest-img')}<div><span class="mute small">${t}</span><b>${fN(p.n[k])}</b><small class="mute">${u} · ${ppDataC(p.quando)}</small></div></a>` : ''; }).join('');
+  // Qual formato funciona melhor (média de visualizações por formato)
+  const fm = {}; com.forEach(p => { const f = fm[p.tipo] = fm[p.tipo] || { n: 0, v: 0, i: 0 }; f.n++; f.v += p.n.views || 0; f.i += ppPontos(p.n); });
+  const fl = Object.entries(fm).map(([k, f]) => ({ k, n: f.n, v: f.v / f.n, i: f.i / f.n })).sort((a, b) => b.v - a.v), fmx = Math.max(...fl.map(f => f.v), 1);
+  const formatos = fl.length > 1 ? `<div class="card pp-fmt"><div class="ch"><b>Qual formato rende mais</b><span class="mute small">média de visualizações por post</span></div><div class="pp-fmt-l">${fl.map((f, i) => `<div class="pp-fmt-i"><span>${PP_TIPO[f.k] || f.k} <small class="mute">${f.n} post${f.n > 1 ? 's' : ''}</small></span><div class="pp-bar"><i style="width:${Math.max(4, f.v / fmx * 100)}%" class="${i ? '' : 'top'}"></i></div><b>${fN(Math.round(f.v))}</b></div>`).join('')}</div></div>` : '';
+  // Melhor post + recomendação do Claude
+  const m = melhor.n, lin = (v, t, k) => v == null ? '' : `<div class="pp-m"><b>${fN(v)}</b><span>${t}</span>${ppVezes(v, media[k])}</div>`;
+  const rec = await ppRecomendacao(melhor, ord, media, D);
+  const topo = `<div class="card pp-melhor"><a class="pp-melhor-img" href="${esc(melhor.url || '#')}" target="_blank" rel="noopener">${ppThumb(melhor)}<span class="pp-badge">${PP_TIPO[melhor.tipo] || ''}</span></a>
+    <div class="pp-melhor-txt"><span class="pp-tag">Melhor post do período</span><div class="mute small">${esc(dataBR(melhor.quando))}${melhor.url ? ` · <a href="${esc(melhor.url)}" target="_blank" rel="noopener">abrir no Instagram</a>` : ''}</div>
+      ${melhor.legenda ? `<p class="pp-leg">${esc(melhor.legenda.slice(0, 180))}${melhor.legenda.length > 180 ? '...' : ''}</p>` : ''}
+      <div class="pp-ms">${lin(m.views, 'visualizações', 'views')}${lin(m.curtidas, 'curtidas', 'curtidas')}${lin(m.comentarios, 'comentários', 'comentarios')}${lin(m.salvos, 'salvaram', 'salvos')}${lin(m.compart, 'mandaram pra alguém', 'compart')}${lin(m.seguiram, 'seguiram', 'seguiram')}</div>
+      ${rec}</div></div>`;
+  return barra + quando + resumo + topo + `<div class="pp-dests">${dest}</div>` + formatos + ppGrade(itens, st, media);
+}
+function ppGrade(itens, st, media) {
+  const k = st.ord, ord = [...itens].sort((a, b) => ppVal(b, k) - ppVal(a, k));
+  const mk = k === 'pontos' || k === 'quando' ? 'views' : k, mx = Math.max(...itens.map(p => p.n?.[mk] || 0), 1);
+  const nome = { views: 'visualizações', curtidas: 'curtidas', comentarios: 'comentários', salvos: 'salvaram', compart: 'mandaram', seguiram: 'seguiram' }[mk];
+  const top3 = new Set([...itens].filter(p => p.n).sort((a, b) => ppPontos(b.n) - ppPontos(a.n)).slice(0, 3).map(p => p.id));
+  const mini = (v, t) => `<span title="${t}"><b>${fN(v)}</b> ${t}</span>`;
+  return `<div class="row pp-lista-top"><h2>Todos os posts <span class="mute small">${itens.length}</span></h2><label class="pp-ord">Ordenar<select id="pp-ord">${PP_ORD.map(([v, t]) => `<option value="${v}" ${k === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+  <div class="pp-grade">${ord.map(p => `<a class="card pp-card" href="${esc(p.url || '#')}" target="_blank" rel="noopener">
+    <div class="pp-ft">${ppThumb(p)}<span class="pp-badge">${PP_TIPO[p.tipo] || ''}</span>${top3.has(p.id) ? '<span class="pp-top">Top 3</span>' : ''}</div>
+    <div class="pp-cc"><div class="pp-big"><b>${p.n ? fN(p.n[mk]) : '–'}</b><span>${nome}</span>${p.n ? ppVezes(p.n[mk], media[mk]) : ''}</div>
+      <div class="pp-bar"><i style="width:${p.n ? Math.max(3, (p.n[mk] || 0) / mx * 100) : 0}%"></i></div>
+      ${p.n ? `<div class="pp-minis">${mk !== 'views' ? mini(p.n.views, 'vis.') : ''}${mk !== 'curtidas' ? mini(p.n.curtidas, 'curt.') : ''}${mk !== 'comentarios' ? mini(p.n.comentarios, 'coment.') : ''}${mk !== 'salvos' ? mini(p.n.salvos, 'salv.') : ''}${mk !== 'compart' ? mini(p.n.compart, 'env.') : ''}</div>` : '<div class="mute small">sem números ainda</div>'}
+      <div class="mute small">${ppDataC(p.quando)}</div></div></a>`).join('')}</div>`;
+}
+// Recomendação: o Claude do computador do atendimento (extensão) escreve. Uma por melhor post; fica guardada.
+let ppCanal = null, ppTempo = null;
+async function ppRecomendacao(melhor, ord, media, D) {
+  const r = (await q(sb.from('pedidos_ia').select('id,status,resultado,erro,criado_em,contexto').eq('negocio_id', N()).eq('tipo', 'analise_posts').order('id', { ascending: false }).limit(10)))
+    .find(x => x.contexto?.post_id === melhor.id);
+  const pedir = `<button class="btn" data-pp-rec>${r ? 'Pedir outra análise' : 'Pedir análise pro Claude'}</button>`;
+  if (r?.status === 'pronto' && r.resultado) { const z = r.resultado;
+    return `<div class="pp-rec"><div class="pp-rec-t">${ic('raio')}Recomendação do Claude</div><p>${esc(z.porque)}</p>${(z.fazer || []).length ? `<ol>${z.fazer.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
+      ${z.proximo_post?.ideia ? `<div class="pp-prox"><span class="mute small">Próximo post sugerido (${esc(z.proximo_post.tipo)})</span><b>${esc(z.proximo_post.ideia)}</b><button class="btn pri" data-pp-cria="${r.id}">Pedir esse post pro Claude</button></div>` : ''}
+      <div class="row">${pedir}</div></div>`; }
+  const recente = r && ['novo', 'fazendo'].includes(r.status) && Date.now() - Date.parse(r.criado_em) < 3 * 60e3;
+  if (recente) { ppEscuta(r.id); return `<div class="pp-rec"><div class="pp-rec-t">${ic('raio')}Recomendação do Claude</div><p class="mute">O Claude do computador do atendimento está analisando os posts...</p></div>`; }
+  // Sem análise pra esse post: pede sozinho uma vez
+  if (!r) { const id = await ppPedir(melhor, ord, media, D).catch(() => null); if (id) { ppEscuta(id); return `<div class="pp-rec"><div class="pp-rec-t">${ic('raio')}Recomendação do Claude</div><p class="mute">O Claude do computador do atendimento está analisando os posts...</p></div>`; } }
+  const motivo = r?.status === 'erro' ? esc(r.erro || 'deu erro') : 'O Claude não respondeu. Ele roda no computador do atendimento: deixe o WhatsApp aberto com a extensão ligada.';
+  return `<div class="pp-rec"><div class="pp-rec-t">${ic('raio')}Recomendação do Claude</div><p class="mute small">${motivo}</p><div class="row">${pedir}</div></div>`;
+}
+async function ppPedir(melhor, ord, media, D) {
+  const enx = p => ({ tipo: p.tipo, quando: p.quando, legenda: (p.legenda || '').slice(0, 300), ...p.n });
+  const ped = await q(sb.from('pedidos_ia').insert({ negocio_id: N(), tipo: 'analise_posts', texto: 'Analise o melhor post do período e diga o que fazer.',
+    contexto: { post_id: melhor.id, de: D.de, ate: D.ate, total: (D.itens || []).length, media, melhor: enx(melhor), outros: ord.slice(1, 13).map(enx) } }).select('id').single());
+  return ped.id;
+}
+function ppEscuta(id) {
+  if (ppCanal) { try { sb.removeChannel(ppCanal); } catch { /* já fechado */ } }
+  clearTimeout(ppTempo);
+  ppCanal = sb.channel('analise-' + id).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'pedidos_ia', filter: 'id=eq.' + id }, x => { if (['pronto', 'erro'].includes(x.new.status) && /\/posts\/perfil/.test(location.hash)) render(); }).subscribe();
+  ppTempo = setTimeout(() => { if (/\/posts\/perfil/.test(location.hash)) render(); }, 185e3);
+}
+function ppLigar() {
+  const st = ppEstado(), o = $('#pp-ord');
+  if (o) o.onchange = () => { st.ord = o.value; render(); };
+}
+async function ppClique(b, d) {
+  const st = ppEstado();
+  if (d.ppPer !== undefined) { st.per = d.ppPer; if (d.ppPer === 'outro' && !st.de) { const p = ppPeriodo('30'); st.de = p.de; st.ate = p.ate; } return render(); }
+  if (d.ppAplica !== undefined) { const de = $('#pp-de').value, ate = $('#pp-ate').value; if (!de || !ate || de > ate) return aviso('Escolha a data de início antes da data do fim.', true); st.de = de; st.ate = ate; return render(); }
+  if (d.ppAtual !== undefined) { b.disabled = true; b.textContent = 'Lendo...'; await ppCarregar(true); aviso('Números atualizados.'); return render(); }
+  if (d.ppRec !== undefined) { const D = st.dados, com = (D?.itens || []).filter(p => p.n); if (!com.length) return;
+    const ord = [...com].sort((a, b) => ppPontos(b.n) - ppPontos(a.n)), med = k => com.reduce((a, p) => a + (p.n[k] || 0), 0) / com.length;
+    const id = await ppPedir(ord[0], ord, { views: med('views'), curtidas: med('curtidas'), comentarios: med('comentarios'), salvos: med('salvos'), compart: med('compart'), seguiram: med('seguiram') }, D);
+    ppEscuta(id); aviso('Pedido feito. O Claude do computador do atendimento analisa em instantes.'); return render(); }
+  if (d.ppCria) { const r = (await q(sb.from('pedidos_ia').select('resultado').eq('id', +d.ppCria)))[0]; const pp = r?.resultado?.proximo_post; if (!pp?.ideia) return;
+    b.disabled = true; await rpc('post_pedir_ideia', { _negocio: N(), _ideia: pp.ideia, _tipo: ['arte', 'carrossel', 'stories'].includes(pp.tipo) ? pp.tipo : 'arte' });
+    b.textContent = 'Pedido feito'; aviso('O Claude faz esse post e manda pra você aprovar na aba "Novos da IA pra aprovar".'); return; }
+}
+
 
 /* Instagram: números, atendimento, automações e concorrentes */
 const fN = v => v == null ? '–' : Number(v).toLocaleString('pt-BR');
@@ -1289,6 +1424,7 @@ function depois(tela) {
       if (d.paprova) { const id = d.paprova; b.disabled = true; await rpc('post_aprovar', { _id: +id, _dia: $('#pd_' + id).value, _hora: $('#ph_' + id).value, _instagram: $('#pi_' + id).checked, _tiktok: $('#pt_' + id).checked });
         if ((S.neg.redes || {}).instagram_account_id) { try { await zernio('post_agendar', { id: +id }); aviso('Aprovado e agendado no Instagram.'); } catch (e) { aviso(msgErro(e), true); } }
         else aviso('Aprovado. Sai quando o Instagram estiver conectado em Configurações.'); return render(); }
+      if (d.ppPer !== undefined || d.ppAplica !== undefined || d.ppAtual !== undefined || d.ppRec !== undefined || d.ppCria) return await ppClique(b, d);
       if (d.preprova) { if (b.dataset.certeza !== '1') { b.dataset.certeza = '1'; b.textContent = 'Clique de novo pra reprovar'; setTimeout(() => { if (b.isConnected) { b.dataset.certeza = ''; b.textContent = 'Reprovar'; } }, 4000); return; }
         await rpc('post_reprovar', { _id: +d.preprova }); aviso('Post reprovado.'); return render(); }
       if (d.pajuste) { const t = $('#pa_' + d.pajuste).value.trim(); if (!t) return aviso('Diga o que mudar.', true); await rpc('post_pedir_ajuste', { _id: +d.pajuste, _ajuste: t }); aviso('Pedido de ajuste enviado.'); return render(); }
@@ -1349,6 +1485,7 @@ function depois(tela) {
     await salvarNegocio({ agenda_ligada: f.ligada.checked, tipos_agenda: Object.keys(tipos).length ? tipos : { a: 'Atendimento' } }); });
   ligarAjustes(); void linksExtensao();
   if (tela === 'automacao') fxLigar();
+  if (tela === 'posts') ppLigar();
   form('#fia', async f => { const ia = { ...(n().ia || {}), ligada: f.ligada.checked, folga: f.folga.checked, transcrever: f.transcrever.checked, grupos: f.grupos.checked, espera_s: +f.espera_s.value || 0 };
     const padrao = await q(sb.from('textos').select('texto').is('negocio_id', null).eq('chave', 'regras_atendente').maybeSingle());
     const t = f.regras.value.trim();
