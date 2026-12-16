@@ -1500,15 +1500,15 @@ function ciDesenhar(ag) {
   const e = CI_EST[ag], box = document.getElementById('ci-msgs-' + ag); if (!box || !e) return;
   const msgs = e.chat?.mensagens || [];
   const html = msgs.map((m, k) => {
-    if (m.de === 'eu') return `<div class="ci-m eu"><div class="ci-b">${esc(m.mostrar || m.texto || '')}${(m.anexos || []).length ? `<div class="ci-fts">${m.anexos.map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}${(m.instagram || []).length ? `<small class="ci-ig">Visto no Instagram: ${m.instagram.map(esc).join(', ')}</small>` : ''}</div></div>`;
+    if (m.de === 'eu') return `<div class="ci-m eu"><div class="ci-b">${esc(m.mostrar || m.texto || '')}${(m.anexos || []).length ? `<div class="ci-fts" data-civgrupo>${m.anexos.map(u => `<img src="${esc(u)}" alt="" data-civer role="button">`).join('')}</div>` : ''}${(m.instagram || []).length ? `<small class="ci-ig">Visto no Instagram: ${m.instagram.map(esc).join(', ')}</small>` : ''}</div></div>`;
     if (m.erro) return `<div class="ci-m ia"><div class="ci-b erro">Não deu certo: ${esc(m.erro)}<div><button class="btn sm" data-cirefaz>Tentar de novo</button></div></div></div>`;
-    return `<div class="ci-m ia"><div class="ci-b">${esc(m.texto || '').replace(/\n/g, '<br>')}</div>${(m.perguntas || []).length ? ciPerguntas(m.perguntas, k, msgs) : ''}${m.plano ? ciPlano(m.plano, k, msgs) : ''}${m.post ? ciPost(m.post, k) : ''}${(m.acoes || []).length ? `<div class="ci-acoes">${m.acoes.map((a, i) => ciAcao(a, k, i)).join('')}</div>` : ''}</div>`;
+    return `<div class="ci-m ia"><div class="ci-b">${esc(m.texto || '').replace(/\n/g, '<br>')}</div>${(m.perguntas || []).length ? ciPerguntas(m.perguntas, k, msgs) : ''}${m.plano ? ciPlano(m.plano, k, msgs) : ''}${m.post ? ciPost(m.post, k, msgs) : ''}${(m.acoes || []).length ? `<div class="ci-acoes">${m.acoes.map((a, i) => ciAcao(a, k, i)).join('')}</div>` : ''}</div>`;
   }).join('');
   box.innerHTML = (html || `<div class="ci-vazio mute small">${ag === 'designer' ? 'Diga o post que você quer. Ex.: "uma arte da promoção de dezembro com essa foto" ou "carrossel explicando como funciona o procedimento".' : 'Pergunte ou peça. Ex.: "como foram meus posts esse mês?", "cria uma automação pra quem comentar AGENDA", "agenda os posts aprovados".'}</div>`)
     + (e.enviando ? `<div class="ci-m ia"><div class="ci-b ci-pensando"><span></span><span></span><span></span> ${esc(CI[ag].espera)}</div></div>` : '');
   box.scrollTop = box.scrollHeight;
   box.querySelectorAll('[data-cifr]').forEach(f => ciEncaixar(f));
-  if (ag === 'designer' && !e.salvando) { const k = msgs.map((m, i) => m.post && !m.post.salvo && !m.post.erroSalvar && !(m.post.salvando && Date.now() - m.post.salvando < 5 * 60e3) ? i : -1).filter(i => i >= 0).pop(); if (k != null && k >= 0) setTimeout(() => ciSalvarPost(ag, k), 50); }
+  if (ag === 'designer' && !e.salvando) { const k = msgs.map((m, i) => m.post && !ciEhCapa(msgs, i) && !m.post.salvo && !m.post.erroSalvar && !(m.post.salvando && Date.now() - m.post.salvando < 5 * 60e3) ? i : -1).filter(i => i >= 0).pop(); if (k != null && k >= 0) setTimeout(() => ciSalvarPost(ag, k), 50); }
   const anx = document.getElementById('ci-anx-' + ag);
   if (anx) anx.innerHTML = (e.anexos || []).map((u, i) => `<span class="ci-anx"><img src="${esc(u)}" alt=""><button data-cianxdel="${i}" aria-label="Tirar">${ic('x')}</button></span>`).join('');
 }
@@ -1521,22 +1521,26 @@ function ciPerguntas(qs, k, msgs) {
     ${respondida ? '' : `<input class="ci-qtxt" placeholder="${q.opcoes.length ? 'Ou escreva outra coisa' : 'Sua resposta'}" maxlength="300">`}</div>`).join('')}
     ${respondida ? '' : `<div class="ci-post-ac"><button class="btn pri" data-ciresp="${k}">Responder</button><span class="mute small">pode deixar alguma em branco</span></div>`}</div>`;
 }
-// Plano do designer: todos os cards descritos, um por um, com o botão "Iniciar a criação"
+// Capa pra aprovar: post de 1 card quando o roteiro aprovado tem mais cards (não vai pra aprovação, espera "Aprovar capa")
+function ciEhCapa(msgs, k) { const p = msgs[k]?.post; if (!p || (p.cards || []).length !== 1) return false;
+  for (let i = k - 1; i >= 0; i--) if (msgs[i].plano) return (msgs[i].plano.cards || []).length > 1; return false; }
+// Plano do designer: todos os cards descritos, um por um, com o botão "Aprovar roteiro" (depois o sistema pesquisa as referências e o designer faz a capa)
 function ciPlano(p, k, msgs) {
   const depois = msgs.slice(k + 1).some(m => m.de === 'eu' || m.post || m.plano);
   const n = p.cards.length, nome = p.tipo === 'carrossel' ? `Carrossel de ${n} cards` : p.tipo === 'stories' ? `Stories (${n})` : 'Arte';
   return `<div class="ci-plano"><div class="ci-plano-top"><b>${esc(p.titulo || 'Post')}</b><span class="pill">${nome}</span></div>
     <div class="ci-plano-g" data-civgrupo>${p.cards.map((c, i) => `<div class="ci-pc" data-civer role="button" tabindex="0"><span class="ci-pc-n">${i + 1}</span><b>${esc(c.titulo || 'Card ' + (i + 1))}</b><div>${esc(c.texto || '')}</div>${c.visual ? `<small class="mute">${esc(c.visual)}</small>` : ''}</div>`).join('')}</div>
     ${p.legenda ? `<div class="ci-pc-leg"><small class="mute">Legenda</small>${esc(p.legenda)}</div>` : ''}
-    ${depois ? '' : `<div class="ci-post-ac"><button class="btn pri" data-cicriar="${k}">Iniciar a criação</button><span class="mute small">ou peça uma mudança no plano aqui embaixo</span></div>`}</div>`;
+    ${depois ? '' : `<div class="ci-post-ac"><button class="btn pri" data-cicriar="${k}">Aprovar roteiro</button><span class="mute small">ou peça uma mudança no roteiro aqui embaixo. Depois de aprovar, pesquiso 20 referências do mercado e monto a capa pra você aprovar.</span></div>`}</div>`;
 }
 // Post criado: todos os cards de uma vez; ele já vai sozinho pra "Posts para aprovar"
-function ciPost(p, k) {
+function ciPost(p, k, msgs = []) {
+  const capa = ciEhCapa(msgs, k), capaOk = capa && msgs.slice(k + 1).some(m => m.de === 'eu');
   const st = p.tipo === 'stories', h = st ? 1920 : 1350;
   const cards = (p.urls || []).length ? p.urls.map((u, i) => `<div class="ci-card" data-civer role="button" tabindex="0"><span class="ci-pc-n">${i + 1}</span><img src="${esc(u)}" alt="Card ${i + 1}" loading="lazy"></div>`).join('')
     : p.cards.map((c, i) => `<div class="ci-card" data-civer role="button" tabindex="0"><span class="ci-pc-n">${i + 1}</span><div class="ci-fr" data-cifr="${h}"><iframe sandbox="allow-same-origin" loading="lazy" srcdoc="${esc(ciDoc(p.css, c, st))}" title="Card ${i + 1}"></iframe></div></div>`).join('');
-  const est = p.salvo ? `<span class="pill g">Está em Posts para aprovar</span><button class="btn sm" data-ciir>Ver lá embaixo</button>` : p.erroSalvar ? `<span class="aviso r small">${esc(p.erroSalvar)}</span><button class="btn sm" data-cisalva="${k}">Tentar de novo</button>` : '<span class="mute small ci-gerando">Montando as imagens e mandando pra aprovação...</span>';
-  return `<div class="ci-pronto ${st ? 'st' : ''}"><div class="ci-plano-top"><b>${esc(p.titulo || 'Post')}</b><span class="pill">${p.tipo === 'carrossel' ? p.cards.length + ' cards' : st ? 'Stories' : 'Arte'}</span></div>
+  const est = capa ? (capaOk ? '<span class="pill">Capa</span>' : `<button class="btn pri" data-cicapa="${k}">Aprovar capa e criar o resto</button><span class="mute small">ou escreva aqui embaixo o que mudar na capa</span>`) : p.salvo ? `<span class="pill g">Está em Posts para aprovar</span><button class="btn sm" data-ciir>Ver lá embaixo</button>` : p.erroSalvar ? `<span class="aviso r small">${esc(p.erroSalvar)}</span><button class="btn sm" data-cisalva="${k}">Tentar de novo</button>` : '<span class="mute small ci-gerando">Montando as imagens e mandando pra aprovação...</span>';
+  return `<div class="ci-pronto ${st ? 'st' : ''}"><div class="ci-plano-top"><b>${esc(p.titulo || 'Post')}</b><span class="pill">${capa ? 'Capa pra aprovar' : p.tipo === 'carrossel' ? p.cards.length + ' cards' : st ? 'Stories' : 'Arte'}</span></div>
     <div class="ci-cards" data-civgrupo>${cards}</div>${p.legenda ? `<div class="ci-pc-leg"><small class="mute">Legenda</small>${esc(p.legenda)}</div>` : ''}<div class="ci-post-ac">${est}</div></div>`;
 }
 // Tela cheia: toca num card (do plano, do post no chat ou da lista de aprovar) e abre grande, com setas pros outros
@@ -1545,7 +1549,7 @@ function ciVerGrande(el) {
   const grupo = el.closest('[data-civgrupo]'), itens = grupo ? [...grupo.querySelectorAll('[data-civer]')] : [el];
   let i = Math.max(0, itens.indexOf(el));
   const cx = document.createElement('div'); cx.className = 'tc'; document.body.appendChild(cx);
-  const conteudo = it => { const img = it.querySelector('img'), fr = it.querySelector('iframe');
+  const conteudo = it => { const img = it.tagName === 'IMG' ? it : it.querySelector('img'), fr = it.querySelector('iframe');
     const vid = it.querySelector('video'); if (vid) return `<video src="${esc(vid.currentSrc || vid.src)}" controls autoplay playsinline style="max-width:calc(100vw - 40px);max-height:calc(100vh - 110px)"></video>`;
     if (img) return `<img src="${esc(img.src)}" alt="">`;
     if (fr) { const h = +(it.querySelector('[data-cifr]')?.dataset.cifr || 1350); return `<div class="tc-fr" data-h="${h}"><iframe sandbox="allow-same-origin" srcdoc="${esc(fr.getAttribute('srcdoc'))}"></iframe></div>`; }
@@ -1700,7 +1704,13 @@ function ciLigar() {
           const linhas = qs.map((q, i) => { const el = box2.querySelector(`[data-ciq="${i}"]`); const esc2 = [...el.querySelectorAll('.ci-op.on')].map(x => x.dataset.ciop); const t = el.querySelector('.ci-qtxt')?.value.trim(); const r = [...esc2, t].filter(Boolean).join(', '); return r ? `${q.pergunta} ${r}` : ''; }).filter(Boolean);
           if (!linhas.length) return aviso('Escolha pelo menos uma resposta.', true);
           b.disabled = true; return ciEnviar(ag, linhas.join('\n')); }
-        if (d.cicriar !== undefined) { if (e.enviando) return; b.disabled = true; return ciEnviar(ag, 'INICIAR A CRIAÇÃO', { mostrar: 'Iniciar a criação' }); }
+        if (d.cicriar !== undefined) { if (e.enviando) return; b.disabled = true; const pl = e.chat.mensagens[+d.cicriar]?.plano || {};
+          let folhas = [], tot = 0; aviso('Pesquisando 20 referências do mercado...');
+          try { const termos = [n().marca?.nicho, pl.titulo, n().marca?.sub].map(t => String(t || '').trim()).filter(Boolean).slice(0, 3); const r = await zernio('referencias_design', { chat: e.chat.id, termos }); folhas = r.folhas || []; tot = r.total || 0; }
+          catch (x) { aviso('Não consegui pesquisar as referências agora: ' + msgErro(x), true); }
+          return ciEnviar(ag, tot ? `ROTEIRO APROVADO. O sistema pesquisou ${tot} referências do mercado (folhas numeradas anexadas). Olhe todas e crie SÓ A CAPA.` : 'ROTEIRO APROVADO. As referências não vieram (falha na pesquisa). Crie SÓ A CAPA pelo nicho.',
+            { anexos: folhas, mostrar: tot ? `Roteiro aprovado. Pesquisei ${tot} referências do mercado pra criar a capa.` : 'Roteiro aprovado.' }); }
+        if (d.cicapa !== undefined) { if (e.enviando) return; b.disabled = true; return ciEnviar(ag, 'CAPA APROVADA. Crie todos os cards no mesmo estilo, com o card 1 igual à capa aprovada.', { mostrar: 'Capa aprovada. Pode criar o resto.' }); }
         if (d.ciir !== undefined) { document.getElementById('posts-lista')?.scrollIntoView({ behavior: 'smooth' }); return; }
         if (d.ciac) { const [k, i] = d.ciac.split(':').map(Number); return ciFazerAcao(ag, k, i, b); }
         if (d.lermais !== undefined) { const w = b.closest('.post-leg'), ab = w.querySelector('.lt').hidden; w.querySelector('.lt').hidden = !ab; w.querySelector('.lc').hidden = ab; b.textContent = ab ? 'menos' : 'mais'; }
