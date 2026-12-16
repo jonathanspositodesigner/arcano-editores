@@ -26,6 +26,7 @@ const slugDe = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 const DIAS = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
 
 const ERROS = {
+  horario_fim_antes: 'Em algum dia o fim do horário está antes do começo.', duracao_invalida: 'O tempo de cada atendimento tem que ser de 10 a 480 minutos.',
   sem_acesso: 'Você não tem acesso a isso.', so_admin: 'Só o administrador pode fazer isso.',
   horario_ocupado: 'Já tem outro horário marcado nesse momento.', horario_no_passado: 'Esse horário já passou.',
   fora_da_disponibilidade: 'Fora dos horários de atendimento.', cliente_nunca_falou: 'Essa pessoa nunca falou com você no WhatsApp. O sistema só manda mensagem pra quem já conversou.',
@@ -415,6 +416,29 @@ async function telaFicha(id) {
 }
 
 /* Agenda */
+/* Horário de funcionamento por dia (dono, 16/12/2026). Vale pra agenda (horários livres), pro texto
+   que a IA fala e pro modo folga da extensão (fora desses horários a IA atende sozinha). */
+const ORDEM_DIAS = [1, 2, 3, 4, 5, 6, 0];
+const faixaHora = (i = '09:00', f = '18:00') => `<div class="row hfx" style="gap:6px;margin-bottom:6px;flex-wrap:nowrap"><input type="time" name="hi" value="${esc(i)}" required style="max-width:120px"><span class="mute small">até</span><input type="time" name="hf" value="${esc(f)}" required style="max-width:120px"><button type="button" class="btn sm perigo" data-hdel>Tirar</button></div>`;
+function editorHorario(disp, comDuracao) {
+  const dur = disp[0]?.duracao_min || 60;
+  const dias = ORDEM_DIAS.map(d => { const fx = disp.filter(x => x.dia_semana === d);
+    return `<div class="li hdia" data-dia="${d}" style="align-items:flex-start"><b style="width:76px;padding-top:6px">${DIAS[d]}</b><div class="grow"><div class="hfxs">${fx.map(x => faixaHora(String(x.inicio).slice(0, 5), String(x.fim).slice(0, 5))).join('') || '<div class="mute small hfecha" style="padding:6px 0">Fechado</div>'}</div>
+      <button type="button" class="btn sm" data-hadd="${d}">${ic('plus')}Horário</button>${d === 1 ? ' <button type="button" class="btn sm" data-hcopia>Copiar pra terça a sexta</button>' : ''}</div></div>`; }).join('');
+  return `<div class="card"><div class="ch"><h2>Horário de funcionamento</h2><span class="mute small">Dia sem horário = fechado</span></div>
+    <form id="fhor"><div class="lista">${dias}</div>
+    <div class="cp form" style="border-top:1px solid var(--line)">
+      ${comDuracao ? `<label class="fld" style="max-width:260px">Cada atendimento na agenda (minutos)<input type="number" name="dur" value="${dur}" min="10" max="480"></label>` : `<input type="hidden" name="dur" value="${dur}">`}
+      <div class="mute small">Esse horário vale pra agenda, pro que a IA fala pro cliente e pro modo folga: fora dele a IA atende sozinha (se a folga estiver ligada).</div>
+      <div><button class="btn pri">Salvar horário</button></div></div></form></div>`;
+}
+function lerHorario(f) {
+  const itens = []; let erro = '';
+  f.querySelectorAll('.hdia').forEach(l => l.querySelectorAll('.hfx').forEach(x => { const i = x.querySelector('[name=hi]').value, fi = x.querySelector('[name=hf]').value;
+    if (!i || !fi || fi <= i) erro = DIAS[+l.dataset.dia] + ': o fim tem que ser depois do começo.'; itens.push({ dia: +l.dataset.dia, inicio: i, fim: fi }); }));
+  return { itens, erro };
+}
+
 TELAS.agenda = async () => {
   if (!S.neg.agenda_ligada) return '<div class="aviso">A agenda está desligada pra esse negócio.</div>';
   const de = new Date(); de.setHours(0, 0, 0, 0);
@@ -442,18 +466,15 @@ TELAS.agenda = async () => {
         <label class="fld">Minutos (vazio = o da agenda)<input type="number" name="min" min="10" max="480"></label>
         <div><button class="btn pri">Marcar</button></div></form>
         <div style="margin-top:14px"><div class="mute small" style="margin-bottom:6px">Horários livres (toque pra usar)</div>
-        ${Object.entries(lv).slice(0, 4).map(([d, hs]) => `<div style="margin-bottom:8px"><div class="small" style="margin-bottom:4px">${esc(new Date(d + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }))}</div><div class="chips">${hs.map(h => `<button class="chip" data-livre="${esc(d)}|${esc(String(h.hora).slice(0, 5))}">${esc(String(h.hora).slice(0, 5))}</button>`).join('')}</div></div>`).join('') || '<div class="mute small">Cadastre os horários de atendimento abaixo.</div>'}</div></div>
-      <div class="card"><div class="ch"><h2>Horários de atendimento</h2></div><div class="lista">
-        ${disp.map(d => `<div class="li"><div class="grow">${DIAS[d.dia_semana]} · ${esc(String(d.inicio).slice(0, 5))} às ${esc(String(d.fim).slice(0, 5))} · de ${d.duracao_min} em ${d.duracao_min} min</div><button class="btn sm perigo" data-disp-del="${d.id}">Tirar</button></div>`).join('') || '<div class="vazio">Nenhum horário cadastrado.</div>'}</div>
-        <form class="form cp" id="fdisp" style="border-top:1px solid var(--line)"><div class="g2"><label class="fld">Dia<select name="dia">${DIAS.map((d, i) => `<option value="${i}" ${i === 1 ? 'selected' : ''}>${d}</option>`).join('')}<option value="seg-sex">Segunda a sexta</option></select></label><label class="fld">Cada atendimento (min)<input type="number" name="dur" value="60" min="10" max="480"></label></div>
-        <div class="g2"><label class="fld">Das<input type="time" name="ini" value="09:00" required></label><label class="fld">Até<input type="time" name="fim" value="18:00" required></label></div><div><button class="btn">${ic('plus')}Adicionar</button></div></form></div>
+        ${Object.entries(lv).slice(0, 4).map(([d, hs]) => `<div style="margin-bottom:8px"><div class="small" style="margin-bottom:4px">${esc(new Date(d + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }))}</div><div class="chips">${hs.map(h => `<button class="chip" data-livre="${esc(d)}|${esc(String(h.hora).slice(0, 5))}">${esc(String(h.hora).slice(0, 5))}</button>`).join('')}</div></div>`).join('') || (disp.length ? '<div class="mute small">Sem horário livre nos próximos 7 dias.</div>' : '<div class="aviso">Preencha o horário de funcionamento aqui embaixo. Sem ele a agenda não mostra horário livre e a IA não consegue marcar.</div>')}</div></div>
+      ${editorHorario(disp, true)}
     </div></div>`;
 };
 
 /* Base da IA */
 TELAS.ajustes = async () => {
   const ia = S.neg.ia || {}, m = S.neg.marca || {}, l = S.neg.limites || {}, rd = S.neg.redes || {};
-  const [pcs, cl] = await Promise.all([q(sb.from('computadores').select('visto_em').eq('negocio_id', N()).order('visto_em', { ascending: false }).limit(1)), rpc('conector_situacao', { _negocio: N() }).catch(() => null)]);
+  const [pcs, cl, disp] = await Promise.all([q(sb.from('computadores').select('visto_em').eq('negocio_id', N()).order('visto_em', { ascending: false }).limit(1)), rpc('conector_situacao', { _negocio: N() }).catch(() => null), q(sb.from('disponibilidade').select('*').eq('negocio_id', N()).order('dia_semana').order('inicio'))]);
   const ligadoPc = pcs[0]?.visto_em && Date.now() - Date.parse(pcs[0].visto_em) < 30 * 60e3;
   const sw = (k, t, sub, on) => `<div class="li"><div class="grow"><b>${t}</b><div class="mute small">${sub}</div></div><label class="sw"><input type="checkbox" name="${k}" ${on ? 'checked' : ''}><i></i></label></div>`;
   const con = (t, sub, ok) => `<div class="li"><span class="dot ${ok ? 'g' : 'r'}"></span><div class="grow"><b>${t}</b><div class="mute small">${esc(sub)}</div></div><span class="pill ${ok ? 'g' : ''}">${ok ? 'Conectado' : 'Desconectado'}</span></div>`;
@@ -461,7 +482,7 @@ TELAS.ajustes = async () => {
     <div class="card"><div class="ch"><h2>Atendimento</h2></div><div class="lista">
       ${sw('ligada', 'Atendimento automático no WhatsApp', 'A IA responde nas conversas com o robô ligado', ia.ligada !== false)}
       ${sw('instagram', 'Atendimento automático no Instagram', 'Direct e comentários', ia.instagram !== false)}
-      ${sw('folga', 'Modo folga fora do horário', 'Fora do horário, a IA atende todas as conversas sem chamar você', !!ia.folga)}
+      ${sw('folga', 'Modo folga fora do horário', 'Fora do horário de funcionamento' + (m.horario ? ' (' + esc(m.horario) + ')' : '') + ', a IA atende todas as conversas sem chamar você', !!ia.folga)}
       ${sw('transcrever', 'Transcrever áudios', 'O áudio é transcrito no próprio computador, sem sair dele', ia.transcrever !== false)}
       ${sw('grupos', 'Responder em grupos', 'Grupos ficam de fora', !!ia.grupos)}
       <div class="li"><div class="grow"><b>Iniciar conversa com quem nunca falou ${esc(m.doNeg ? 'com ' + (m.oNeg || 'o negócio') : 'com o negócio')}</b><div class="mute small">Sempre bloqueado. Sem prospecção.</div></div><span class="pill">Bloqueado</span></div>
@@ -469,10 +490,10 @@ TELAS.ajustes = async () => {
     <div class="card cp"><h2>Travas e conexões</h2><div class="form" style="margin-top:12px">
       <label class="fld">Espera antes de responder (segundos)<input type="number" name="espera_s" min="0" max="120" value="${esc(ia.espera_s ?? 12)}"></label>
       <label class="fld">Máximo de mensagens por hora<input type="number" value="${esc(l.por_hora ?? 60)}" disabled><small>Trava contra bloqueio do WhatsApp, definida na implantação.</small></label>
-      <label class="fld">Horário de atendimento<input name="horario" value="${esc(m.horario || '')}" placeholder="Ex.: Seg a sex, 9h às 18h"></label>
       <div class="lista">${con('Extensão no WhatsApp Web', ligadoPc ? 'Computador ligado' : 'Computador desligado ou sem a extensão aberta', ligadoPc)}${con('Instagram', rd.instagram_usuario ? '@' + rd.instagram_usuario : 'Não conectado', !!rd.instagram_account_id)}${con('Claude', cl?.visto_em ? 'Assinatura conectada' : 'Não conectado', !!cl?.visto_em)}</div>
       <div><button class="btn pri">Salvar</button></div></div></div>
-  </div></form>`;
+  </div></form>
+  <div style="margin-top:16px">${editorHorario(disp, S.neg.agenda_ligada)}</div>`;
 };
 TELAS.base = async () => {
   const [ins, apr] = await Promise.all([
@@ -531,12 +552,13 @@ TELAS.instagram = async () => {
   const ganhos = dias.reduce((a, d) => a + (Number(d.bruto?.ganhos) || 0), 0);
   const slots = (ex('melhor_horario').slots || []).filter(x => x.post_count > 0).sort((a, b) => b.avg_engagement - a.avg_engagement).slice(0, 3);
   const fmt = (ex('por_formato').itens || []).slice().sort((a, b) => b.value - a.value);
+  const anuncio = (fmt.find(f => f.dimension === 'AD') || {}).value || 0;
   const ult = dias[0]?.lido_em;
   const ed = S.cache.autoEd != null ? autos.find(a => a.id === S.cache.autoEd) || {} : null;
   const linkPadrao = paginaURL();
   return `<div class="row" style="justify-content:space-between"><span class="mute small">@${esc(r.instagram_usuario)}${ult ? ' · números de ' + esc(quando(ult)) : ''}</span><button class="btn sm" data-igatual>Atualizar</button></div>
   <div class="g4"><div class="card kpi"><b>${fN(atual)}</b><span>seguidores${ganhos ? ' · +' + fN(ganhos) + ' em 30 dias' : ''}</span></div><div class="card kpi"><b>${fN(tot.reach)}</b><span>contas alcançadas (30 dias)</span></div>
-    <div class="card kpi"><b>${fN(tot.views)}</b><span>visualizações (30 dias)</span></div><div class="card kpi"><b>${fN((tot.profile_links_taps || 0) + (tot.website_clicks || 0))}</b><span>cliques no link e botões</span></div></div>
+    <div class="card kpi"><b>${fN(tot.views)}</b><span>visualizações (30 dias)${anuncio ? ' · ' + fN(anuncio) + ' de anúncios' : ''}</span></div><div class="card kpi"><b>${fN((tot.profile_links_taps || 0) + (tot.website_clicks || 0))}</b><span>cliques no link do perfil (30 dias)${tot.profile_views ? ' · ' + fN(tot.profile_views) + ' visitas ao perfil' : ''}</span></div></div>
   <div class="g2"><div class="card"><div class="ch"><h2>Crescimento</h2></div><div class="cp">${linhaSeg(seg) || '<div class="vazio">Os números aparecem depois da primeira leitura do Zernio.</div>'}</div></div>
     <div class="card"><div class="ch"><h2>O que mais funciona</h2></div><div class="lista">${fmt.map(f => `<div class="li"><div class="grow">${esc({ REELS: 'Reels', FEED: 'Posts e carrosséis', POST: 'Posts e carrosséis', STORY: 'Stories', CAROUSEL_CONTAINER: 'Carrossel', AD: 'Anúncios' }[f.dimension] || f.dimension)}</div><b>${fN(f.value)}</b><span class="mute small">visualizações</span></div>`).join('') || '<div class="vazio">Sem dados por formato ainda.</div>'}
       ${slots.length ? `<div class="li"><div class="grow"><b>Melhores horários</b><div class="mute small">${slots.map(x => esc(horaLocal(x.day_of_week, x.hour, S.neg.fuso))).join(' · ')}</div></div></div>` : ''}</div></div></div>
@@ -623,7 +645,7 @@ CONFIG.dados = async () => {
     <div class="g2"><label class="fld">Nome do negócio<input name="_nome" value="${esc(n().nome)}" required></label>${c('sub', 'O que faz (uma linha)', 'Ex.: Estética facial e corporal')}</div>
     <div class="g3">${c('sigla', 'Sigla (2 letras)', 'BP')}<label class="fld">Cor da marca<input type="color" name="cor" value="${esc(m.cor || '#0a0a0a')}" style="min-height:38px;padding:2px"></label>${c('nicho', 'Nicho', 'estética, barbearia...')}</div>
     <div class="g3">${c('cidade', 'Cidade')}${c('whatsapp', 'WhatsApp do negócio', '(31) 99999-0000')}${c('instagram', 'Instagram', '@')}</div>
-    <div class="g2">${c('endereco', 'Endereço')}${c('horario', 'Horário de atendimento', 'Seg a sex 9h às 18h, sáb 9h às 12h')}</div>
+    <div class="g2">${c('endereco', 'Endereço')}<label class="fld">Horário de atendimento<input value="${esc(m.horario || 'Ainda não preenchido')}" disabled><small>Muda em Ajustes > Horário de funcionamento.</small></label></div>
     ${c('link_avaliacao', 'Link de avaliação no Google', 'https://g.page/...')}
     <div><button class="btn pri">Salvar</button></div></form></div>`;
 };
@@ -753,7 +775,10 @@ function depois(tela) {
       if (d.indel) { const id = +d.indel; await q(sb.from('instrucoes').update({ ativo: false }).eq('id', id)); ofereceDesfazer('Instrução excluída.', () => q(sb.from('instrucoes').update({ ativo: true }).eq('id', id))); return render(); }
       if (d.aprdel) { const id = +d.aprdel; await q(sb.from('aprendizado').update({ ativo: false }).eq('id', id)); ofereceDesfazer('A IA esqueceu isso.', () => q(sb.from('aprendizado').update({ ativo: true }).eq('id', id))); return render(); }
       if (d.livre) { const [dia, hora] = d.livre.split('|'); const f = $('#fag'); f.dia.value = dia; f.hora.value = hora; f.titulo.focus(); return; }
-      if (d.dispDel) { await q(sb.from('disponibilidade').delete().eq('id', +d.dispDel)); aviso('Tirado.'); return render(); }
+      if (d.hadd) { const l = b.closest('.hdia').querySelector('.hfxs'); l.querySelector('.hfecha')?.remove(); const ult = [...l.querySelectorAll('[name=hf]')].pop()?.value; l.insertAdjacentHTML('beforeend', ult ? faixaHora(ult < '14:00' ? '14:00' : ult, '18:00') : faixaHora()); return; }
+      if (d.hdel !== undefined) { const l = b.closest('.hfxs'); b.closest('.hfx').remove(); if (!l.querySelector('.hfx')) l.innerHTML = '<div class="mute small hfecha" style="padding:6px 0">Fechado</div>'; return; }
+      if (d.hcopia !== undefined) { const seg = b.closest('.hdia').querySelector('.hfxs'); const fx = [...seg.querySelectorAll('.hfx')].map(x => faixaHora(x.querySelector('[name=hi]').value, x.querySelector('[name=hf]').value)).join('');
+        if (!fx) return aviso('Coloque o horário da segunda primeiro.', true); [2, 3, 4, 5].forEach(dd => { $(`.hdia[data-dia="${dd}"] .hfxs`).innerHTML = fx; }); return aviso('Copiado. Clique em Salvar horário.'); }
       if (d.paprova) { const id = d.paprova; b.disabled = true; await rpc('post_aprovar', { _id: +id, _dia: $('#pd_' + id).value, _hora: $('#ph_' + id).value, _instagram: $('#pi_' + id).checked, _tiktok: $('#pt_' + id).checked });
         if ((S.neg.redes || {}).instagram_account_id) { try { await zernio('post_agendar', { id: +id }); aviso('Aprovado e agendado no Instagram.'); } catch (e) { aviso(msgErro(e), true); } }
         else aviso('Aprovado. Sai quando o Instagram estiver conectado em Configurações.'); return render(); }
@@ -801,11 +826,11 @@ function depois(tela) {
     aviso('Salvo.'); render(); });
   form('#fmsg', async f => { await rpc('mensagem_agendar', { _cliente: S.cache.ficha.id, _quando: new Date(f.quando.value).toISOString(), _texto: f.texto.value, _tipo: 'Mensagem' }); aviso('Agendada.'); render(); });
   form('#fag', async f => { await rpc('agenda_marcar', { _negocio: N(), _cliente: f.cliente.value ? +f.cliente.value : null, _inicio: new Date(f.dia.value + 'T' + f.hora.value).toISOString(), _titulo: f.titulo.value.trim(), _tipo: f.tipo.value, _minutos: f.min.value ? +f.min.value : null, _criado_por: 'equipe', _obs: null }); aviso('Marcado.'); render(); });
-  form('#fdisp', async f => { const dias = f.dia.value === 'seg-sex' ? [1, 2, 3, 4, 5] : [+f.dia.value];
-    if (f.fim.value <= f.ini.value) return aviso('O fim tem que ser depois do começo.', true);
-    await q(sb.from('disponibilidade').insert(dias.map(d => ({ negocio_id: N(), dia_semana: d, inicio: f.ini.value, fim: f.fim.value, duracao_min: +f.dur.value || 60 })))); aviso('Adicionado.'); render(); });
+  form('#fhor', async f => { const { itens, erro } = lerHorario(f); if (erro) return aviso(erro, true);
+    const t = await rpc('negocio_horarios_salvar', { _negocio: N(), _itens: itens, _duracao: +f.dur.value || 60 }); S.neg = { ...S.neg, marca: { ...(S.neg.marca || {}), horario: t || '' } };
+    aviso(t ? 'Horário salvo: ' + t : 'Horário salvo: fechado todos os dias.'); render(); });
   form('#flink', async f => { await q(sb.from('links').insert({ negocio_id: N(), nome: f.nome.value.trim(), source: slugDe(f.source.value), medium: slugDe(f.medium.value), campaign: slugDe(f.campaign.value) })); aviso('Link criado.'); render(); });
-  form('#fdados', async f => { const m = { ...(n().marca || {}) }; ['sub', 'sigla', 'cor', 'nicho', 'cidade', 'whatsapp', 'instagram', 'endereco', 'horario', 'link_avaliacao'].forEach(k => { m[k] = f[k].value.trim(); });
+  form('#fdados', async f => { const m = { ...(n().marca || {}) }; ['sub', 'sigla', 'cor', 'nicho', 'cidade', 'whatsapp', 'instagram', 'endereco', 'link_avaliacao'].forEach(k => { m[k] = f[k].value.trim(); });
     await salvarNegocio({ nome: f._nome.value.trim(), marca: m }); });
   form('#fetapas', async f => { const usados = new Set(); const et = [...f.querySelectorAll('[name=et]')].map(i => { let k = i.dataset.k || slugDe(i.value).replace(/-/g, '_') || 'etapa'; while (usados.has(k)) k += '_2'; usados.add(k); return [k, i.value.trim()]; });
     if (et.length < 2) return aviso('Deixe pelo menos 2 etapas.', true);
@@ -847,7 +872,7 @@ async function linksExtensao() {
     if (j.instalador) e.href = j.instalador; if (j.url) $('#bext-zip').href = j.url; $('#bext-v').textContent = 'versão ' + j.versao; } catch { /* fica o link fixo */ }
 }
 function ligarAjustes() {
-  form('#fajustes', async f => { const r = await rpc('negocio_ajustes', { _negocio: N(), _d: { ligada: f.ligada.checked, instagram: f.instagram.checked, folga: f.folga.checked, transcrever: f.transcrever.checked, grupos: f.grupos.checked, espera_s: +f.espera_s.value || 0, horario: f.horario.value } });
+  form('#fajustes', async f => { const r = await rpc('negocio_ajustes', { _negocio: N(), _d: { ligada: f.ligada.checked, instagram: f.instagram.checked, folga: f.folga.checked, transcrever: f.transcrever.checked, grupos: f.grupos.checked, espera_s: +f.espera_s.value || 0 } });
     S.neg = { ...S.neg, ...r }; aviso('Salvo.'); });
 }
 function form(sel, fn) { const f = $(sel); if (!f) return; f.onsubmit = async ev => { ev.preventDefault(); const b = f.querySelector('button:not([type=button])'); if (b) b.disabled = true; try { await fn(f); } catch (e) { aviso(msgErro(e), true); } finally { if (b && document.contains(b)) b.disabled = false; } }; }
