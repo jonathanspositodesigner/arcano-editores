@@ -1387,7 +1387,7 @@ function ciDesenhar(ag) {
   const e = CI_EST[ag], box = document.getElementById('ci-msgs-' + ag); if (!box || !e) return;
   const msgs = e.chat?.mensagens || [];
   const html = msgs.map((m, k) => {
-    if (m.de === 'eu') return `<div class="ci-m eu"><div class="ci-b">${esc(m.mostrar || m.texto || '')}${(m.anexos || []).length ? `<div class="ci-fts">${m.anexos.map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}</div></div>`;
+    if (m.de === 'eu') return `<div class="ci-m eu"><div class="ci-b">${esc(m.mostrar || m.texto || '')}${(m.anexos || []).length ? `<div class="ci-fts">${m.anexos.map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}${(m.instagram || []).length ? `<small class="ci-ig">Visto no Instagram: ${m.instagram.map(esc).join(', ')}</small>` : ''}</div></div>`;
     if (m.erro) return `<div class="ci-m ia"><div class="ci-b erro">Não deu certo: ${esc(m.erro)}<div><button class="btn sm" data-cirefaz>Tentar de novo</button></div></div></div>`;
     return `<div class="ci-m ia"><div class="ci-b">${esc(m.texto || '').replace(/\n/g, '<br>')}</div>${(m.perguntas || []).length ? ciPerguntas(m.perguntas, k, msgs) : ''}${m.plano ? ciPlano(m.plano, k, msgs) : ''}${m.post ? ciPost(m.post, k) : ''}${(m.acoes || []).length ? `<div class="ci-acoes">${m.acoes.map((a, i) => ciAcao(a, k, i)).join('')}</div>` : ''}</div>`;
   }).join('');
@@ -1481,10 +1481,17 @@ async function ciEnviar(ag, texto, { anexos = [], novo = false, mostrar = '' } =
   if (!e.chat || novo) { e.chat = await q(sb.from('chats_ia').insert({ negocio_id: N(), agente: ag, titulo: msg.texto.slice(0, 60), mensagens: [msg] }).select().single()); e.neg = N(); ciOuvir(ag); }
   else { e.chat.mensagens = [...(e.chat.mensagens || []), msg]; await ciGravarMsgs(ag); }
   e.enviando = true; ciDesenhar(ag);
+  // Instagram (link de post, @perfil ou "meu instagram"): o sistema abre pelo Zernio e entrega as fotos e o que viu pro Claude
+  if (/instagram\.com\/|(^|[^\w.@])@[a-z0-9._]{2,30}|\b(insta|instagram|perfil|feed)\b/i.test(msg.texto)) {
+    try { aviso('Abrindo o Instagram...'); const r = await zernio('instagram_ver', { chat: e.chat.id, texto: msg.texto });
+      const novas = (r.imagens || []).filter(u => !(msg.anexos || []).includes(u)).slice(0, 8);
+      if (novas.length) { const m = e.chat.mensagens[e.chat.mensagens.length - 1]; if (m === msg || m?.em === msg.em) { m.anexos = [...(m.anexos || []), ...novas]; m.instagram = (r.itens || []).map(i => i.perfil || (i.tipo === 'seu_perfil' ? 'seu perfil' : i.tipo === 'post_do_seu_perfil' ? 'um post seu' : 'um post')); await ciGravarMsgs(ag); ciDesenhar(ag); } }
+      (r.avisos || []).forEach(t => aviso(t, true)); if (novas.length) aviso(`Peguei ${novas.length} imagem(ns) do Instagram pro ${ag === 'designer' ? 'designer' : 'social media'}.`);
+    } catch (x) { aviso('Instagram: ' + msgErro(x), true); } }
   await q(sb.from('pedidos_ia').insert({ negocio_id: N(), tipo: 'chat', texto: (msg.texto || 'imagens').padEnd(3, '.'), contexto: { chat: e.chat.id, agente: ag } }));
   clearTimeout(e.relogio);
   e.relogio = setTimeout(async () => { const r = (await q(sb.from('chats_ia').select('*').eq('id', e.chat.id)))[0]; if (r) e.chat = r;
-    if ((e.chat.mensagens || []).slice(-1)[0]?.de !== 'ia') { e.enviando = false; e.chat.mensagens = [...e.chat.mensagens, { de: 'ia', erro: 'O Claude do computador do atendimento não respondeu. Deixe o WhatsApp aberto com a extensão ligada (versão 1.0.25 ou mais nova).', em: new Date().toISOString() }]; await ciGravarMsgs(ag).catch(() => null); }
+    if ((e.chat.mensagens || []).slice(-1)[0]?.de !== 'ia') { e.enviando = false; e.chat.mensagens = [...e.chat.mensagens, { de: 'ia', erro: 'O Claude do computador do atendimento não respondeu. Deixe o WhatsApp aberto com a extensão ligada (versão 1.0.26 ou mais nova).', em: new Date().toISOString() }]; await ciGravarMsgs(ag).catch(() => null); }
     ciDesenhar(ag); }, ag === 'designer' ? 470e3 : 200e3);
 }
 // Card em HTML vira PNG aqui no navegador (o Instagram precisa de imagem)

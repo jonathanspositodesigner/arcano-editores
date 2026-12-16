@@ -582,3 +582,4 @@ em.pp-up{color:var(--g);font-weight:600}em.pp-down{color:var(--a)}
 .tc-a{left:10px}.tc-p{right:10px}
 @media(max-width:700px){.tc-s{width:38px;height:38px;font-size:26px}}
 .igp-sl[data-civer]{cursor:zoom-in}
+.ci-ig{display:block;margin-top:6px;opacity:.75;font-size:12px}
