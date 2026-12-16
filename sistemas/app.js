@@ -80,6 +80,13 @@ async function iniciar() {
   S.user = session?.user || null;
   sb.auth.onAuthStateChange((ev, s) => { const antes = S.user?.id; S.user = s?.user || null; if (antes !== S.user?.id) carregarConta().then(render); });
   await carregarConta();
+  // Volta do login do Facebook/Instagram (Zernio): confere a ligação e abre a tela do Instagram do negócio
+  const pz = new URLSearchParams(location.search), zv = pz.get('zvolta');
+  if (zv && /^[0-9a-f-]{36}$/.test(zv) && S.user) {
+    history.replaceState(null, '', location.pathname + `#/n/${zv}/config/instagram`);
+    if (pz.get('error')) aviso('O login não terminou: ' + pz.get('error') + '. Tente de novo.', true);
+    else { try { await abrirNegocio(zv); const z = await zernio('conectar'); S.neg = null; aviso(z.ok ? 'Ligado: @' + z.instagram_usuario + (z.instagram_pelo_facebook ? ' (pelo Facebook)' : '') : (z.zernio_erro || 'Não achei o Instagram ligado.'), !z.ok); } catch (x) { aviso(msgErro(x), true); } }
+  }
   render();
 }
 async function carregarConta() {
@@ -1709,9 +1716,15 @@ CONFIG.freio = async () => {
 CONFIG.instagram = async () => {
   const r = n().redes || {};
   return `<div class="card cp"><h2>Instagram pela conta do Zernio do cliente</h2>
-    <ol class="small" style="margin:10px 0 14px;padding-left:18px;line-height:1.8"><li>O cliente cria a conta dele em <b>zernio.com</b> (as 2 primeiras contas são grátis, sem cartão).</li><li>No Zernio dele: <b>Settings &gt; API Keys</b> &gt; criar uma chave e copiar.</li><li>Cola a chave aqui embaixo e salva.</li><li>O sistema acha o perfil e o Instagram ligados na conta dele.</li></ol>
+    <ol class="small" style="margin:10px 0 14px;padding-left:18px;line-height:1.8"><li>O cliente cria a conta dele em <b>zernio.com</b> (as 2 primeiras contas são grátis, sem cartão).</li><li>No Zernio dele: <b>Settings &gt; API Keys</b> &gt; criar uma chave e copiar.</li><li>Cola a chave aqui embaixo e salva.</li><li>Aqui embaixo: <b>Ligar</b> o Instagram pelo Facebook e <b>Ligar</b> a página do Facebook (com o cliente do lado, ele entra com a senha dele). Assim o sistema faz tudo: posta, responde e abre perfis e posts de outras pessoas.</li></ol>
     ${r.instagram_usuario ? `<div class="aviso g">Conectado: @${esc(r.instagram_usuario)}${r.tiktok_usuario ? ' · TikTok @' + esc(r.tiktok_usuario) : ''}</div>` : (r.zernio_erro ? `<div class="aviso r">${esc(r.zernio_erro)}</div>` : '')}
-    ${r.chave_salva ? `<div class="row" style="margin-top:8px"><button class="btn pri" type="button" data-zconectar>${r.instagram_usuario ? 'Conferir de novo' : 'Conectar o Instagram'}</button></div>` : ''}
+    ${r.chave_salva ? `<div class="zl">
+      <div class="zl-i"><div class="grow"><b>Instagram pelo Facebook</b><small>${r.instagram_usuario ? `@${esc(r.instagram_usuario)} · ` : ''}${r.instagram_pelo_facebook === true ? 'ligado pelo Facebook: abre posts e perfis de outras pessoas (concorrentes, referências)' : r.instagram_usuario ? (r.instagram_pelo_facebook === false ? 'ligado só pelo Instagram: não abre perfis de outras pessoas. Ligue de novo por aqui.' : 'ainda não conferido') : 'ainda não ligado'}</small></div>
+        <button class="btn ${r.instagram_pelo_facebook === true ? '' : 'pri'} sm" type="button" data-zligar="instagram">${r.instagram_pelo_facebook === true ? 'Ligar de novo' : 'Ligar'}</button></div>
+      <div class="zl-i"><div class="grow"><b>Página do Facebook</b><small>${r.facebook_account_id ? 'ligada' + (r.facebook_nome ? ': ' + esc(r.facebook_nome) : '') : 'ainda não ligada'}</small></div>
+        <button class="btn ${r.facebook_account_id ? '' : 'pri'} sm" type="button" data-zligar="facebook">${r.facebook_account_id ? 'Ligar de novo' : 'Ligar'}</button></div>
+      <small class="mute">Abre o login do Facebook do cliente (ele mesmo entra com a senha dele). Use a conta do Facebook que administra a página ligada ao Instagram comercial. Quando terminar, volta pra cá e o sistema confere sozinho.</small>
+      <div class="row"><button class="btn sm" type="button" data-zconectar>Conferir de novo</button></div></div>` : ''}
     <form class="form" id="fzernio" style="margin-top:12px"><label class="fld">Chave do Zernio do cliente<input type="password" name="chave" autocomplete="off" placeholder="${r.chave_salva ? 'Já tem uma chave salva. Cole outra pra trocar.' : 'Cole a chave aqui'}" required minlength="20"><small>Fica guardada fechada. Nem você nem o cliente conseguem ler de volta; só o servidor usa.</small></label><div><button class="btn pri">Salvar chave</button></div></form></div>`;
 };
 const TAREFA_POSTS = 'Todo dia: use o conector do sistema. Chame contexto_do_negocio e siga as instruções que vêm nele: refaça primeiro os posts com ajuste pedido, depois faça os posts pedidos, e deixe sempre 4 posts prontos pra aprovar.';
@@ -1814,6 +1827,7 @@ function depois(tela) {
       if (d.autodel) { if (!confirm('Apagar essa automação? Ela para de mandar Direct na hora.')) return; b.disabled = true; await zernio('automacao_apagar', { id: +d.autodel }); aviso('Apagada.'); return render(); }
       if (d.igens) { const t = $('#igens_' + d.igens).value.trim(); if (!t) return aviso('Escreva o que a atendente deve saber.', true); await q(sb.from('instrucoes').insert({ negocio_id: N(), texto: t })); await q(sb.from('instagram_entrada').update({ status: 'ignorada' }).eq('id', +d.igens)); aviso('Entrou na base da atendente. Na próxima ela responde sozinha.'); return render(); }
       if (d.ideia) { const c = await q(sb.from('concorrentes').select('ideia').eq('id', +d.ideia).single()); b.disabled = true; await rpc('post_pedir_ideia', { _negocio: N(), _ideia: c.ideia, _tipo: 'carrossel' }); aviso('Pedido feito. O Claude do cliente faz e manda pra você aprovar em Posts.'); return; }
+      if (d.zligar) { b.disabled = true; try { const r = await zernio('conectar_link', { rede: d.zligar, volta: location.origin + location.pathname + '?zvolta=' + N() }); location.href = r.url; } catch (x) { b.disabled = false; aviso(msgErro(x), true); } return; }
       if (d.zconectar !== undefined) { b.disabled = true; const z = await zernio('conectar'); if (z.ok) await zernio('metricas', { forcar: true }).catch(() => null); S.neg = null; aviso(z.ok ? 'Conectado: @' + z.instagram_usuario : (z.zernio_erro || 'Não achei Instagram nessa conta do Zernio.'), !z.ok); return render(); }
       if (d.cgerar !== undefined) { if (d.cgerar === 'troca' && !confirm('Gerar um link novo? O link antigo para de funcionar no Claude do cliente.')) return; S.cache.linkConector = await rpc('conector_gerar', { _negocio: N() }); return render(); }
       if (d.etadd !== undefined) { const l = $('#letapas'); const r = document.createElement('div'); r.className = 'row'; r.style.marginBottom = '8px'; r.innerHTML = '<input name="et" required placeholder="Nome da etapa"><button type="button" class="btn sm perigo" data-etdel="x">Tirar</button>'; l.appendChild(r); r.querySelector('input').focus(); return; }
