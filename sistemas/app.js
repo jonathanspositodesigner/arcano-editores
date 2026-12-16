@@ -592,7 +592,7 @@ async function postsIA() {
     const st = p.tipo === 'stories';
     return `<div class="card post igp ${st ? 'st' : ''}">
       <div class="igp-top">${awAv(r.instagram_foto || '', letra)}<div class="grow"><b>${esc(usu)}</b><small>${st ? 'Stories' : p.tipo === 'carrossel' ? 'Carrossel' : 'Post'} · ${esc(dataBR(p.dia + 'T12:00'))} ${esc(String(p.hora).slice(0, 5))}</small></div></div>
-      <div class="igp-m">${st && midias.length ? `<div class="igp-bars">${midias.map(() => '<i></i>').join('')}</div>` : ''}<div class="igp-trilho" data-igp>${midias.length ? midias.map(u => `<div class="igp-sl">${midia(u)}</div>`).join('') : '<div class="igp-sl igp-vazio">Sem imagem</div>'}</div>
+      <div class="igp-m">${st && midias.length ? `<div class="igp-bars">${midias.map(() => '<i></i>').join('')}</div>` : ''}<div class="igp-trilho" data-igp data-civgrupo>${midias.length ? midias.map(u => `<div class="igp-sl" data-civer role="button" tabindex="0">${midia(u)}</div>`).join('') : '<div class="igp-sl igp-vazio">Sem imagem</div>'}</div>
         ${midias.length > 1 ? `<span class="igp-cont">1/${midias.length}</span>` : ''}</div>
       ${!st ? `<div class="igp-acoes"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-9.3-8.6C1 9 3 5 6.6 5c2 0 3.5 1.2 4.4 2.6C11.9 6.2 13.4 5 15.4 5 19 5 21 9 19.3 12.4 17 16.6 12 21 12 21z"/></svg><svg viewBox="0 0 24 24"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12z"/></svg><svg viewBox="0 0 24 24"><path d="M22 3 2 10.5l7.5 3L13 21z"/></svg>${midias.length > 1 ? `<span class="igp-dots">${midias.map((_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('')}</span>` : '<span class="grow"></span>'}<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></div>
       <div class="igp-leg small post-leg"><b>${esc(usu)}</b> ${curta ? `<span class="lc">${esc(curta)}</span><span class="lt" hidden>${esc(leg)}</span> <button type="button" class="lnk mute" data-lermais>mais</button>` : esc(leg)}</div>` : ''}
@@ -1389,7 +1389,7 @@ function ciDesenhar(ag) {
   const html = msgs.map((m, k) => {
     if (m.de === 'eu') return `<div class="ci-m eu"><div class="ci-b">${esc(m.mostrar || m.texto || '')}${(m.anexos || []).length ? `<div class="ci-fts">${m.anexos.map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}</div></div>`;
     if (m.erro) return `<div class="ci-m ia"><div class="ci-b erro">Não deu certo: ${esc(m.erro)}<div><button class="btn sm" data-cirefaz>Tentar de novo</button></div></div></div>`;
-    return `<div class="ci-m ia"><div class="ci-b">${esc(m.texto || '').replace(/\n/g, '<br>')}</div>${m.plano ? ciPlano(m.plano, k, msgs) : ''}${m.post ? ciPost(m.post, k) : ''}${(m.acoes || []).length ? `<div class="ci-acoes">${m.acoes.map((a, i) => ciAcao(a, k, i)).join('')}</div>` : ''}</div>`;
+    return `<div class="ci-m ia"><div class="ci-b">${esc(m.texto || '').replace(/\n/g, '<br>')}</div>${(m.perguntas || []).length ? ciPerguntas(m.perguntas, k, msgs) : ''}${m.plano ? ciPlano(m.plano, k, msgs) : ''}${m.post ? ciPost(m.post, k) : ''}${(m.acoes || []).length ? `<div class="ci-acoes">${m.acoes.map((a, i) => ciAcao(a, k, i)).join('')}</div>` : ''}</div>`;
   }).join('');
   box.innerHTML = (html || `<div class="ci-vazio mute small">${ag === 'designer' ? 'Diga o post que você quer. Ex.: "uma arte da promoção de dezembro com essa foto" ou "carrossel explicando como funciona o procedimento".' : 'Pergunte ou peça. Ex.: "como foram meus posts esse mês?", "cria uma automação pra quem comentar AGENDA", "agenda os posts aprovados".'}</div>`)
     + (e.enviando ? `<div class="ci-m ia"><div class="ci-b ci-pensando"><span></span><span></span><span></span> ${esc(CI[ag].espera)}</div></div>` : '');
@@ -1401,23 +1401,52 @@ function ciDesenhar(ag) {
 }
 // Prévia do post do designer, igual ao Instagram, com cada card em HTML de verdade
 const ciDoc = (css, card, st) => `<!doctype html><html><head><meta charset="utf-8">${css || ''}<style>html,body{margin:0;padding:0;overflow:hidden;width:1080px;height:${st ? 1920 : 1350}px;background:#fff}</style></head><body>${card}</body></html>`;
+// Briefing do designer (igual à skill de carrossel): perguntas com opções pra tocar
+function ciPerguntas(qs, k, msgs) {
+  const respondida = msgs.slice(k + 1).some(m => m.de === 'eu');
+  return `<div class="ci-perg" data-cipk="${k}">${qs.map((q, i) => `<div class="ci-q" data-ciq="${i}" data-varias="${q.varias ? 1 : 0}"><b>${esc(q.pergunta)}</b>${q.opcoes.length ? `<div class="ci-ops">${q.opcoes.map(o => `<button type="button" class="chip ci-op" data-ciop="${esc(o)}" ${respondida ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>` : ''}
+    ${respondida ? '' : `<input class="ci-qtxt" placeholder="${q.opcoes.length ? 'Ou escreva outra coisa' : 'Sua resposta'}" maxlength="300">`}</div>`).join('')}
+    ${respondida ? '' : `<div class="ci-post-ac"><button class="btn pri" data-ciresp="${k}">Responder</button><span class="mute small">pode deixar alguma em branco</span></div>`}</div>`;
+}
 // Plano do designer: todos os cards descritos, um por um, com o botão "Iniciar a criação"
 function ciPlano(p, k, msgs) {
   const depois = msgs.slice(k + 1).some(m => m.de === 'eu' || m.post || m.plano);
   const n = p.cards.length, nome = p.tipo === 'carrossel' ? `Carrossel de ${n} cards` : p.tipo === 'stories' ? `Stories (${n})` : 'Arte';
   return `<div class="ci-plano"><div class="ci-plano-top"><b>${esc(p.titulo || 'Post')}</b><span class="pill">${nome}</span></div>
-    <div class="ci-plano-g">${p.cards.map((c, i) => `<div class="ci-pc"><span class="ci-pc-n">${i + 1}</span><b>${esc(c.titulo || 'Card ' + (i + 1))}</b><div>${esc(c.texto || '')}</div>${c.visual ? `<small class="mute">${esc(c.visual)}</small>` : ''}</div>`).join('')}</div>
+    <div class="ci-plano-g" data-civgrupo>${p.cards.map((c, i) => `<div class="ci-pc" data-civer role="button" tabindex="0"><span class="ci-pc-n">${i + 1}</span><b>${esc(c.titulo || 'Card ' + (i + 1))}</b><div>${esc(c.texto || '')}</div>${c.visual ? `<small class="mute">${esc(c.visual)}</small>` : ''}</div>`).join('')}</div>
     ${p.legenda ? `<div class="ci-pc-leg"><small class="mute">Legenda</small>${esc(p.legenda)}</div>` : ''}
     ${depois ? '' : `<div class="ci-post-ac"><button class="btn pri" data-cicriar="${k}">Iniciar a criação</button><span class="mute small">ou peça uma mudança no plano aqui embaixo</span></div>`}</div>`;
 }
 // Post criado: todos os cards de uma vez; ele já vai sozinho pra "Posts para aprovar"
 function ciPost(p, k) {
   const st = p.tipo === 'stories', h = st ? 1920 : 1350;
-  const cards = (p.urls || []).length ? p.urls.map((u, i) => `<div class="ci-card"><span class="ci-pc-n">${i + 1}</span><img src="${esc(u)}" alt="Card ${i + 1}" loading="lazy"></div>`).join('')
-    : p.cards.map((c, i) => `<div class="ci-card"><span class="ci-pc-n">${i + 1}</span><div class="ci-fr" data-cifr="${h}"><iframe sandbox="allow-same-origin" loading="lazy" srcdoc="${esc(ciDoc(p.css, c, st))}" title="Card ${i + 1}"></iframe></div></div>`).join('');
+  const cards = (p.urls || []).length ? p.urls.map((u, i) => `<div class="ci-card" data-civer role="button" tabindex="0"><span class="ci-pc-n">${i + 1}</span><img src="${esc(u)}" alt="Card ${i + 1}" loading="lazy"></div>`).join('')
+    : p.cards.map((c, i) => `<div class="ci-card" data-civer role="button" tabindex="0"><span class="ci-pc-n">${i + 1}</span><div class="ci-fr" data-cifr="${h}"><iframe sandbox="allow-same-origin" loading="lazy" srcdoc="${esc(ciDoc(p.css, c, st))}" title="Card ${i + 1}"></iframe></div></div>`).join('');
   const est = p.salvo ? `<span class="pill g">Está em Posts para aprovar</span><button class="btn sm" data-ciir>Ver lá embaixo</button>` : p.erroSalvar ? `<span class="aviso r small">${esc(p.erroSalvar)}</span><button class="btn sm" data-cisalva="${k}">Tentar de novo</button>` : '<span class="mute small ci-gerando">Montando as imagens e mandando pra aprovação...</span>';
   return `<div class="ci-pronto ${st ? 'st' : ''}"><div class="ci-plano-top"><b>${esc(p.titulo || 'Post')}</b><span class="pill">${p.tipo === 'carrossel' ? p.cards.length + ' cards' : st ? 'Stories' : 'Arte'}</span></div>
-    <div class="ci-cards">${cards}</div>${p.legenda ? `<div class="ci-pc-leg"><small class="mute">Legenda</small>${esc(p.legenda)}</div>` : ''}<div class="ci-post-ac">${est}</div></div>`;
+    <div class="ci-cards" data-civgrupo>${cards}</div>${p.legenda ? `<div class="ci-pc-leg"><small class="mute">Legenda</small>${esc(p.legenda)}</div>` : ''}<div class="ci-post-ac">${est}</div></div>`;
+}
+// Tela cheia: toca num card (do plano, do post no chat ou da lista de aprovar) e abre grande, com setas pros outros
+if (!window.__civDoc) { window.__civDoc = true; document.addEventListener('click', ev => { const v = ev.target.closest('.igp [data-civer]'); if (v && !ev.target.closest('button')) ciVerGrande(v); }); }
+function ciVerGrande(el) {
+  const grupo = el.closest('[data-civgrupo]'), itens = grupo ? [...grupo.querySelectorAll('[data-civer]')] : [el];
+  let i = Math.max(0, itens.indexOf(el));
+  const cx = document.createElement('div'); cx.className = 'tc'; document.body.appendChild(cx);
+  const conteudo = it => { const img = it.querySelector('img'), fr = it.querySelector('iframe');
+    const vid = it.querySelector('video'); if (vid) return `<video src="${esc(vid.currentSrc || vid.src)}" controls autoplay playsinline style="max-width:calc(100vw - 40px);max-height:calc(100vh - 110px)"></video>`;
+    if (img) return `<img src="${esc(img.src)}" alt="">`;
+    if (fr) { const h = +(it.querySelector('[data-cifr]')?.dataset.cifr || 1350); return `<div class="tc-fr" data-h="${h}"><iframe sandbox="allow-same-origin" srcdoc="${esc(fr.getAttribute('srcdoc'))}"></iframe></div>`; }
+    return `<div class="tc-txt">${it.innerHTML}</div>`; };
+  const encaixa = () => { const f = cx.querySelector('.tc-fr'); if (!f) return; const h = +f.dataset.h, W = innerWidth - 40, H = innerHeight - 110, s = Math.min(W / 1080, H / h);
+    f.style.width = 1080 * s + 'px'; f.style.height = h * s + 'px'; f.querySelector('iframe').style.transform = `scale(${s})`; f.querySelector('iframe').style.height = h + 'px'; };
+  const desenha = () => { cx.innerHTML = `<div class="tc-top"><span>${i + 1} de ${itens.length}</span><button class="tc-x" data-tcx aria-label="Fechar">${ic('x')}</button></div>
+    <div class="tc-meio">${itens.length > 1 ? '<button class="tc-s tc-a" data-tcs="-1" aria-label="Anterior">‹</button>' : ''}<div class="tc-c">${conteudo(itens[i])}</div>${itens.length > 1 ? '<button class="tc-s tc-p" data-tcs="1" aria-label="Próximo">›</button>' : ''}</div>`; encaixa(); };
+  const fecha = () => { cx.remove(); removeEventListener('keydown', tecla); removeEventListener('resize', encaixa); };
+  const vai = n => { i = (i + n + itens.length) % itens.length; desenha(); };
+  const tecla = ev => { if (ev.key === 'Escape') fecha(); if (ev.key === 'ArrowRight') vai(1); if (ev.key === 'ArrowLeft') vai(-1); };
+  cx.onclick = ev => { const b = ev.target.closest('button'); if (b?.dataset.tcx !== undefined) return fecha(); if (b?.dataset.tcs) return vai(+b.dataset.tcs); if (ev.target === cx || ev.target.classList.contains('tc-meio')) fecha(); };
+  let x0 = null; cx.ontouchstart = ev => { x0 = ev.touches[0].clientX; }; cx.ontouchend = ev => { if (x0 == null) return; const dx = ev.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) vai(dx < 0 ? 1 : -1); x0 = null; };
+  addEventListener('keydown', tecla); addEventListener('resize', encaixa); desenha();
 }
 function ciEncaixar(f) { const w = f.clientWidth || f.parentElement.clientWidth, h = +f.dataset.cifr; const fr = f.querySelector('iframe'); if (!w || !fr) return; fr.style.transform = `scale(${w / 1080})`; f.style.height = (h * w / 1080) + 'px'; }
 // Social media: ações propostas, cada uma só acontece no "Confirmar"
@@ -1536,7 +1565,8 @@ function ciLigar() {
         const { error } = await sb.storage.from('posts').upload(cam, f, { contentType: f.type, upsert: false }); if (error) { aviso(msgErro(error), true); continue; }
         e.anexos = [...(e.anexos || []), sb.storage.from('posts').getPublicUrl(cam).data.publicUrl].slice(0, 12); }
       ciDesenhar(ag); };
-    box.onclick = async ev => { const b = ev.target.closest('button'); if (!b) return; const d = b.dataset; ev.stopPropagation();
+    box.onclick = async ev => { const v = ev.target.closest('[data-civer]'); if (v && !ev.target.closest('button')) return ciVerGrande(v);
+      const b = ev.target.closest('button'); if (!b) return; const d = b.dataset; ev.stopPropagation();
       try {
         if (d.cienvia !== undefined) { if (e.enviando) return aviso('Espere a resposta antes de mandar outra mensagem.', true); const t = txt.value.trim(), anx = e.anexos || [];
           if (!t && !anx.length) return txt.focus(); b.disabled = true; txt.value = ''; ajusta(); e.anexos = []; try { await ciEnviar(ag, t, { anexos: anx }); } finally { b.disabled = false; } return; }
@@ -1545,6 +1575,11 @@ function ciLigar() {
         if (d.cirefaz !== undefined) { const ult = [...e.chat.mensagens].reverse().find(m => m.de === 'eu'); if (!ult) return; e.chat.mensagens = e.chat.mensagens.filter(m => !(m.de === 'ia' && m.erro)); await ciGravarMsgs(ag);
           e.enviando = true; ciDesenhar(ag); await q(sb.from('pedidos_ia').insert({ negocio_id: N(), tipo: 'chat', texto: (ult.texto || 'imagens').padEnd(3, '.'), contexto: { chat: e.chat.id, agente: ag } })); return; }
         if (d.cisalva !== undefined) return ciSalvarPost(ag, +d.cisalva, b);
+        if (d.ciop !== undefined) { const q = b.closest('.ci-q'); if (q.dataset.varias !== '1') q.querySelectorAll('.ci-op.on').forEach(x => { if (x !== b) x.classList.remove('on'); }); b.classList.toggle('on'); return; }
+        if (d.ciresp !== undefined) { if (e.enviando) return; const k = +d.ciresp, qs = e.chat.mensagens[k]?.perguntas || [], box2 = b.closest('.ci-perg');
+          const linhas = qs.map((q, i) => { const el = box2.querySelector(`[data-ciq="${i}"]`); const esc2 = [...el.querySelectorAll('.ci-op.on')].map(x => x.dataset.ciop); const t = el.querySelector('.ci-qtxt')?.value.trim(); const r = [...esc2, t].filter(Boolean).join(', '); return r ? `${q.pergunta} ${r}` : ''; }).filter(Boolean);
+          if (!linhas.length) return aviso('Escolha pelo menos uma resposta.', true);
+          b.disabled = true; return ciEnviar(ag, linhas.join('\n')); }
         if (d.cicriar !== undefined) { if (e.enviando) return; b.disabled = true; return ciEnviar(ag, 'INICIAR A CRIAÇÃO', { mostrar: 'Iniciar a criação' }); }
         if (d.ciir !== undefined) { document.getElementById('posts-lista')?.scrollIntoView({ behavior: 'smooth' }); return; }
         if (d.ciac) { const [k, i] = d.ciac.split(':').map(Number); return ciFazerAcao(ag, k, i, b); }
