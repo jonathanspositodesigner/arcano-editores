@@ -535,6 +535,166 @@ function horaLocal(dia, horaUTC, fuso) { const base = new Date(Date.UTC(2026, 0,
 function linhaSeg(vals) { const v = vals.filter(x => x != null); if (v.length < 2) return ''; const mn = Math.min(...v), mx = Math.max(...v), w = 300, h = 60, dx = w / (v.length - 1);
   const pts = v.map((x, i) => `${(i * dx).toFixed(1)},${(h - 4 - ((x - mn) / ((mx - mn) || 1)) * (h - 8)).toFixed(1)}`).join(' ');
   return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:60px;display:block" aria-label="Seguidores nos últimos dias"><polyline points="${pts}" fill="none" stroke="var(--marca)" stroke-width="2"/></svg>`; }
+/* ───────── Direct automático: criar por etapas, com prévia do jeito que fica no Instagram (dono, 16/12/2026) ───────── */
+const AW_PASSOS = [['gatilho', 'Quando dispara'], ['palavras', 'Palavra que a pessoa escreve'], ['dm', 'Direct que ela recebe'], ['publica', 'Resposta no comentário'], ['seguidores', 'Só pra quem segue?'], ['revisao', 'Revisar e ligar']];
+const AW_SUGESTOES = ['EU QUERO', 'QUERO', 'LINK', 'INFO', 'PREÇO', 'AGENDA'];
+let AW = null; // { passo, d (linha), posts, carregandoPosts }
+function awNovo(a) {
+  const r = S.neg.redes || {}, m = S.neg.marca || {};
+  return { passo: 0, posts: null, d: a ? { ...a, palavras: [...(a.palavras || [])], respostas_publicas: [...(a.respostas_publicas || [])] } : {
+    nome: '', gatilho: 'comment', palavras: [], post_plataforma: null, post_thumb: null,
+    mensagem_dm: `Oi {{first_name}}! Que bom que você se interessou. Toque no botão abaixo pra ver tudo e falar com a gente.`,
+    botao_texto: 'Quero saber mais', botao_link: paginaURL(), respostas_publicas: ['Te mandei no Direct!', 'Corre no Direct que te mandei!', 'Olha seu Direct!'],
+    so_seguidores: true, ligada: true }, perfil: { usuario: r.instagram_usuario || 'seuperfil', foto: r.instagram_foto || '', nome: S.neg.nome || m.nome || '' } };
+}
+const awNome = t => String(t || '').replace(/\{\{\s*(first_name|name)\s*\}\}/g, 'Maria').replace(/\{\{\s*username\s*\}\}/g, 'maria.silva');
+const awAv = (foto, letra, cls = '') => foto ? `<img class="aw-av ${cls}" src="${esc(foto)}" alt="" referrerpolicy="no-referrer">` : `<span class="aw-av ${cls}">${esc(letra)}</span>`;
+function awCelularDM(d, p, comPortao) {
+  const msgs = [];
+  if (comPortao) {
+    msgs.push(`<div class="aw-b eles">Esse presente é pra quem segue a gente. Segue o perfil e toca no botão.<div class="aw-btns"><span>Ver perfil</span><span>Já sigo</span></div></div>`);
+    msgs.push(`<div class="aw-b eu">Já sigo</div>`);
+  }
+  msgs.push(`<div class="aw-b eles">${esc(awNome(d.mensagem_dm) || 'Sua mensagem aparece aqui')}${d.botao_texto && d.botao_link ? `<div class="aw-btns"><span>${esc(d.botao_texto)}</span></div>` : ''}</div>`);
+  return `<div class="aw-cel"><div class="aw-cel-top">${awAv(p.foto, (p.usuario[0] || 'S').toUpperCase())}<div><b>${esc(p.usuario)}</b><small>Direct</small></div></div>
+    <div class="aw-cel-msgs">${d.gatilho === 'story_reply' ? `<div class="aw-b eu aw-story"><small>Respondeu ao seu story</small>${esc((d.palavras[0] || 'eu quero').toLowerCase())}</div>` : ''}${msgs.join('')}</div>
+    <div class="aw-cel-campo">Mensagem...</div></div>`;
+}
+function awComentario(d, p) {
+  const pal = (d.palavras[0] || 'eu quero').toLowerCase();
+  const resp = d.respostas_publicas[0] || '';
+  return `<div class="aw-post">${d.post_thumb ? `<img class="aw-post-img" src="${esc(d.post_thumb)}" alt="" referrerpolicy="no-referrer">` : `<div class="aw-post-img aw-post-vazio">${ic('ig')}<span>${d.post_plataforma ? 'O post escolhido' : 'Qualquer post seu'}</span></div>`}
+    <div class="aw-coms"><div class="aw-com">${awAv('', 'M')}<div><b>maria.silva</b> ${esc(pal)}<small>agora · Responder</small></div></div>
+    ${resp ? `<div class="aw-com aw-resp">${awAv(p.foto, (p.usuario[0] || 'S').toUpperCase())}<div><b>${esc(p.usuario)}</b> <span class="aw-arroba">@maria.silva</span> ${esc(awNome(resp))}<small>agora · Responder</small></div></div>` : ''}</div></div>`;
+}
+function awPrevia(d, p, passo) {
+  const k = AW_PASSOS[passo][0];
+  if (k === 'gatilho' || k === 'palavras' || k === 'publica') return d.gatilho === 'story_reply' ? awCelularDM(d, p, false) : awComentario(d, p);
+  if (k === 'dm') return awCelularDM(d, p, false);
+  if (k === 'seguidores') return awCelularDM(d, p, d.so_seguidores);
+  return `<div class="aw-lado">${d.gatilho === 'story_reply' ? '' : awComentario(d, p)}${awCelularDM(d, p, d.so_seguidores)}</div>`;
+}
+function awFluxo(d, p) {
+  const quem = d.gatilho === 'story_reply' ? 'Responde seu story' : 'Comenta no post';
+  return `<div class="aw-fluxo">
+    <div class="aw-etapa"><span class="aw-n">1</span><b>${quem}</b><small>com ${d.palavras.map(x => '"' + esc(x.toLowerCase()) + '"').join(' ou ') || 'a palavra'}</small></div>
+    ${d.gatilho !== 'story_reply' && d.respostas_publicas.length ? `<div class="aw-seta"></div><div class="aw-etapa"><span class="aw-n">2</span><b>Você responde no post</b><small>${esc(awNome(d.respostas_publicas[0]))}</small></div>` : ''}
+    ${d.so_seguidores ? `<div class="aw-seta"></div><div class="aw-etapa"><span class="aw-n">${d.gatilho !== 'story_reply' && d.respostas_publicas.length ? 3 : 2}</span><b>Confere se segue</b><small>Quem não segue recebe o pedido pra seguir</small></div>` : ''}
+    <div class="aw-seta"></div><div class="aw-etapa aw-fim"><span class="aw-n">${ic('send')}</span><b>Recebe o Direct</b><small>${d.botao_texto && d.botao_link ? 'com o botão "' + esc(d.botao_texto) + '"' : 'sem botão'}</small></div></div>`;
+}
+function awCampos(d, passo) {
+  const k = AW_PASSOS[passo][0];
+  if (k === 'gatilho') return `<h3>O que a pessoa faz pra receber o Direct?</h3>
+    <div class="aw-opcoes"><button type="button" class="aw-op ${d.gatilho !== 'story_reply' ? 'on' : ''}" data-aw-gat="comment"><b>Comenta num post</b><small>Ex.: comenta "eu quero" no Reels e recebe o link no Direct</small></button>
+    <button type="button" class="aw-op ${d.gatilho === 'story_reply' ? 'on' : ''}" data-aw-gat="story_reply"><b>Responde um story</b><small>Ex.: responde "quero" no story e recebe o Direct</small></button></div>
+    ${d.gatilho !== 'story_reply' ? `<h3 style="margin-top:18px">Em qual post?</h3>
+    <div class="aw-opcoes"><button type="button" class="aw-op ${!d.post_plataforma ? 'on' : ''}" data-aw-post=""><b>Qualquer post</b><small>Vale pra todos os posts e Reels</small></button></div>
+    <div class="aw-grade">${AW.posts == null ? '<div class="mute small">Carregando seus posts...</div>' : AW.posts.length ? AW.posts.map(x => `<button type="button" class="aw-thumb ${d.post_plataforma === x.id ? 'on' : ''}" data-aw-post="${esc(x.id)}" data-aw-thumb="${esc(x.thumb || '')}" title="${esc(x.legenda)}">${x.thumb ? `<img src="${esc(x.thumb)}" alt="" referrerpolicy="no-referrer">` : '<span></span>'}<small>${esc(x.quando)}</small></button>`).join('') : '<div class="mute small">Não achei posts recentes. Use "Qualquer post".</div>'}</div>` : ''}`;
+  if (k === 'palavras') return `<h3>Qual palavra a pessoa escreve?</h3><p class="mute small">Pode ter mais de uma. Vale escrita de qualquer jeito (maiúscula, minúscula, com erro pequeno).</p>
+    <div class="aw-chipsel">${d.palavras.map((p, i) => `<span class="aw-chipp">${esc(p)}<button type="button" data-aw-paldel="${i}" aria-label="Tirar">×</button></span>`).join('')}<input id="aw-pal" placeholder="${d.palavras.length ? 'Outra palavra + Enter' : 'Digite e aperte Enter'}" maxlength="40"></div>
+    <div class="chips" style="margin-top:10px">${AW_SUGESTOES.filter(s => !d.palavras.includes(s)).map(s => `<button type="button" class="chip" data-aw-sug="${esc(s)}">+ ${esc(s)}</button>`).join('')}</div>`;
+  if (k === 'dm') return `<h3>O que chega no Direct da pessoa?</h3>
+    <label class="fld">Mensagem<textarea id="aw-dm" maxlength="640" rows="5">${esc(d.mensagem_dm || '')}</textarea><small><button type="button" class="aw-link" data-aw-nome>Colocar o nome da pessoa</button> · aparece como "Maria" na prévia</small></label>
+    <div class="g2"><label class="fld">Texto do botão<input id="aw-btxt" maxlength="20" value="${esc(d.botao_texto || '')}" placeholder="Quero saber mais"><small>Até 20 letras</small></label>
+    <label class="fld">Pra onde o botão leva<input id="aw-blink" value="${esc(d.botao_link || '')}" placeholder="https://"><small>Página, WhatsApp, agenda...</small></label></div>`;
+  if (k === 'publica') return d.gatilho === 'story_reply' ? `<h3>Story não tem resposta pública</h3><p class="mute">Quem responde story só recebe o Direct. Pode seguir pro próximo passo.</p>`
+    : `<h3>O que aparece respondendo o comentário?</h3><p class="mute small">Todo mundo vê essa resposta no post. O sistema sorteia uma das frases pra não ficar repetido.</p>
+    ${[0, 1, 2].map(i => `<label class="fld">Frase ${i + 1}${i ? ' (opcional)' : ''}<input data-aw-pub="${i}" maxlength="200" value="${esc(d.respostas_publicas[i] || '')}"></label>`).join('')}`;
+  if (k === 'seguidores') return `<h3>Só pra quem segue o perfil?</h3>
+    <div class="aw-opcoes"><button type="button" class="aw-op ${d.so_seguidores ? 'on' : ''}" data-aw-seg="1"><b>Sim, só seguidores</b><small>Quem não segue recebe o pedido pra seguir antes. Ajuda a ganhar seguidor.</small></button>
+    <button type="button" class="aw-op ${!d.so_seguidores ? 'on' : ''}" data-aw-seg="0"><b>Não, qualquer pessoa</b><small>Todo mundo que escrever a palavra recebe na hora.</small></button></div>`;
+  return `<h3>Confira como vai funcionar</h3>
+    <label class="fld">Nome da automação (só pra você)<input id="aw-nome" maxlength="60" value="${esc(d.nome || '')}" placeholder="Ex.: Link da agenda"></label>
+    <label class="chk"><input type="checkbox" id="aw-liga" ${d.ligada !== false ? 'checked' : ''}> Ligar no Instagram agora</label>
+    <div class="mute small" style="margin-top:4px">O caminho da pessoa:</div>${awFluxo(d, AW.perfil)}`;
+}
+function awErro(d, passo) {
+  const k = AW_PASSOS[passo][0];
+  if (k === 'palavras' && !d.palavras.length) return 'Coloque pelo menos uma palavra.';
+  if (k === 'dm' && !String(d.mensagem_dm || '').trim()) return 'Escreva a mensagem do Direct.';
+  if (k === 'dm' && d.botao_link && !/^https?:\/\//.test(d.botao_link)) return 'O link do botão tem que começar com https://';
+  if (k === 'dm' && !!d.botao_texto !== !!d.botao_link) return 'Pro botão aparecer, preencha o texto e o link (ou deixe os dois vazios).';
+  if (k === 'revisao' && !String(d.nome || '').trim()) return 'Dê um nome pra automação.';
+  return '';
+}
+function awDesenhar(foco) {
+  const d = AW.d, p = AW.perfil, passo = AW.passo;
+  let el = document.getElementById('aw'); if (!el) { el = document.createElement('div'); el.id = 'aw'; el.className = 'aw-fundo'; document.body.appendChild(el); ligarAW(el); }
+  el.innerHTML = `<div class="aw-modal" role="dialog" aria-modal="true" aria-label="Nova automação de Direct">
+    <div class="aw-top"><div><b>${d.id ? 'Editar' : 'Nova'} automação de Direct</b><small>Passo ${passo + 1} de ${AW_PASSOS.length} · ${AW_PASSOS[passo][1]}</small></div><button type="button" class="btn sm" data-aw-fechar aria-label="Fechar">${ic('x')}</button></div>
+    <div class="aw-barra">${AW_PASSOS.map((x, i) => `<button type="button" class="${i === passo ? 'on' : i < passo ? 'ok' : ''}" data-aw-ir="${i}" ${i > passo ? 'disabled' : ''}><span>${i < passo ? ic('check') : i + 1}</span>${esc(x[1])}</button>`).join('')}</div>
+    <div class="aw-corpo ${AW_PASSOS[passo][0] === 'revisao' ? 'aw-rev' : ''}"><div class="aw-campos">${awCampos(d, passo)}<div class="aw-msg" id="aw-msg"></div></div>
+      <div class="aw-previa"><div class="aw-previa-t">Como fica no Instagram</div><div id="aw-pv">${awPrevia(d, p, passo)}</div></div></div>
+    <div class="aw-rodape"><button type="button" class="btn" data-aw-volta ${passo ? '' : 'disabled'}>Voltar</button>
+      ${passo < AW_PASSOS.length - 1 ? `<button type="button" class="btn pri" data-aw-segue>Continuar</button>` : `<button type="button" class="btn pri" data-aw-salva>${d.ligada === false ? 'Salvar' : 'Salvar e ligar no Instagram'}</button>`}</div></div>`;
+  el.querySelector('.aw-barra .on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  if (foco) el.querySelector(foco)?.focus();
+}
+const awPv = () => { const pv = document.getElementById('aw-pv'); if (pv) pv.innerHTML = awPrevia(AW.d, AW.perfil, AW.passo); };
+function awLer() { const d = AW.d, v = id => document.getElementById(id);
+  if (v('aw-dm')) d.mensagem_dm = v('aw-dm').value; if (v('aw-btxt')) d.botao_texto = v('aw-btxt').value.trim(); if (v('aw-blink')) d.botao_link = v('aw-blink').value.trim();
+  if (v('aw-nome')) d.nome = v('aw-nome').value; if (v('aw-liga')) d.ligada = v('aw-liga').checked;
+  const pubs = document.querySelectorAll('[data-aw-pub]'); if (pubs.length) d.respostas_publicas = [...pubs].map(i => i.value.trim()).filter(Boolean); }
+function awAddPal(t) { t = String(t || '').trim().replace(/,+$/, ''); if (!t) return; if (!AW.d.palavras.some(x => x.toLowerCase() === t.toLowerCase())) AW.d.palavras.push(t.slice(0, 40)); awDesenhar('#aw-pal'); }
+async function awSalvar(b) {
+  const d = AW.d;
+  const linha = { negocio_id: N(), nome: d.nome.trim(), gatilho: d.gatilho, palavras: d.palavras, post_plataforma: d.gatilho === 'story_reply' ? null : d.post_plataforma || null,
+    mensagem_dm: d.mensagem_dm.trim(), botao_texto: d.botao_texto || null, botao_link: d.botao_link || null, respostas_publicas: d.gatilho === 'story_reply' ? [] : d.respostas_publicas,
+    so_seguidores: !!d.so_seguidores, ligada: d.ligada !== false, atualizado_em: new Date().toISOString() };
+  b.disabled = true; b.textContent = 'Salvando...';
+  try {
+    const salvo = d.id ? await q(sb.from('automacoes').update(linha).eq('id', d.id).select().single()) : await q(sb.from('automacoes').insert(linha).select().single());
+    AW.d.id = salvo.id;
+    await zernio('automacao_salvar', { id: salvo.id });
+    document.getElementById('aw')?.remove(); AW = null; aviso(linha.ligada ? 'Automação salva e ligada no Instagram.' : 'Automação salva (parada).'); render();
+  } catch (e) { b.disabled = false; b.textContent = 'Tentar de novo'; const m = document.getElementById('aw-msg'); if (m) { m.className = 'aw-msg aviso r'; m.textContent = msgErro(e); } }
+}
+function ligarAW(el) {
+  el.onclick = async ev => {
+    if (ev.target === el) return awFecharPerguntar();
+    const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.awFechar !== undefined) return awFecharPerguntar();
+    if (d.awGat) { AW.d.gatilho = d.awGat; return awDesenhar(); }
+    if (d.awPost !== undefined) { AW.d.post_plataforma = d.awPost || null; AW.d.post_thumb = d.awThumb || null; return awDesenhar(); }
+    if (d.awSug) return awAddPal(d.awSug);
+    if (d.awPaldel !== undefined) { AW.d.palavras.splice(+d.awPaldel, 1); return awDesenhar('#aw-pal'); }
+    if (d.awSeg !== undefined) { AW.d.so_seguidores = d.awSeg === '1'; return awDesenhar(); }
+    if (d.awNome !== undefined) { const t = document.getElementById('aw-dm'); const i = t.selectionStart ?? t.value.length; t.value = t.value.slice(0, i) + '{{first_name}}' + t.value.slice(i); awLer(); awPv(); t.focus(); return; }
+    if (d.awIr !== undefined) { awLer(); AW.passo = +d.awIr; return awDesenhar(); }
+    if (d.awVolta !== undefined) { awLer(); AW.passo = Math.max(0, AW.passo - 1); return awDesenhar(); }
+    if (d.awSegue !== undefined) { awLer(); if (AW_PASSOS[AW.passo][0] === 'palavras') { const i = document.getElementById('aw-pal'); if (i?.value.trim()) { AW.d.palavras.push(i.value.trim()); } }
+      const er = awErro(AW.d, AW.passo); if (er) { const m = document.getElementById('aw-msg'); m.className = 'aw-msg aviso r'; m.textContent = er; return; }
+      if (AW_PASSOS[AW.passo + 1][0] === 'revisao' && !AW.d.nome) AW.d.nome = (AW.d.palavras[0] ? AW.d.palavras[0].charAt(0) + AW.d.palavras[0].slice(1).toLowerCase() : 'Direct') + (AW.d.gatilho === 'story_reply' ? ' (story)' : '');
+      AW.passo++; return awDesenhar(); }
+    if (d.awSalva !== undefined) { awLer(); const er = awErro(AW.d, AW.passo); if (er) { const m = document.getElementById('aw-msg'); m.className = 'aw-msg aviso r'; m.textContent = er; return; } return awSalvar(b); }
+  };
+  el.oninput = ev => { if (ev.target.id === 'aw-pal') return; awLer(); awPv(); };
+  el.onkeydown = ev => { if (ev.key === 'Escape') return awFecharPerguntar();
+    if (ev.target.id === 'aw-pal' && (ev.key === 'Enter' || ev.key === ',')) { ev.preventDefault(); awAddPal(ev.target.value); }
+    if (ev.target.id === 'aw-pal' && ev.key === 'Backspace' && !ev.target.value && AW.d.palavras.length) { AW.d.palavras.pop(); awDesenhar('#aw-pal'); } };
+}
+function awFecharPerguntar() { if (AW && AW.passo > 0 && !confirm('Fechar sem salvar a automação?')) return; document.getElementById('aw')?.remove(); AW = null; }
+async function abrirAW(a) {
+  AW = awNovo(a); awDesenhar();
+  try { AW.posts = (await zernio('posts_recentes')).posts || []; } catch { AW.posts = []; }
+  if (AW && AW.d.post_plataforma && !AW.d.post_thumb) AW.d.post_thumb = (AW.posts.find(x => x.id === AW.d.post_plataforma) || {}).thumb || null;
+  if (AW && AW.passo === 0) awDesenhar();
+}
+/* Cartão da automação na lista: o caminho desenhado + os números */
+function cartaoAuto(a) {
+  const disp = Number(a.disparos) || 0, dms = Number(a.conversas) || 0, taxa = disp ? Math.round(dms / disp * 100) : 0, max = Math.max(disp, dms, 1);
+  const st = a.erro ? ['r', 'Com erro'] : a.ligada ? ['g', 'Ligada'] : ['', 'Parada'];
+  return `<div class="aw-card"><div class="aw-card-top"><span class="pill ${st[0]}">${st[1]}</span><b class="grow">${esc(a.nome)}</b>
+      <button class="btn sm" data-autotg="${a.id}" data-ligar="${a.ligada ? 0 : 1}">${a.ligada ? 'Pausar' : 'Ligar'}</button><button class="btn sm" data-autoed="${a.id}">Editar</button><button class="btn sm perigo" data-autodel="${a.id}">Apagar</button></div>
+    <div class="aw-mini"><span class="aw-mini-e"><b>${a.gatilho === 'story_reply' ? 'Responde o story' : (a.post_plataforma ? 'Comenta num post' : 'Comenta em qualquer post')}</b><small>${(a.palavras || []).map(x => '"' + esc(x.toLowerCase()) + '"').join(' ou ')}</small></span><i></i>
+      ${a.so_seguidores ? `<span class="aw-mini-e"><b>Confere se segue</b><small>pede pra seguir antes</small></span><i></i>` : ''}
+      <span class="aw-mini-e aw-fim"><b>Recebe o Direct</b><small>${esc(awNome(a.mensagem_dm).slice(0, 60))}${String(a.mensagem_dm || '').length > 60 ? '...' : ''}</small></span></div>
+    <div class="aw-nums"><div><span>Pessoas que escreveram a palavra</span><div class="aw-bar"><i style="width:${disp / max * 100}%"></i></div><b>${fN(disp)}</b></div>
+      <div><span>Directs enviados</span><div class="aw-bar g"><i style="width:${dms / max * 100}%"></i></div><b>${fN(dms)}</b></div>
+      <div class="aw-taxa"><b>${disp ? taxa + '%' : '–'}</b><span>receberam o Direct</span></div></div>
+    ${a.erro ? `<div class="aviso r small" style="margin-top:8px">${esc(a.erro)}</div>` : ''}</div>`;
+}
+
 TELAS.instagram = async () => {
   const r = S.neg.redes || {};
   if (!r.instagram_account_id) return `<div class="card cp"><h2>Instagram não conectado</h2><p class="mute">Conecte o Instagram do negócio pelo Zernio pra ver números, automações e agendar posts.</p>${S.admin ? `<a class="btn pri" href="#/n/${N()}/config/instagram">Conectar agora</a>` : ''}</div>`;
@@ -554,8 +714,7 @@ TELAS.instagram = async () => {
   const fmt = (ex('por_formato').itens || []).slice().sort((a, b) => b.value - a.value);
   const anuncio = (fmt.find(f => f.dimension === 'AD') || {}).value || 0;
   const ult = dias[0]?.lido_em;
-  const ed = S.cache.autoEd != null ? autos.find(a => a.id === S.cache.autoEd) || {} : null;
-  const linkPadrao = paginaURL();
+  S.cache.autos = autos;
   return `<div class="row" style="justify-content:space-between"><span class="mute small">@${esc(r.instagram_usuario)}${ult ? ' · números de ' + esc(quando(ult)) : ''}</span><button class="btn sm" data-igatual>Atualizar</button></div>
   <div class="g4"><div class="card kpi"><b>${fN(atual)}</b><span>seguidores${tot.seguiram != null ? ' · +' + fN(tot.seguiram) + ' novos e ' + fN(tot.deixaram || 0) + ' deixaram de seguir (30 dias)' : (ganhos ? ' · +' + fN(ganhos) + ' em 30 dias' : '')}</span></div><div class="card kpi"><b>${fN(tot.reach)}</b><span>contas alcançadas (30 dias)</span></div>
     <div class="card kpi"><b>${fN(tot.views)}</b><span>visualizações (30 dias)${anuncio ? ' · ' + fN(anuncio) + ' de anúncios' : ''}</span></div><div class="card kpi"><b>${fN((tot.profile_links_taps || 0) + (tot.website_clicks || 0))}</b><span>cliques no link do perfil (30 dias)${tot.profile_views ? ' · ' + fN(tot.profile_views) + ' visitas ao perfil' : ''}</span></div></div>
@@ -565,16 +724,8 @@ TELAS.instagram = async () => {
   <div class="card"><div class="ch"><h2>Metas</h2></div><div class="lista">${metas.map(m => { const st = SIT[m.situacao] || ['', m.situacao]; return `<div class="li"><span class="pill ${st[0]}">${st[1]}</span><div class="grow"><b>${esc(MET[m.metrica] || m.metrica)}: ${fN(m.atual)} de ${fN(m.alvo)}</b><div class="mute small">até ${esc(dataBR(m.ate + 'T12:00'))} · hoje devia estar em ${fN(m.esperado_hoje)}</div></div><button class="btn sm perigo" data-metadel="${m.id}">Tirar</button></div>`; }).join('') || '<div class="vazio">Nenhuma meta.</div>'}</div>
     <form class="form cp" id="fmeta" style="border-top:1px solid var(--line)"><div class="g3"><label class="fld">Meta de<select name="metrica">${Object.entries(MET).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label><label class="fld">Chegar em<input name="alvo" type="number" min="1" required></label><label class="fld">Até<input name="ate" type="date" required></label></div><div><button class="btn">${ic('plus')}Criar meta</button></div></form></div>
   <div class="card"><div class="ch"><h2>Direct automático</h2><span class="mute small">Comentou a palavra ou respondeu o story, recebe o Direct</span></div>
-    <div class="lista">${autos.map(a => `<div class="li"><span class="pill ${a.erro ? 'r' : a.ligada ? 'g' : ''}">${a.erro ? 'erro' : a.ligada ? 'ligada' : 'parada'}</span><div class="grow"><b>${esc(a.nome)}</b><div class="mute small">${a.gatilho === 'story_reply' ? 'Resposta ao story' : 'Comentário'} · ${esc((a.palavras || []).join(', ') || 'qualquer palavra')}${a.so_seguidores ? ' · só quem segue' : ''} · ${fN(a.disparos)} disparos · ${fN(a.conversas)} Directs</div>${a.erro ? `<div class="aviso r small">${esc(a.erro)}</div>` : ''}</div><button class="btn sm" data-autoed="${a.id}">Editar</button><button class="btn sm perigo" data-autodel="${a.id}">Apagar</button></div>`).join('') || '<div class="vazio">Nenhuma automação ainda.</div>'}</div>
-    ${ed ? `<form class="form cp" id="fauto" style="border-top:1px solid var(--line)"><input type="hidden" name="id" value="${ed.id || ''}">
-      <div class="g2"><label class="fld">Nome<input name="nome" required value="${esc(ed.nome || '')}" placeholder="Ex.: Guia grátis"></label><label class="fld">Quando dispara<select name="gatilho"><option value="comment" ${ed.gatilho !== 'story_reply' ? 'selected' : ''}>Comentário num post</option><option value="story_reply" ${ed.gatilho === 'story_reply' ? 'selected' : ''}>Resposta ao story</option></select></label></div>
-      <div class="g2"><label class="fld">Palavras (separadas por vírgula)<input name="palavras" required value="${esc((ed.palavras || []).join(', '))}" placeholder="eu quero, guia"></label><label class="fld">Só num post (link ou código do post, opcional)<input name="post" value="${esc(ed.post_plataforma || '')}" placeholder="Vazio = todos os posts"></label></div>
-      <label class="fld">Mensagem do Direct<textarea name="dm" required maxlength="640">${esc(ed.mensagem_dm || '')}</textarea></label>
-      <div class="g2"><label class="fld">Texto do botão (até 20 letras)<input name="btxt" maxlength="20" value="${esc(ed.botao_texto || 'Quero saber mais')}"></label><label class="fld">Link do botão<input name="blink" value="${esc(ed.botao_link || linkPadrao)}"></label></div>
-      <label class="fld">Respostas no comentário (uma por linha, sorteadas)<textarea name="pub">${esc((ed.respostas_publicas || ['Te mandei no Direct!']).join('\n'))}</textarea></label>
-      <div class="row"><label class="chk"><input type="checkbox" name="seg" ${ed.so_seguidores !== false ? 'checked' : ''}> Só pra quem segue (pede pra seguir antes)</label><label class="chk"><input type="checkbox" name="liga" ${ed.ligada !== false ? 'checked' : ''}> Ligada</label></div>
-      <div class="row"><button class="btn pri">Salvar e ligar no Instagram</button><button type="button" class="btn" data-autoed="">Cancelar</button></div></form>`
-    : `<div class="cp" style="border-top:1px solid var(--line)"><button class="btn" data-autoed="0">${ic('plus')}Nova automação</button></div>`}</div>
+    <div class="cp" style="display:grid;gap:12px">${autos.map(cartaoAuto).join('') || `<div class="aw-vazio"><b>Nenhuma automação ainda</b><span>Exemplo: a pessoa comenta "eu quero" no seu Reels e recebe na hora, no Direct, o link da sua agenda.</span></div>`}
+      <div><button class="btn pri" data-autoed="0">${ic('plus')}Nova automação</button></div></div></div>
   <div class="card"><div class="ch"><h2>Atendimento no Instagram</h2><span class="mute small">Direct e comentários respondidos pela IA com o PC ligado</span></div>
     <div class="lista">${entradas.map(e => { const st = { respondida: ['g', 'IA respondeu'], pergunta: ['a', 'Perguntou pra você'], passou: ['a', 'Passou pra você'], erro: ['r', 'Não respondeu'], nova: ['', 'Chegou agora'] }[e.status] || ['', e.status];
       return `<div class="li" style="align-items:flex-start"><span class="pill ${st[0]}">${st[1]}</span><div class="grow"><b>@${esc(e.autor)}</b> <span class="mute small">${e.tipo === 'dm' ? 'Direct' : 'comentário'} · ${esc(quando(e.criado_em))}</span><div class="small">${esc(e.texto)}</div>${e.resposta ? `<div class="small mute">Resposta: ${esc(e.resposta)}</div>` : ''}${e.erro ? `<div class="aviso r small">${esc(e.erro)}</div>` : ''}
@@ -785,7 +936,8 @@ function depois(tela) {
       if (d.pajuste) { const t = $('#pa_' + d.pajuste).value.trim(); if (!t) return aviso('Diga o que mudar.', true); await rpc('post_pedir_ajuste', { _id: +d.pajuste, _ajuste: t }); aviso('Pedido de ajuste enviado.'); return render(); }
       if (d.testar !== undefined) { S.neg = null; return render(); }
       if (d.igatual !== undefined) { b.disabled = true; await Promise.all([zernio('metricas', { forcar: true }), zernio('automacoes_numeros')]); aviso('Números atualizados.'); return render(); }
-      if (d.autoed !== undefined) { S.cache.autoEd = d.autoed === '' ? null : +d.autoed; return render(); }
+      if (d.autoed !== undefined) { if (d.autoed === '') return; return abrirAW(+d.autoed ? (S.cache.autos || []).find(a => a.id === +d.autoed) : null); }
+      if (d.autotg) { b.disabled = true; await q(sb.from('automacoes').update({ ligada: d.ligar === '1', atualizado_em: new Date().toISOString() }).eq('id', +d.autotg)); await zernio('automacao_salvar', { id: +d.autotg }); aviso(d.ligar === '1' ? 'Ligada.' : 'Pausada.'); return render(); }
       if (d.autodel) { if (!confirm('Apagar essa automação? Ela para de mandar Direct na hora.')) return; b.disabled = true; await zernio('automacao_apagar', { id: +d.autodel }); aviso('Apagada.'); return render(); }
       if (d.igens) { const t = $('#igens_' + d.igens).value.trim(); if (!t) return aviso('Escreva o que a IA deve saber.', true); await q(sb.from('instrucoes').insert({ negocio_id: N(), texto: t })); await q(sb.from('instagram_entrada').update({ status: 'ignorada' }).eq('id', +d.igens)); aviso('Entrou na base da IA. Na próxima ela responde sozinha.'); return render(); }
       if (d.metadel) { await q(sb.from('metas').delete().eq('id', +d.metadel)); aviso('Meta tirada.'); return render(); }
@@ -852,15 +1004,6 @@ function depois(tela) {
     ['servicos', 'selos', 'passos', 'fotos', 'avaliacoes', 'faq'].forEach(k => { s[k] = f[k].value.split('\n').map(x => x.trim()).filter(Boolean); });
     await salvarNegocio({ site: s, dominio: f._dominio.value.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '') || null, pixel_meta: soDig(f._pixel.value) || null }); });
   form('#fmeta', async f => { await q(sb.from('metas').insert({ negocio_id: N(), metrica: f.metrica.value, alvo: +f.alvo.value, ate: f.ate.value })); aviso('Meta criada.'); render(); });
-  form('#fauto', async f => {
-    let post = f.post.value.trim(); const m = post.match(/\/(p|reel)\/([^/?#]+)/); if (m) post = m[2];
-    const linha = { negocio_id: N(), nome: f.nome.value.trim(), gatilho: f.gatilho.value, palavras: f.palavras.value.split(',').map(x => x.trim()).filter(Boolean), post_plataforma: post || null,
-      mensagem_dm: f.dm.value.trim(), botao_texto: f.btxt.value.trim() || null, botao_link: f.blink.value.trim() || null, respostas_publicas: f.pub.value.split('\n').map(x => x.trim()).filter(Boolean),
-      so_seguidores: f.seg.checked, ligada: f.liga.checked, atualizado_em: new Date().toISOString() };
-    const id = +f.id.value || null;
-    const salvo = id ? (await q(sb.from('automacoes').update(linha).eq('id', id).select().single())) : (await q(sb.from('automacoes').insert(linha).select().single()));
-    try { await zernio('automacao_salvar', { id: salvo.id }); S.cache.autoEd = null; aviso('Salva e ligada no Instagram.'); } catch (e) { aviso(msgErro(e), true); }
-    render(); });
   form('#flogin', async f => { await rpc('admin_login_criar', { _negocio: N(), _email: f.email.value.trim(), _senha: f.senha.value, _nome: f.nome.value.trim() || null, _papel: f.papel.value }); aviso('Login criado: ' + f.email.value.trim().toLowerCase() + '. Use esse e-mail e senha no painel e na extensão.'); render(); });
   document.querySelectorAll('[data-lgform]').forEach(fr => { fr.onsubmit = async ev => { ev.preventDefault(); const b = fr.querySelector('button'); const em = fr.email.value.trim(), se = fr.senha.value;
     if (!em && !se) return aviso('Preencha o e-mail novo ou a senha nova.', true);
