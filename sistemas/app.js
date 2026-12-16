@@ -1450,6 +1450,16 @@ function ccVigiar() {
     } catch { /* tenta de novo já já */ }
     if (CC === meu) ccVigiar(); }, 8000);
 }
+// Posts do concorrente em ranking de engajamento (curtidas + comentários pesam mais + visualizações do Reels); o 1º grande
+const ccNota = p => (p.curtidas || 0) + 3 * (p.comentarios || 0) + Math.round((p.views || 0) / 20);
+function ccRanking(posts) {
+  const r = posts.filter(p => p.thumb).sort((a, b) => ccNota(b) - ccNota(a)); if (!r.length) return '';
+  const nums = p => [p.curtidas != null ? fN(p.curtidas) + ' curtidas' : 'curtidas ocultas', fN(p.comentarios || 0) + ' comentários', p.views ? fN(p.views) + ' visualizações' : ''].filter(Boolean).join(' · ');
+  const TP = { reels: 'Reels', carrossel: 'Carrossel', video: 'Vídeo', foto: 'Foto' }, [t, ...resto] = r;
+  return `<a class="cc-1" href="${esc(t.url || '#')}" target="_blank" rel="noopener"><div class="cc-1-img"><img src="${esc(t.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.cc-1').remove()"><span class="cc-1-tag">Mais engajado</span></div>
+    <div class="cc-1-txt"><b>${nums(t)}</b><span class="mute small">${TP[t.tipo] || 'Post'}${t.quando ? ' · ' + esc(quando(t.quando)) : ''}</span><span class="small">${esc((t.legenda || '').slice(0, 140))}${(t.legenda || '').length > 140 ? '...' : ''}</span><span class="small cc-ver">Ver no Instagram</span></div></a>
+    ${resto.length ? `<div class="cc-rank">${resto.map((p, i) => `<a href="${esc(p.url || '#')}" target="_blank" rel="noopener" title="${esc(nums(p))}"><img src="${esc(p.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"><i>${i + 2}º</i><span>${p.curtidas != null ? fN(p.curtidas) : '–'} · ${fN(p.comentarios || 0)}</span></a>`).join('')}</div>` : ''}`;
+}
 TELAS.concorrentes = async () => {
   if (CC && CC.neg !== N()) ccSoltar();
   CC = CC || { neg: N(), desde: Date.now() };
@@ -1518,13 +1528,13 @@ async function ccPronto(l) {
     return `<div class="card cc"><div class="cc-top">${d.foto ? `<img class="cc-av" src="${esc(d.foto)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span class="cc-av">${esc(c.perfil[0].toUpperCase())}</span>`}
       <div class="grow cc-quem"><a href="https://instagram.com/${esc(c.perfil)}" target="_blank" rel="noopener"><b>@${esc(c.perfil)}</b></a><small class="mute">${esc(d.nome || pq.nome || '')}${pq.cidade ? (d.nome || pq.nome ? ' · ' : '') + esc(pq.cidade) : ''}</small></div>
       ${ig ? `<button class="btn sm" data-ccler="${c.id}">Atualizar</button>` : ''}<button class="btn sm" data-ccdel="${c.id}" aria-label="Tirar">${ic('x')}</button></div>
+      ${lido && d.seguidores != null && d.seguidores < 1000 ? '<div class="aviso small">Menos de 1.000 seguidores: fica fora da análise.</div>' : ''}
+      ${lido ? ccRanking(d.posts || []) : ''}
       ${c.origem === 'dono' || pq.tipo || g ? `<div class="cc-tags">${c.origem === 'dono' ? '<span class="pill g">Você que indicou</span>' : ''}${TIPO[pq.tipo] ? `<span class="pill">${TIPO[pq.tipo]}</span>` : ''}${g ? `<${g.link ? `a href="${esc(g.link)}" target="_blank" rel="noopener"` : 'span'} class="pill">Google ${esc(String(g.nota).replace('.', ','))}${g.avaliacoes ? ' · ' + fN(g.avaliacoes) + ' avaliações' : ''}</${g.link ? 'a' : 'span'}>` : ''}</div>` : ''}
       ${a?.fazendo ? `<div class="cc-txt"><small>O que está fazendo</small>${esc(a.fazendo)}</div>` : ''}
       ${a?.funciona ? `<div class="cc-txt"><small>O que dá certo pra ele</small>${esc(a.funciona)}</div>` : ''}
       ${lido ? `<div class="cc-nums"><div><b>${fN(d.seguidores)}</b><span>seguidores</span></div><div><b>${fN(d.media_curtidas)}</b><span>curtidas por post</span></div><div><b>${fN(d.media_comentarios)}</b><span>comentários por post</span></div><div><b>${d.posts_por_semana != null ? String(d.posts_por_semana).replace('.', ',') : '–'}</b><span>posts por semana</span></div></div>
-      ${eu && d.seguidores ? `<div class="mute small">${d.seguidores > eu ? 'Tem ' + fN(d.seguidores - eu) + ' seguidores a mais que você' : 'Você tem ' + fN(eu - d.seguidores) + ' seguidores a mais'}</div>` : ''}
-      ${lido && (d.posts || []).some(p => p.thumb) ? `<div class="cc-posts">${(d.posts || []).filter(p => p.thumb).slice(0, 6).map(p => `<a href="${esc(p.url || '#')}" target="_blank" rel="noopener" title="${esc((p.legenda || '').slice(0, 80))}"><img src="${esc(p.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"><span>${fN(p.curtidas)} curtidas</span></a>`).join('')}</div>` : ''}
-      ${m ? `<a class="cc-melhor" href="${esc(m.url || '#')}" target="_blank" rel="noopener">${m.thumb ? `<img src="${esc(m.thumb)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<div><small class="mute">Post que mais bombou (dos últimos ${d.posts?.length || 12})</small><b>${fN(m.curtidas)} curtidas · ${fN(m.comentarios)} comentários</b><span class="small">${esc((m.legenda || '').slice(0, 110))}${(m.legenda || '').length > 110 ? '...' : ''}</span></div></a>` : ''}` : c.erro ? `<div class="mute small">Números não lidos: ${esc(c.erro)}</div>` : ''}
+      ${eu && d.seguidores ? `<div class="mute small">${d.seguidores > eu ? 'Tem ' + fN(d.seguidores - eu) + ' seguidores a mais que você' : 'Você tem ' + fN(eu - d.seguidores) + ' seguidores a mais'}</div>` : ''}` : c.erro ? `<div class="mute small">Números não lidos: ${esc(c.erro)}</div>` : ''}
       ${!a && c.nota ? `<div class="cc-txt"><small>Por que acompanhar</small>${esc(c.nota)}</div>` : ''}
       ${idc || a?.ideia ? `<div class="cc-nota"><small>Ideia pra você</small>${esc(idc?.ideia || a.ideia)}${idc ? `<div><button class="btn sm" data-ideia="${idc.id}">Pedir post com essa ideia</button></div>` : ''}</div>` : ''}
       ${lido ? `<div class="mute small">números de ${esc(quando(c.lido_em))}</div>` : ''}</div>`; };
