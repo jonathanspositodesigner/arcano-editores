@@ -105,6 +105,84 @@ async function abrirNegocio(id) {
 
 /* ───────── desenho ───────── */
 let renderN = 0;
+/* ───────── barra "a atendente está trabalhando" (vale em qualquer tela; o trabalho roda no PC da atendente, não na página) ───────── */
+const BT = { neg: null, canal: null, peds: new Map(), conc: null, relogio: null };
+const BT_ETAPA = { fila: 8, internet: 35, instagram: 65, analise: 85 };
+const BT_ESPERA = { designer: 240, social: 70, analise_posts: 120, automacao: 90, conc_perguntas: 60 };
+function btNome(p) {
+  if (p.tipo === 'chat') return p.contexto?.agente === 'designer' ? 'Designer criando o post' : 'Social media trabalhando';
+  return { conc_pesquisa: 'Pesquisando os concorrentes', conc_perguntas: 'Preparando as perguntas dos concorrentes', analise_posts: 'Analisando os posts do perfil', automacao: 'Montando a automação' }[p.tipo] || 'A atendente está trabalhando';
+}
+function btTela(p) { return p.tipo === 'chat' ? (p.contexto?.agente === 'designer' ? 'posts' : 'instagram') : p.tipo.startsWith('conc_') ? 'concorrentes' : p.tipo === 'analise_posts' ? 'posts/perfil' : 'automacao'; }
+function btPct(p) {
+  if (p.tipo === 'conc_pesquisa') { const e = BT.conc?.pedido === p.id ? BT.conc.etapa : null; if (e && BT_ETAPA[e]) return BT_ETAPA[e]; }
+  if (p.status === 'novo') return 3;
+  const esp = BT_ESPERA[p.tipo === 'chat' ? p.contexto?.agente : p.tipo] || 120, t = (Date.now() - Date.parse(p.pegou || p.criado_em)) / 1000;
+  return Math.min(94, Math.max(5, Math.round(95 * (1 - Math.exp(-1.6 * t / esp)))));
+}
+const btChaveP = () => 'bt-pronto:' + BT.neg;
+function btPronto() { try { return JSON.parse(localStorage.getItem(btChaveP()) || 'null'); } catch { return null; } }
+function btGuardaPronto(v) { try { v ? localStorage.setItem(btChaveP(), JSON.stringify(v)) : localStorage.removeItem(btChaveP()); } catch { /* sem armazenamento */ } }
+function btSoltar() {
+  if (BT.canal) { try { sb.removeChannel(BT.canal); } catch { /* fechado */ } }
+  clearInterval(BT.relogio); Object.assign(BT, { neg: null, canal: null, peds: new Map(), conc: null, relogio: null });
+  document.getElementById('bt')?.remove(); document.body.classList.remove('com-bt');
+}
+async function btLigar() {
+  if (!S.neg) return btSoltar();
+  if (BT.neg !== S.neg.id) {
+    btSoltar(); BT.neg = S.neg.id; const neg = BT.neg;
+    try {
+      const desde = new Date(Date.now() - 864e5).toISOString();
+      const l = await q(sb.from('pedidos_ia').select('id,tipo,status,contexto,criado_em').eq('negocio_id', neg).in('status', ['novo', 'fazendo']).gte('criado_em', desde).order('id'));
+      if (BT.neg !== neg) return;
+      l.filter(p => p.tipo === 'conc_pesquisa' || Date.now() - Date.parse(p.criado_em) < 15 * 60e3).forEach(p => BT.peds.set(p.id, p));
+      if ([...BT.peds.values()].some(p => p.tipo === 'conc_pesquisa')) BT.conc = (await q(sb.from('concorrentes_pesquisa').select('pedido,etapa,situacao').eq('negocio_id', neg)))[0] || null;
+    } catch { /* aparece no próximo aviso */ }
+    BT.canal = sb.channel('bt-' + neg)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pedidos_ia', filter: 'negocio_id=eq.' + neg }, x => btChegou(x.new))
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'concorrentes_pesquisa', filter: 'negocio_id=eq.' + neg }, x => { BT.conc = x.new; btDesenhar(); })
+      .subscribe();
+    BT.relogio = setInterval(btDesenhar, 1500); // só conta o tempo aqui na tela, não chama a nuvem
+  }
+  // já está na tela do que ficou pronto: some sozinho
+  const pr = btPronto(); if (pr && location.hash.startsWith(`#/n/${BT.neg}/${pr.tela}`)) btGuardaPronto(null);
+  btDesenhar();
+}
+function btChegou(p) {
+  if (!p?.id || p.negocio_id !== BT.neg) return;
+  const antes = BT.peds.get(p.id);
+  if (['novo', 'fazendo'].includes(p.status)) BT.peds.set(p.id, { ...p, pegou: p.status === 'fazendo' ? (antes?.pegou || new Date().toISOString()) : null });
+  else if (antes || p.status === 'pronto' || p.status === 'erro') {
+    BT.peds.delete(p.id);
+    if (antes && !(p.erro === 'trocado por um pedido novo')) {
+      const tela = btTela(p), aqui = location.hash.startsWith(`#/n/${BT.neg}/${tela}`);
+      if (!aqui) btGuardaPronto({ nome: btNome(p), tela, erro: p.status === 'erro' ? (p.erro || 'deu erro') : null });
+    }
+  }
+  btDesenhar();
+}
+function btDesenhar() {
+  if (!BT.neg) return;
+  let el = document.getElementById('bt');
+  const ativos = [...BT.peds.values()], pr = btPronto();
+  if (!ativos.length && !pr) { el?.remove(); document.body.classList.remove('com-bt'); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'bt'; el.className = 'bt'; document.body.appendChild(el);
+    el.onclick = ev => { if (ev.target.closest('[data-btx]')) { btGuardaPronto(null); return btDesenhar(); }
+      const p = btPronto(); if (p && !BT.peds.size) { btGuardaPronto(null); vai(`#/n/${BT.neg}/${p.tela}`); btDesenhar(); }
+      else if (BT.peds.size) { const a = [...BT.peds.values()][0]; vai(`#/n/${BT.neg}/${btTela(a)}`); } }; }
+  document.body.classList.add('com-bt');
+  if (ativos.length) {
+    const pct = Math.round(ativos.reduce((a, p) => a + btPct(p), 0) / ativos.length);
+    const esperando = ativos.every(p => p.status === 'novo' && Date.now() - Date.parse(p.criado_em) > 40e3);
+    const nome = ativos.length > 1 ? `A atendente está fazendo ${ativos.length} tarefas` : btNome(ativos[0]);
+    el.innerHTML = `<div class="bt-l"><span class="bt-t">${esc(nome)}${esperando ? ' · esperando o computador da atendente ligar' : ''}</span><b>${pct}%</b></div><div class="bt-b"><i style="width:${pct}%"></i></div>`;
+    el.classList.toggle('ok', false); el.classList.toggle('er', false);
+  } else {
+    el.innerHTML = `<div class="bt-l"><span class="bt-t">${pr.erro ? `${esc(pr.nome)}: não deu certo. Toque pra ver.` : `Pronto: ${esc(pr.nome.replace(/^(\w)/, c => c.toLowerCase()))}. Toque aqui pra ver.`}</span><button class="bt-x" data-btx aria-label="Fechar">${ic('x')}</button></div><div class="bt-b"><i style="width:100%"></i></div>`;
+    el.classList.toggle('ok', !pr.erro); el.classList.toggle('er', !!pr.erro);
+  }
+}
 async function render() {
   const meu = ++renderN, app = $('#app');
   if (!S.user) { app.innerHTML = telaLogin(); ligarLogin(); return; }
@@ -117,11 +195,11 @@ async function render() {
     try { html = await (TELAS[tela] || TELAS.painel)(r.slice(3)); }
     catch (e) { html = `<div class="aviso r">${esc(msgErro(e))}</div>`; }
     if (meu !== renderN) return;
-    $('.pg').innerHTML = html; depois(tela);
+    $('.pg').innerHTML = html; depois(tela); btLigar();
     return;
   }
   // fora de um negócio: lista
-  S.neg = null;
+  S.neg = null; btSoltar();
   if (!S.admin && S.negs.length === 1) return vai(`#/n/${S.negs[0].id}/painel`);
   app.innerHTML = telaNegocios(); ligarNegocios();
 }
@@ -1479,6 +1557,10 @@ const CI_EST = {}; // agente -> { chat, enviando, canal, relogio, anexos: [] }
 async function ciCarregar(ag) {
   const e = CI_EST[ag] = CI_EST[ag] || { anexos: [] };
   if (!e.chat || e.neg !== N()) { e.neg = N(); e.chat = (await q(sb.from('chats_ia').select('*').eq('negocio_id', N()).eq('agente', ag).order('atualizado_em', { ascending: false }).limit(1)))[0] || null; }
+  if (e.chat && !e.enviando && (e.chat.mensagens || []).slice(-1)[0]?.de === 'eu') {
+    const ab = await q(sb.from('pedidos_ia').select('id').eq('negocio_id', N()).eq('tipo', 'chat').in('status', ['novo', 'fazendo']).eq('contexto->>chat', String(e.chat.id)).gte('criado_em', new Date(Date.now() - 15 * 60e3).toISOString()).limit(1)).catch(() => []);
+    if (ab.length) e.enviando = true;
+  }
   ciOuvir(ag); return e;
 }
 function ciOuvir(ag) {
