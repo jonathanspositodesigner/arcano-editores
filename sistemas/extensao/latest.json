@@ -1,8 +1,8 @@
 {
-  "versao": "1.0.11",
-  "url": "https://layers.voxvisual.com.br/sistemas/extensao/versoes/SistemaAtendimento-1.0.11.zip",
-  "sha256": "82af2aa6aadab52f82aeb91bbdbf24ce5158abbfa41ee4099a01fe683b337f61",
-  "tamanho": 2516119,
-  "publicado_em": "2026-12-16T17:17:43+00:00",
-  "instalador": "https://layers.voxvisual.com.br/sistemas/extensao/versoes/InstalarSistemaAtendimento-1.0.11.exe"
+  "versao": "1.0.12",
+  "url": "https://layers.voxvisual.com.br/sistemas/extensao/versoes/SistemaAtendimento-1.0.12.zip",
+  "sha256": "17b5565fdafa1ef49690abed379392fcc44ee2bcf808345af0847359b14231e8",
+  "tamanho": 2516916,
+  "publicado_em": "2026-12-16T17:20:29+00:00",
+  "instalador": "https://layers.voxvisual.com.br/sistemas/extensao/versoes/InstalarSistemaAtendimento-1.0.12.exe"
 }
