@@ -7,7 +7,7 @@ const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFz
 const sb = (window.__SB_FALSO__ || window.supabase).createClient(SUPABASE_URL, SUPABASE_ANON);
 
 /* ───────── utilidades ───────── */
-const IC = {dash:"M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",users:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",cal:"M3 5h18v16H3zM3 10h18M8 3v4M16 3v4",book:"M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5",sliders:"M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",ig:"M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zM16 11.4A4 4 0 1 1 12.6 8 4 4 0 0 1 16 11.4M17.5 6.5h.01",layout:"M3 3h18v18H3zM3 9h18M9 21V9",wa:"M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z",send:"M22 2L11 13M22 2l-7 20-4-9-9-4z",back:"M19 12H5M12 19l-7-7 7-7",menu:"M3 6h18M3 12h18M3 18h18",plus:"M12 5v14M5 12h14",x:"M18 6L6 18M6 6l12 12",check:"M20 6L9 17l-5-5",folder:"M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2",out:"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",funil:"M3 4h18l-7 8v6l-4 2v-8z",pen:"M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z",copy:"M9 9h11v11H9zM5 15H4V4h11v1",raio:"M13 2 3 14h9l-1 8 10-12h-9z"};
+const IC = {lupa:"M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16M21 21l-4.3-4.3",dash:"M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",users:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",cal:"M3 5h18v16H3zM3 10h18M8 3v4M16 3v4",book:"M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5",sliders:"M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",ig:"M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zM16 11.4A4 4 0 1 1 12.6 8 4 4 0 0 1 16 11.4M17.5 6.5h.01",layout:"M3 3h18v18H3zM3 9h18M9 21V9",wa:"M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z",send:"M22 2L11 13M22 2l-7 20-4-9-9-4z",back:"M19 12H5M12 19l-7-7 7-7",menu:"M3 6h18M3 12h18M3 18h18",plus:"M12 5v14M5 12h14",x:"M18 6L6 18M6 6l12 12",check:"M20 6L9 17l-5-5",folder:"M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2",out:"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",funil:"M3 4h18l-7 8v6l-4 2v-8z",pen:"M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z",copy:"M9 9h11v11H9zM5 15H4V4h11v1",raio:"M13 2 3 14h9l-1 8 10-12h-9z"};
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $ = s => document.querySelector(s);
@@ -129,7 +129,7 @@ async function render() {
 function casca(tela, miolo) {
   const n = S.neg, ad = S.admin, m = n?.marca || {};
   const it = (t, icone, nome, extra = '') => `<a href="#/n/${n.id}/${t}" class="${tela === t ? 'on' : ''}">${ic(icone)}${nome}${extra}</a>`;
-  const nome = { painel: 'Painel', clientes: 'Clientes', agenda: 'Agenda', base: 'Base da atendente', posts: 'Posts', funil: 'Funil de vendas', config: 'Integração e implantação (só administrador)', instagram: 'Instagram', ajustes: 'Ajustes', automacao: 'Automação' }[tela] || '';
+  const nome = { painel: 'Painel', clientes: 'Clientes', agenda: 'Agenda', base: 'Base da atendente', posts: 'Posts', funil: 'Funil de vendas', config: 'Integração e implantação (só administrador)', instagram: 'Instagram', concorrentes: 'Concorrentes', ajustes: 'Ajustes', automacao: 'Automação' }[tela] || '';
   return `<div class="app"><aside class="side">
     <div class="marca"><div class="mk">${esc(m.sigla || ini(n?.nome))}</div><div><b>${esc(n?.nome || '')}</b><small>${esc(m.sub || '')}</small></div></div>
     <nav class="nav">
@@ -140,6 +140,7 @@ function casca(tela, miolo) {
       ${it('ajustes', 'sliders', 'Ajustes')}
       <div class="lb">Marketing</div>
       ${it('instagram', 'ig', 'Instagram')}
+      ${it('concorrentes', 'lupa', 'Concorrentes')}
       ${it('automacao', 'raio', 'Automação')}
       ${it('posts', 'layout', 'Posts')}
       ${it('funil', 'funil', 'Funil de vendas')}
@@ -1288,12 +1289,9 @@ function fxLigar() {
 }
 
 TELAS.instagram = async (sub) => {
+  if (sub[0] === 'concorrentes') { history.replaceState(null, '', `#/n/${N()}/concorrentes`); setTimeout(render); return ''; } // endereço antigo
   const r = S.neg.redes || {};
-  if (r.instagram_account_id) { const aba = sub[0] === 'concorrentes';
-    const tabs = `<div class="tabsx"><a href="#/n/${N()}/instagram" class="${aba ? '' : 'on'}">${ic('ig')}Números e atendimento</a><a href="#/n/${N()}/instagram/concorrentes" class="${aba ? 'on' : ''}">Concorrentes</a></div>`;
-    if (aba) return tabs + await igConcorrentes();
-    return tabs + (await ciCaixa('social')) + await igNumeros(r); }
-  return igNumeros(r);
+  return (r.instagram_account_id ? await ciCaixa('social') : '') + await igNumeros(r);
 };
 async function igNumeros(r) {
   if (!r.instagram_account_id) return `<div class="card cp"><h2>Instagram não conectado</h2><p class="mute">Conecte o Instagram do negócio pelo Zernio pra ver números, automações e agendar posts.</p>${S.admin ? `<a class="btn pri" href="#/n/${N()}/config/instagram">Conectar agora</a>` : ''}</div>`;
@@ -1323,31 +1321,139 @@ async function igNumeros(r) {
   `;
 }
 
-// Concorrentes (dono, 16/12/2026): o dono diz quem quer acompanhar e por quê; os números vêm do Instagram na hora
-async function igConcorrentes() {
+/* ═════════ Concorrentes (dono, 16/12/2026), tela própria em Marketing ═════════
+   Vale pra todo negócio, de qualquer ramo. Na 1ª vez a IA faz perguntas DO RAMO da pessoa, uma por vez (dá pra não
+   responder); depois o Claude do PC pesquisa na internet, o sistema lê os perfis reais no Instagram e sai a análise.
+   Tudo fica em concorrentes_pesquisa; as regras da IA ficam no banco (textos concorrentes_*). */
+let CC = null; // { neg, linha, canal, relogio, desde }
+const ccNaTela = () => S.neg && rota()[2] === 'concorrentes' && rota()[1] === N();
+// Se o computador do atendimento não responder, as perguntas saem daqui mesmo, já com o ramo e os serviços do negócio
+function ccReserva() {
+  const m = S.neg.marca || {}, ramo = (m.sub || m.nicho || 'seu ramo').toLowerCase(), serv = ((S.neg.site || {}).servicos || []).map(x => Array.isArray(x) ? x[0] : x?.nome || x).filter(x => typeof x === 'string' && x).slice(0, 3);
+  return { abertura: 'Vou te fazer 5 perguntas rápidas pra achar os concorrentes certos.', perguntas: [
+    { pergunta: `Quem são seus concorrentes em ${ramo}? Pode mandar o nome, o @ ou o link do Instagram.`, exemplo: 'Ex.: @perfil ou o link' },
+    { pergunta: 'Com quem seus clientes mais comparam você, e no quê?', exemplo: 'Ex.: comparam o preço' },
+    { pergunta: serv.length ? `O que você mais quer vender: ${serv.join(', ')}? Quem já vende bem isso?` : 'O que você mais quer vender hoje? Quem já vende bem isso?', exemplo: serv[0] ? 'Ex.: ' + serv[0] : '' },
+    { pergunta: `Até onde você atende${m.cidade ? ', só ' + m.cidade + ' ou também as cidades vizinhas' : ''}?`, exemplo: 'Ex.: a cidade e as vizinhas' },
+    { pergunta: `Tem algum perfil de ${ramo} que você admira, mesmo de longe? Por quê?`, exemplo: 'Ex.: gosto dos vídeos dele' }] };
+}
+async function ccLer() { return (await q(sb.from('concorrentes_pesquisa').select('*').eq('negocio_id', N()).limit(1)))[0] || null; }
+function ccOuvir() {
+  if (CC.canal) return; const neg = N(), meu = CC;
+  CC.canal = sb.channel('conc-' + neg).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'concorrentes_pesquisa', filter: 'negocio_id=eq.' + neg }, x => { if (CC === meu) ccChegou(x.new); }).subscribe();
+}
+function ccSoltar() { if (!CC) return; clearTimeout(CC.relogio); if (CC.canal) { try { sb.removeChannel(CC.canal); } catch { /* fechado */ } } CC = null; }
+function ccChegou(l) {
+  if (!l || !CC || !ccNaTela()) return; const a = CC.linha || {};
+  // respondendo: a linha daqui é a mais nova; só interessa quando as perguntas chegam
+  if (a.situacao === 'perguntas' && l.situacao === 'perguntas' && ((a.respostas || []).length || (a.perguntas || []).length)) return;
+  const mudou = a.situacao !== l.situacao, igual = !mudou && a.etapa === l.etapa && (a.achados || []).length === (l.achados || []).length && (a.perguntas || []).length === (l.perguntas || []).length;
+  CC.linha = { ...a, ...l }; if (mudou && (l.situacao === 'pronto' || l.situacao === 'erro')) return render(); if (!igual) ccDesenhar();
+}
+// Enquanto espera (tela aberta), confere também por fora do tempo real: computador desligado ou extensão antiga
+function ccVigiar() {
+  clearTimeout(CC.relogio); const meu = CC, l = CC.linha || {};
+  const esperando = l.situacao === 'pesquisando' || (l.situacao === 'perguntas' && !(l.perguntas || []).length); if (!esperando) return;
+  CC.relogio = setTimeout(async () => {
+    if (CC !== meu || !ccNaTela()) return;
+    try { const n = await ccLer(); if (CC !== meu || !ccNaTela()) return; if (n) ccChegou(n);
+      const c = CC?.linha; if (CC !== meu || !c) return; const passou = Date.now() - CC.desde;
+      if (c.situacao === 'perguntas' && !(c.perguntas || []).length && passou > 40e3) { const rv = ccReserva(); CC.linha = { ...c, ...rv }; await q(sb.from('concorrentes_pesquisa').update(rv).eq('negocio_id', N())); return ccDesenhar(); }
+      if (c.situacao === 'pesquisando' && c.pedido) { const p = (await q(sb.from('pedidos_ia').select('status,erro').eq('id', c.pedido)))[0]; if (CC !== meu) return;
+        const antes = CC.nota; CC.nota = p && ['pronto', 'erro'].includes(p.status) ? 'versao' : p?.status === 'novo' && Date.now() - Date.parse(c.atualizado_em) > 25e3 ? 'desligado' : Date.now() - Date.parse(c.atualizado_em) > 12 * 60e3 ? 'parou' : '';
+        if (antes !== CC.nota) ccDesenhar(); }
+    } catch { /* tenta de novo já já */ }
+    if (CC === meu) ccVigiar(); }, 8000);
+}
+TELAS.concorrentes = async () => {
+  if (CC && CC.neg !== N()) ccSoltar();
+  CC = CC || { neg: N(), desde: Date.now() };
+  let l = await ccLer();
+  if (!l || (l.situacao === 'perguntas' && !(l.perguntas || []).length)) { CC.desde = Date.now(); l = await rpc('concorrentes_comecar', { _negocio: N() }); }
+  CC.linha = l; CC.nota = ''; ccOuvir();
+  if (l.situacao === 'pronto') return ccPronto(l);
+  return '<div id="cc-tela"></div>';
+};
+function ccDesenhar() {
+  const box = document.getElementById('cc-tela'); if (!box || !CC) return; const l = CC.linha;
+  box.innerHTML = l.situacao === 'pesquisando' ? ccPesquisando(l) : l.situacao === 'erro' ? ccErro(l) : ccChat(l);
+  const m = box.querySelector('.ci-msgs'); if (m) m.scrollTop = m.scrollHeight;
+  const t = box.querySelector('textarea'); if (t) { if (window.innerWidth > 860) t.focus();
+    t.oninput = () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 160) + 'px'; };
+    t.onkeydown = ev => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); box.querySelector('[data-ccenvia]').click(); } }; }
+  ccVigiar();
+}
+function ccChat(l) {
+  const ps = l.perguntas || [], rs = l.respostas || [], k = rs.length, p = ps[k];
+  const ia = t => `<div class="ci-m ia"><div class="ci-b">${esc(t)}</div></div>`;
+  const msgs = (ps.length ? ia(l.abertura || 'Vou te fazer algumas perguntas rápidas pra achar os concorrentes certos.') : '')
+    + rs.map(r => ia(r.pergunta) + `<div class="ci-m eu"><div class="ci-b ${r.resposta ? '' : 'cc-pulou'}">${esc(r.resposta || 'Prefiro não responder')}</div></div>`).join('')
+    + (p ? ia(p.pergunta) : !ps.length ? '<div class="ci-m ia"><div class="ci-b ci-pensando"><span></span><span></span><span></span> Preparando as perguntas do seu negócio...</div></div>' : '');
+  return `<div class="card ci cc-chat"><div class="ci-top"><span class="ci-av">${ic('lupa')}</span><div class="grow"><b>Vamos conhecer seus concorrentes</b><small class="mute">${ps.length ? `Pergunta ${Math.min(k + 1, ps.length)} de ${ps.length}` : 'Responda o que quiser; depois a IA pesquisa'}</small></div></div>
+    ${ps.length ? `<div class="cc-barra"><i style="width:${Math.round(k / ps.length * 100)}%"></i></div>` : ''}
+    <div class="ci-msgs">${msgs}</div>
+    ${p ? `<div class="ci-envio"><textarea id="cc-txt" rows="1" maxlength="1000" placeholder="${esc(p.exemplo || 'Escreva sua resposta ou mande um link')}" aria-label="Sua resposta"></textarea><button class="btn pri" data-ccenvia aria-label="Enviar">${ic('send')}</button></div>` : ''}
+    <div class="cc-pe">${p ? '<button class="btn" data-ccpula>Prefiro não responder</button>' : '<span></span>'}<button class="btn cc-link" data-ccja>Pular tudo e pesquisar agora</button></div></div>`;
+}
+async function ccResponder(resposta, b) {
+  const l = CC.linha, p = (l.perguntas || [])[(l.respostas || []).length]; if (!p || CC.gravando) return;
+  CC.gravando = true; if (b) b.disabled = true;
+  try {
+    const respostas = [...(l.respostas || []), { pergunta: p.pergunta, resposta: resposta || null }];
+    await q(sb.from('concorrentes_pesquisa').update({ respostas, atualizado_em: new Date().toISOString() }).eq('negocio_id', N()));
+    CC.linha = { ...l, respostas };
+    if (respostas.length >= l.perguntas.length) await ccPesquisar(); else ccDesenhar();
+  } finally { if (CC) CC.gravando = false; if (b?.isConnected) b.disabled = false; }
+}
+async function ccPesquisar() {
+  const l = await rpc('concorrentes_pesquisar', { _negocio: N() }); CC.linha = l; CC.nota = ''; CC.desde = Date.now();
+  if (document.getElementById('cc-tela')) ccDesenhar(); else await render();
+}
+function ccPesquisando(l) {
+  const ig = !!(S.neg.redes || {}).instagram_account_id;
+  const passos = [['internet', 'Procurando no Google e na internet'], ...(ig ? [['instagram', 'Olhando os perfis no Instagram']] : []), ['analise', 'Escrevendo a análise']];
+  const onde = passos.findIndex(x => x[0] === l.etapa), at = l.etapa === 'instagram' && !ig ? 1 : onde;
+  const nota = { desligado: 'O computador do atendimento não respondeu ainda. Abra o WhatsApp Web nele com a extensão ligada: a pesquisa começa sozinha, pode sair desta tela.', versao: 'A extensão do computador do atendimento está numa versão antiga. Atualize pelo botão que aparece no WhatsApp Web e tente de novo.', parou: 'A pesquisa parou no meio do caminho. Tente de novo.' }[CC.nota];
+  return `<div class="card cc-busca"><div class="cc-cena" aria-hidden="true">${Array.from({ length: 6 }, (_, i) => `<div class="cc-fig" style="--i:${i}"><i></i><span></span><span></span></div>`).join('')}<div class="cc-lupa">${ic('lupa')}</div></div>
+    <h2>Pesquisando seus concorrentes</h2><p class="mute small">Leva uns 2 minutos. Pode sair desta tela que a pesquisa continua.</p>
+    <div class="cc-passos" role="status">${passos.map((x, i) => `<div class="${i < at ? 'ok' : i === Math.max(at, 0) && !nota ? 'on' : ''}"><em>${i < at ? ic('check') : ''}</em>${x[1]}</div>`).join('')}</div>
+    ${(l.achados || []).length ? `<div class="cc-achados">${l.achados.map((p, i) => `<span class="pill" style="--i:${i}">@${esc(p)}</span>`).join('')}</div>` : ''}
+    ${nota ? `<div class="aviso ${CC.nota === 'desligado' ? '' : 'r'}">${nota}</div>${CC.nota === 'desligado' ? '' : '<button class="btn pri" data-ccja>Tentar de novo</button>'}` : ''}</div>`;
+}
+const ccErro = l => `<div class="card cp cc-errado"><h2>A pesquisa não terminou</h2><p class="mute" style="margin:6px 0 14px">${esc(String(l.erro || 'Algo deu errado').replace(/^./, c => c.toUpperCase()))}.</p><div class="row"><button class="btn pri" data-ccja>Tentar de novo</button><button class="btn" data-ccrefaz>Responder as perguntas de novo</button></div></div>`;
+async function ccPronto(l) {
   const [refs, conc, dia] = await Promise.all([
     q(sb.from('concorrentes_ref').select('*').eq('negocio_id', N()).order('id')),
     q(sb.from('concorrentes').select('*').eq('negocio_id', N()).gte('semana', new Date(Date.now() - 21 * 864e5).toISOString().slice(0, 10)).order('semana', { ascending: false }).order('id')),
     q(sb.from('metricas_dia').select('seguidores').eq('negocio_id', N()).not('seguidores', 'is', null).order('dia', { ascending: false }).limit(1))]);
-  const eu = dia[0]?.seguidores;
-  const cart = c => { const d = c.dados || {}, m = d.melhor;
-    return `<div class="card cc"><div class="cc-top">${d.foto ? `<img class="cc-av" src="${esc(d.foto)}" alt="" referrerpolicy="no-referrer">` : `<span class="cc-av">${esc(c.perfil[0].toUpperCase())}</span>`}
-      <div class="grow cc-quem"><a href="https://instagram.com/${esc(c.perfil)}" target="_blank" rel="noopener"><b>@${esc(c.perfil)}</b></a>${d.nome ? `<small class="mute">${esc(d.nome)}</small>` : ''}</div>
-      <button class="btn sm" data-ccler="${c.id}">Atualizar</button><button class="btn sm" data-ccdel="${c.id}" aria-label="Tirar">${ic('x')}</button></div>
-      ${c.nota ? `<div class="cc-nota"><small>Por que acompanhar</small>${esc(c.nota)}</div>` : ''}
-      ${c.erro ? `<div class="aviso r small">${esc(c.erro)}</div>` : !c.lido_em ? '<div class="mute small">Lendo os números...</div>' : `
-      <div class="cc-nums"><div><b>${fN(d.seguidores)}</b><span>seguidores</span></div><div><b>${fN(d.media_curtidas)}</b><span>curtidas por post</span></div><div><b>${fN(d.media_comentarios)}</b><span>comentários por post</span></div><div><b>${d.posts_por_semana != null ? String(d.posts_por_semana).replace('.', ',') : '–'}</b><span>posts por semana</span></div></div>
+  const eu = dia[0]?.seguidores, an = l.analise || {}, ig = !!(S.neg.redes || {}).instagram_account_id;
+  const deles = new Map((an.concorrentes || []).map(x => [x.perfil, x])), ideia = new Map(); conc.forEach(c => { if (c.ideia && !ideia.has(c.perfil)) ideia.set(c.perfil, c); });
+  const TIPO = { local: 'Da sua cidade', regiao: 'Da região', referencia: 'Referência' };
+  const cart = c => { const d = c.dados || {}, m = d.melhor, a = deles.get(c.perfil), pq = c.pesquisa || {}, g = pq.google, lido = c.lido_em && !c.erro, idc = ideia.get(c.perfil);
+    return `<div class="card cc"><div class="cc-top">${d.foto ? `<img class="cc-av" src="${esc(d.foto)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span class="cc-av">${esc(c.perfil[0].toUpperCase())}</span>`}
+      <div class="grow cc-quem"><a href="https://instagram.com/${esc(c.perfil)}" target="_blank" rel="noopener"><b>@${esc(c.perfil)}</b></a><small class="mute">${esc(d.nome || pq.nome || '')}${pq.cidade ? (d.nome || pq.nome ? ' · ' : '') + esc(pq.cidade) : ''}</small></div>
+      ${ig ? `<button class="btn sm" data-ccler="${c.id}">Atualizar</button>` : ''}<button class="btn sm" data-ccdel="${c.id}" aria-label="Tirar">${ic('x')}</button></div>
+      ${c.origem === 'dono' || pq.tipo || g ? `<div class="cc-tags">${c.origem === 'dono' ? '<span class="pill g">Você que indicou</span>' : ''}${TIPO[pq.tipo] ? `<span class="pill">${TIPO[pq.tipo]}</span>` : ''}${g ? `<${g.link ? `a href="${esc(g.link)}" target="_blank" rel="noopener"` : 'span'} class="pill">Google ${esc(String(g.nota).replace('.', ','))}${g.avaliacoes ? ' · ' + fN(g.avaliacoes) + ' avaliações' : ''}</${g.link ? 'a' : 'span'}>` : ''}</div>` : ''}
+      ${a?.fazendo ? `<div class="cc-txt"><small>O que está fazendo</small>${esc(a.fazendo)}</div>` : ''}
+      ${a?.funciona ? `<div class="cc-txt"><small>O que dá certo pra ele</small>${esc(a.funciona)}</div>` : ''}
+      ${lido ? `<div class="cc-nums"><div><b>${fN(d.seguidores)}</b><span>seguidores</span></div><div><b>${fN(d.media_curtidas)}</b><span>curtidas por post</span></div><div><b>${fN(d.media_comentarios)}</b><span>comentários por post</span></div><div><b>${d.posts_por_semana != null ? String(d.posts_por_semana).replace('.', ',') : '–'}</b><span>posts por semana</span></div></div>
       ${eu && d.seguidores ? `<div class="mute small">${d.seguidores > eu ? 'Tem ' + fN(d.seguidores - eu) + ' seguidores a mais que você' : 'Você tem ' + fN(eu - d.seguidores) + ' seguidores a mais'}</div>` : ''}
-      ${m ? `<a class="cc-melhor" href="${esc(m.url || '#')}" target="_blank" rel="noopener">${m.thumb ? `<img src="${esc(m.thumb)}" alt="" referrerpolicy="no-referrer">` : ''}<div><small class="mute">Post que mais bombou (dos últimos ${d.posts?.length || 12})</small><b>${fN(m.curtidas)} curtidas · ${fN(m.comentarios)} comentários</b><span class="small">${esc((m.legenda || '').slice(0, 110))}${(m.legenda || '').length > 110 ? '...' : ''}</span></div></a>` : ''}`}
-      <div class="mute small">${c.lido_em ? 'números de ' + esc(quando(c.lido_em)) : ''}</div></div>`; };
-  return `<div class="card cp"><h2>Quem você quer acompanhar</h2><p class="mute small" style="margin:4px 0 12px">Coloque o @ de perfis que você admira (da sua cidade ou de fora) e diga o que gosta neles. O sistema puxa os números reais na hora e o Claude usa isso pra pesquisar e criar ideias parecidas pra você.</p>
-    <form class="form" id="fconc"><div class="g2"><label class="fld">@ do perfil<input name="perfil" placeholder="@perfil" required autocomplete="off"></label><label class="fld">O que você gosta nele (opcional)<input name="nota" maxlength="400" placeholder="Ex.: os Reels de antes e depois bombam"></label></div><div><button class="btn pri">${ic('plus')}Adicionar</button></div></form></div>
-  ${refs.length ? `<div class="row" style="justify-content:space-between"><h2>Seus concorrentes <span class="mute small">${refs.length}</span></h2><button class="btn sm" data-ccler="">Atualizar todos</button></div><div class="cc-grade">${refs.map(cart).join('')}</div>` : ''}
-  <div class="card"><div class="ch"><h2>Ideias do Claude</h2><span class="mute small">Ele pesquisa os concorrentes na primeira vez que roda e depois toda segunda</span></div>
-    <div class="lista">${conc.map(c => `<div class="li"><div class="grow"><b><a href="https://instagram.com/${esc(c.perfil)}" target="_blank" rel="noopener">@${esc(c.perfil)}</a></b>${c.seguidores ? ` <span class="mute small">${esc(c.seguidores)} seguidores</span>` : ''}${c.post?.titulo ? `<div class="small">Post que mais engajou: ${esc(c.post.titulo)}${c.post.tipo ? ' (' + esc(c.post.tipo) + ')' : ''}</div>` : ''}${c.ideia ? `<div class="small"><b>Ideia:</b> ${esc(c.ideia)}</div>` : ''}<div class="mute small">semana de ${esc(dataBR(c.semana + 'T12:00'))}</div></div>${c.ideia ? `<button class="btn sm" data-ideia="${c.id}">Pedir post com essa ideia</button>` : ''}</div>`).join('') || '<div class="vazio">Ainda sem pesquisa. Ela sai na próxima vez que o Claude do cliente rodar a tarefa do dia (Configurações > Claude do cliente).</div>'}</div></div>`;
+      ${m ? `<a class="cc-melhor" href="${esc(m.url || '#')}" target="_blank" rel="noopener">${m.thumb ? `<img src="${esc(m.thumb)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<div><small class="mute">Post que mais bombou (dos últimos ${d.posts?.length || 12})</small><b>${fN(m.curtidas)} curtidas · ${fN(m.comentarios)} comentários</b><span class="small">${esc((m.legenda || '').slice(0, 110))}${(m.legenda || '').length > 110 ? '...' : ''}</span></div></a>` : ''}` : c.erro ? `<div class="mute small">Números não lidos: ${esc(c.erro)}</div>` : ''}
+      ${!a && c.nota ? `<div class="cc-txt"><small>Por que acompanhar</small>${esc(c.nota)}</div>` : ''}
+      ${idc || a?.ideia ? `<div class="cc-nota"><small>Ideia pra você</small>${esc(idc?.ideia || a.ideia)}${idc ? `<div><button class="btn sm" data-ideia="${idc.id}">Pedir post com essa ideia</button></div>` : ''}</div>` : ''}
+      ${lido ? `<div class="mute small">números de ${esc(quando(c.lido_em))}</div>` : ''}</div>`; };
+  const lista = (t, v, cls = '') => v?.length ? `<div class="card cp cc-col ${cls}"><h2>${t}</h2><ul>${v.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
+  const soltas = [...ideia.values()].filter(c => !refs.some(x => x.perfil === c.perfil));
+  return `<div class="row cc-cab"><span class="mute small grow">Pesquisa de ${esc(quando(l.feito_em))}</span><button class="btn sm" data-ccrefaz>Refazer as perguntas</button><button class="btn sm pri" data-ccja>${ic('lupa')}Pesquisar de novo</button></div>
+  ${an.resumo ? `<div class="card cp cc-resumo"><h2>Como está a concorrência</h2><p>${esc(an.resumo)}</p></div>` : ''}
+  <div class="cc-cols">${lista('O que eles estão fazendo', an.comuns)}${lista('O que ninguém faz', an.falta)}${lista('Faça esta semana', an.fazer, 'on')}</div>
+  ${!ig ? `<div class="aviso">O Instagram do negócio não está conectado, então a análise usou só o que está na internet, sem os números dos posts.${S.admin ? ` <a href="#/n/${N()}/config/instagram">Conectar agora</a>` : ''}</div>` : ''}
+  ${refs.length ? `<div class="row" style="justify-content:space-between"><h2>Seus concorrentes <span class="mute small">${refs.length}</span></h2>${ig ? '<button class="btn sm" data-ccler="">Atualizar números</button>' : ''}</div><div class="cc-grade">${refs.map(cart).join('')}</div>` : ''}
+  ${soltas.length ? `<div class="card"><div class="ch"><h2>Mais ideias da semana</h2></div><div class="lista">${soltas.map(c => `<div class="li"><div class="grow"><b>@${esc(c.perfil)}</b><div class="small">${esc(c.ideia)}</div></div><button class="btn sm" data-ideia="${c.id}">Pedir post</button></div>`).join('')}</div></div>` : ''}
+  <div class="card cp"><h2>Acompanhar outro perfil</h2><p class="mute small" style="margin:4px 0 12px">Coloque o @ de alguém que você admira, da sua cidade ou de fora. Ele entra na próxima pesquisa.</p>
+    <form class="form" id="fconc"><div class="g2"><label class="fld">@ do perfil<input name="perfil" placeholder="@perfil" required autocomplete="off"></label><label class="fld">O que você gosta nele (opcional)<input name="nota" maxlength="400" placeholder="Ex.: os vídeos mostrando o serviço"></label></div><div><button class="btn">${ic('plus')}Adicionar</button></div></form></div>`;
 }
 
-// Atendimento no Instagram (dono, 16/12/2026): uma linha por pessoa; toca e abre a última mensagem e a resposta
 function igPessoas(entradas) {
   if (!entradas.length) return '<div class="vazio">Nenhum Direct ou comentário ainda. Eles chegam aqui depois que o Instagram estiver conectado.</div>';
   const g = new Map(); entradas.forEach(e => { const k = e.tipo + ':' + e.autor; if (!g.has(k)) g.set(k, []); g.get(k).push(e); });
@@ -1738,7 +1844,7 @@ CONFIG.claude = async () => {
       : `<div class="row" style="margin-top:10px"><button class="btn pri" type="button" data-cgerar="${st?.tem_link ? 'troca' : ''}">${st?.tem_link ? 'Gerar link novo' : 'Gerar o link do conector'}</button></div>`}
     <ol class="passos" style="margin-top:14px"><li>No Claude do cliente: <b>Configurações &gt; Conectores &gt; Adicionar conector personalizado</b>. Nome: <b>Sistema</b>. Cole o link acima.</li>
       <li>Ainda no Claude, crie duas <b>tarefas agendadas</b>: uma todo dia às 7h e outra toda segunda às 8h, com os textos abaixo.</li>
-      <li>Rode a tarefa do dia uma vez na mão agora. Na primeira vez o Claude já pesquisa os concorrentes (começando pelos que o cliente colocou em Instagram &gt; Concorrentes) e deixa as ideias prontas. Quando ele ler o sistema, o aviso aqui em cima fica verde.</li></ol>
+      <li>Rode a tarefa do dia uma vez na mão agora. Na primeira vez o Claude já pesquisa os concorrentes (começando pelos que o cliente colocou em Marketing &gt; Concorrentes) e deixa as ideias prontas. Quando ele ler o sistema, o aviso aqui em cima fica verde.</li></ol>
     <label class="fld">Tarefa de todo dia<div class="li" style="padding:0"><textarea readonly class="grow" style="min-height:70px">${esc(TAREFA_POSTS)}</textarea><button class="btn sm" type="button" data-copiar="${esc(TAREFA_POSTS)}">${ic('copy')}Copiar</button></div></label>
     <label class="fld">Tarefa de toda segunda<div class="li" style="padding:0"><textarea readonly class="grow" style="min-height:70px">${esc(TAREFA_CONCORRENTES)}</textarea><button class="btn sm" type="button" data-copiar="${esc(TAREFA_CONCORRENTES)}">${ic('copy')}Copiar</button></div></label></div>`;
 };
@@ -1786,6 +1892,7 @@ CONFIG.equipe = async () => {
 
 /* ───────── ações (depois de desenhar) ───────── */
 function depois(tela) {
+  if (tela === 'concorrentes') ccDesenhar(); else ccSoltar();
   const pg = $('.pg');
   pg.onclick = async ev => {
     const b = ev.target.closest('button,[data-livre]'); if (!b) return;
@@ -1811,6 +1918,10 @@ function depois(tela) {
       if (tela === 'agenda' && Object.keys(d).some(k => k.startsWith('ag')) && (await agClique(b, d)) !== 'nada') return;
       if (d.horabre !== undefined) { S.cache.horEd = true; return render(); }
       if (d.horfecha !== undefined) { S.cache.horEd = false; return render(); }
+      if (d.ccenvia !== undefined) { const t = $('#cc-txt').value.trim(); if (!t) return aviso('Escreva a resposta ou toque em "Prefiro não responder".', true); return await ccResponder(t, b); }
+      if (d.ccpula !== undefined) return await ccResponder(null, b);
+      if (d.ccja !== undefined) { b.disabled = true; try { await ccPesquisar(); } finally { if (b.isConnected) b.disabled = false; } return; }
+      if (d.ccrefaz !== undefined) { b.disabled = true; CC.desde = Date.now(); await rpc('concorrentes_comecar', { _negocio: N(), _refazer: true }); return render(); }
       if (d.ccler !== undefined) { b.disabled = true; b.textContent = 'Lendo...'; try { const r = await zernio('concorrentes_ler', d.ccler ? { id: +d.ccler } : {}); aviso(r.lidos ? 'Números atualizados.' : 'Não consegui ler; veja o aviso no cartão.', !r.lidos); } finally { render(); } return; }
       if (d.ccdel) { if (b.dataset.certeza !== '1') { b.dataset.certeza = '1'; b.innerHTML = 'Tirar?'; setTimeout(() => { if (b.isConnected) { b.dataset.certeza = ''; b.innerHTML = ic('x'); } }, 4000); return; } await q(sb.from('concorrentes_ref').delete().eq('id', +d.ccdel)); aviso('Tirado.'); return render(); }
       if (d.igabre) { const k = 'ig:' + d.igabre; S.abertos.has(k) ? S.abertos.delete(k) : S.abertos.add(k); return render(); }
@@ -1870,6 +1981,7 @@ function depois(tela) {
   form('#fconc', async f => { const p = f.perfil.value.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/[/?].*$/, '').toLowerCase();
     if (!/^[a-z0-9._]{1,30}$/.test(p)) return aviso('Escreva o @ do perfil, ex.: @clinica.bella', true);
     const r = await q(sb.from('concorrentes_ref').insert({ negocio_id: N(), perfil: p, nota: f.nota.value.trim() || null }).select('id').single());
+    if (!(S.neg.redes || {}).instagram_account_id) { aviso('Adicionado. Ele entra na próxima pesquisa.'); return render(); }
     aviso('Adicionado. Lendo os números do Instagram...'); await render();
     try { const z = await zernio('concorrentes_ler', { id: r.id }); if (!z.lidos) aviso('Não consegui ler os números; veja o aviso no cartão.', true); } catch (e) { aviso(msgErro(e), true); } render(); });
   form('#flink', async f => { await q(sb.from('links').insert({ negocio_id: N(), nome: f.nome.value.trim(), source: slugDe(f.source.value), medium: slugDe(f.medium.value), campaign: slugDe(f.campaign.value) })); aviso('Link criado.'); render(); });
