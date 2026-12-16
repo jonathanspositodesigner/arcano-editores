@@ -108,12 +108,12 @@ let renderN = 0;
 /* ───────── barra "a atendente está trabalhando" (vale em qualquer tela; o trabalho roda no PC da atendente, não na página) ───────── */
 const BT = { neg: null, canal: null, peds: new Map(), conc: null, relogio: null, media: {}, etapaDesde: 0, etapaVista: null };
 const BT_ETAPA = { fila: 8, internet: 35, instagram: 65, analise: 85 };
-const BT_ESPERA = { designer: 240, social: 70, analise_posts: 120, automacao: 90, conc_perguntas: 60 };
+const BT_ESPERA = { designer: 240, social: 70, concorrencia: 90, analise_posts: 120, automacao: 90, conc_perguntas: 60 };
 function btNome(p) {
-  if (p.tipo === 'chat') return p.contexto?.agente === 'designer' ? 'Designer criando o post' : 'Social media trabalhando';
+  if (p.tipo === 'chat') return { designer: 'Designer criando o post', concorrencia: 'Analista de concorrência trabalhando' }[p.contexto?.agente] || 'Social media trabalhando';
   return { conc_pesquisa: 'Pesquisando os concorrentes', conc_perguntas: 'Preparando as perguntas dos concorrentes', analise_posts: 'Analisando os posts do perfil', automacao: 'Montando a automação' }[p.tipo] || 'A atendente está trabalhando';
 }
-function btTela(p) { return p.tipo === 'chat' ? (p.contexto?.agente === 'designer' ? 'posts' : 'instagram') : p.tipo.startsWith('conc_') ? 'concorrentes' : p.tipo === 'analise_posts' ? 'posts/perfil' : 'automacao'; }
+function btTela(p) { return p.tipo === 'chat' ? ({ designer: 'posts', concorrencia: 'concorrentes' }[p.contexto?.agente] || 'instagram') : p.tipo.startsWith('conc_') ? 'concorrentes' : p.tipo === 'analise_posts' ? 'posts/perfil' : 'automacao'; }
 // Porcentagem que anda sempre devagar (nunca parece travada), pelo tempo que cada coisa costuma levar nos últimos pedidos
 const btChaveM = p => p.tipo === 'chat' ? 'chat:' + (p.contexto?.agente || '') : p.tipo;
 const btCurva = (t, esp) => 1 - Math.exp(-2.2 * t / Math.max(esp, 5));
@@ -1479,8 +1479,10 @@ TELAS.concorrentes = async () => {
   let l = await ccLer();
   if (!l || (l.situacao === 'perguntas' && !(l.perguntas || []).length)) { CC.desde = Date.now(); l = await rpc('concorrentes_comecar', { _negocio: N() }); }
   CC.linha = l; CC.nota = ''; ccOuvir();
-  if (l.situacao === 'pronto') return ccPronto(l);
-  return '<div id="cc-tela"></div>';
+  // o analista de concorrência fica em cima (menos durante as perguntas da 1ª vez)
+  const chat = l.situacao === 'perguntas' ? '' : await ciCaixa('concorrencia');
+  if (l.situacao === 'pronto') return chat + await ccPronto(l);
+  return chat + '<div id="cc-tela"></div>';
 };
 function ccDesenhar() {
   const box = document.getElementById('cc-tela'); if (!box || !CC) return; const l = CC.linha;
@@ -1584,6 +1586,7 @@ function igPessoas(entradas) {
    (agendar, mudar legenda, automação...) que só acontecem quando o dono confirma. */
 const CI = {
   designer: { nome: 'Designer de posts', sub: 'Peça um post. Pode mandar foto ou o link de uma pasta do Google Drive.', ph: 'Ex.: carrossel com 5 dicas de cuidado com a pele no verão, usando essas fotos', espera: 'O designer está trabalhando. O plano sai rápido; criar os cards pode levar até 4 minutos.' },
+  concorrencia: { nome: 'Analista de concorrência', sub: 'Mande um @ pra ele analisar, peça concorrentes novos ou ideias de post com base neles.', ph: 'Ex.: analisa o @perfil, ou: me dá 3 ideias de carrossel com base nos concorrentes', espera: 'O analista está olhando os concorrentes...' },
   social: { nome: 'Social media', sub: 'Ela cuida do Instagram: agenda posts, cria automação, analisa os números.', ph: 'Ex.: agenda os posts aprovados nos melhores horários da semana', espera: 'A social media está pensando...' } };
 const CI_EST = {}; // agente -> { chat, enviando, canal, relogio, anexos: [] }
 async function ciCarregar(ag) {
@@ -1605,7 +1608,7 @@ function ciOuvir(ag) {
 async function ciCaixa(ag) {
   const e = await ciCarregar(ag), c = CI[ag];
   if (ag === 'social') { [e.posts, e.autos] = await Promise.all([q(sb.from('posts').select('id,titulo').eq('negocio_id', N()).order('id', { ascending: false }).limit(60)), q(sb.from('automacoes').select('id,nome').eq('negocio_id', N()))]); }
-  return `<div class="card ci" id="ci-${ag}" data-ag="${ag}"><div class="ci-top"><span class="ci-av">${ic(ag === 'designer' ? 'layout' : 'ig')}</span><div class="grow"><b>${c.nome}</b><small class="mute">${c.sub}</small></div>${e.chat?.mensagens?.length ? '<button class="btn sm" data-cinova>Nova conversa</button>' : ''}</div>
+  return `<div class="card ci" id="ci-${ag}" data-ag="${ag}"><div class="ci-top"><span class="ci-av">${ic(ag === 'designer' ? 'layout' : ag === 'concorrencia' ? 'lupa' : 'ig')}</span><div class="grow"><b>${c.nome}</b><small class="mute">${c.sub}</small></div>${e.chat?.mensagens?.length ? '<button class="btn sm" data-cinova>Nova conversa</button>' : ''}</div>
     <div class="ci-msgs" id="ci-msgs-${ag}"></div>
     <div class="ci-anexos" id="ci-anx-${ag}"></div>
     <div class="ci-envio"><label class="btn ci-clip" title="Mandar foto">${ic('plus')}<input type="file" accept="image/*" multiple hidden data-cifoto></label><textarea id="ci-txt-${ag}" rows="1" placeholder="${esc(c.ph)}"></textarea><button class="btn pri" data-cienvia aria-label="Enviar">${ic('send')}</button></div></div>`;
@@ -1689,11 +1692,14 @@ function ciAcaoTxt(a) {
     case 'agendar_post': return `Agendar ${pt(a.id)} pra ${dt(a.dia, a.hora)}`;
     case 'mudar_legenda': return `Trocar a legenda de ${pt(a.id)}`;
     case 'reprovar_post': return `Tirar ${pt(a.id)} (não vai pro Instagram)`;
-    case 'pedir_post': return `Pedir pro designer: ${a.tipo_post || a.formato || 'post'} sobre "${a.ideia || ''}"`;
+    case 'pedir_post': return `Pedir pro designer: ${a.formato || a.tipo_post || 'post'} sobre "${a.ideia || ''}"`;
     case 'criar_automacao': return `Criar a automação "${a.nome || 'Direct automático'}": quem ${a.gatilho === 'story_reply' ? 'responder o story' : 'comentar'} ${(a.palavras || []).map(x => '"' + x + '"').join(' ou ')} recebe o Direct`;
     case 'ligar_automacao': return `Ligar ${at(a.id)}`;
     case 'pausar_automacao': return `Pausar ${at(a.id)}`;
     case 'apagar_automacao': return `Apagar ${at(a.id)}`;
+    case 'adicionar_concorrente': return `Acompanhar @${String(a.perfil || '').replace(/^@/, '')} e ler os números no Instagram`;
+    case 'tirar_concorrente': return `Parar de acompanhar @${String(a.perfil || '').replace(/^@/, '')}`;
+    case 'pesquisar_concorrentes': return 'Fazer uma pesquisa nova de concorrentes';
   } return a.tipo;
 }
 function ciAcao(a, k, i) {
@@ -1777,7 +1783,7 @@ async function ciFazerAcao(ag, k, i, b) {
     if (a.tipo === 'agendar_post') { await rpc('post_aprovar', { _id: +a.id, _dia: a.dia, _hora: a.hora, _instagram: true, _tiktok: !!(S.neg.redes || {}).tiktok_account_id && a.tiktok !== false }); if (ig) await zernio('post_agendar', { id: +a.id }); }
     else if (a.tipo === 'mudar_legenda') { const p = (await q(sb.from('posts').update({ legenda: String(a.legenda || ''), atualizado_em: new Date().toISOString() }).eq('id', +a.id).in('status', ['aprovar', 'agendado', 'ajustando', 'erro']).select('status')))[0]; if (!p) throw new Error('esse post já saiu ou não existe'); if (p.status === 'agendado' && ig) await zernio('post_agendar', { id: +a.id }); }
     else if (a.tipo === 'reprovar_post') await rpc('post_reprovar', { _id: +a.id });
-    else if (a.tipo === 'pedir_post') { await ciEnviar('designer', `${a.tipo_post || a.formato || 'Post'}: ${a.ideia || ''}`, { novo: true }); }
+    else if (a.tipo === 'pedir_post') { await ciEnviar('designer', `${a.formato || a.tipo_post || 'Post'}: ${a.ideia || ''}`, { novo: true }); }
     else if (a.tipo === 'criar_automacao') {
       const linha = { negocio_id: N(), nome: String(a.nome || 'Direct automático').slice(0, 60), gatilho: a.gatilho === 'story_reply' ? 'story_reply' : 'comment', palavras: (a.palavras || []).map(x => String(x).toUpperCase().slice(0, 40)).filter(Boolean).slice(0, 6),
         post_plataforma: a.gatilho === 'story_reply' ? null : (a.post ? String(a.post) : null), mensagem_dm: String(a.mensagem_dm || '').slice(0, 640), botao_texto: a.botao_texto ? String(a.botao_texto).slice(0, 20) : null, botao_link: /^https?:\/\//.test(a.botao_link || '') ? a.botao_link : null,
@@ -1786,7 +1792,16 @@ async function ciFazerAcao(ag, k, i, b) {
       const s2 = await q(sb.from('automacoes').insert(linha).select('id').single()); await zernio('automacao_salvar', { id: s2.id }); }
     else if (a.tipo === 'ligar_automacao' || a.tipo === 'pausar_automacao') { await q(sb.from('automacoes').update({ ligada: a.tipo === 'ligar_automacao', atualizado_em: new Date().toISOString() }).eq('id', +a.id)); await zernio('automacao_salvar', { id: +a.id }); }
     else if (a.tipo === 'apagar_automacao') await zernio('automacao_apagar', { id: +a.id });
-    a.feito = true; delete a.erro; aviso('Feito.');
+    else if (a.tipo === 'adicionar_concorrente') {
+      const perfil = String(a.perfil || '').trim().replace(/^@/, '').toLowerCase(); if (!/^[a-z0-9._]{1,30}$/.test(perfil)) throw new Error('@ inválido');
+      const ja = (await q(sb.from('concorrentes_ref').select('id').eq('negocio_id', N()).eq('perfil', perfil)))[0];
+      const id = ja ? ja.id : (await q(sb.from('concorrentes_ref').insert({ negocio_id: N(), perfil, nota: a.por_que ? String(a.por_que).slice(0, 400) : null, origem: 'dono' }).select('id').single())).id;
+      if (ig) await zernio('concorrentes_ler', { id }).catch(() => null); }
+    else if (a.tipo === 'tirar_concorrente') { const perfil = String(a.perfil || '').replace(/^@/, '').toLowerCase(); await q(sb.from('concorrentes_ref').delete().eq('negocio_id', N()).eq('perfil', perfil)); }
+    else if (a.tipo === 'pesquisar_concorrentes') await rpc('concorrentes_pesquisar', { _negocio: N() });
+    else if (!['agendar_post', 'mudar_legenda', 'reprovar_post', 'pedir_post', 'criar_automacao', 'ligar_automacao', 'pausar_automacao'].includes(a.tipo)) throw new Error('essa ação o sistema ainda não sabe fazer');
+    a.feito = true; delete a.erro; aviso(a.tipo === 'pedir_post' ? 'Mandei pro designer. Acompanhe em Posts.' : 'Feito.');
+    if (/concorrente/.test(a.tipo) && document.getElementById('cc-tela')) setTimeout(() => render(), 600);
   } catch (x) { a.erro = msgErro(x); }
   await ciGravarMsgs(ag).catch(() => null); ciDesenhar(ag);
 }
@@ -2371,7 +2386,7 @@ function depois(tela) {
   ligarAjustes(); void linksExtensao();
   if (tela === 'automacao') fxLigar();
   if (tela === 'posts') ppLigar();
-  if (tela === 'posts' || tela === 'instagram') ciLigar();
+  if (tela === 'posts' || tela === 'instagram' || tela === 'concorrentes') ciLigar();
   if (tela === 'agenda') agLigar();
   form('#fia', async f => { const ia = { ...(n().ia || {}), ligada: f.ligada.checked, folga: f.folga.checked, transcrever: f.transcrever.checked, grupos: f.grupos.checked, espera_s: +f.espera_s.value || 0 };
     const padrao = await q(sb.from('textos').select('texto').is('negocio_id', null).eq('chave', 'regras_atendente').maybeSingle());
