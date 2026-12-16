@@ -103,5 +103,12 @@
     "sha256": "4254ffb3de1fcb861106bfe62c82169ca6decb4b759b258383fa44c51bd82e09",
     "tamanho": 2518276,
     "publicado_em": "2026-12-16T17:28:39+00:00"
+  },
+  {
+    "versao": "1.0.15",
+    "url": "https://layers.voxvisual.com.br/sistemas/extensao/versoes/SistemaAtendimento-1.0.15.zip",
+    "sha256": "c39a5361b3a253ef443e4e37498a2653b46bb1ce419b06eec585ad665101cf75",
+    "tamanho": 2518673,
+    "publicado_em": "2026-12-16T17:32:44+00:00"
   }
 ]
