@@ -699,11 +699,14 @@ CONFIG.whatsapp = async () => {
   return `<div class="card"><div class="ch"><h2>Extensão no PC</h2></div><div class="lista">${pcs.map(p => { const ok = Date.now() - new Date(p.visto_em) < 30 * 60e3; return `<div class="li"><span class="pill ${ok ? 'g' : 'r'}">${ok ? 'ligada' : 'desligada'}</span><div class="grow">${esc(p.pc)}${p.versao ? ' · versão ' + esc(p.versao) : ''}</div><span class="mute small">${esc(quando(p.visto_em))}</span></div>`; }).join('') || '<div class="vazio">A extensão ainda não foi ligada em nenhum PC deste negócio.</div>'}</div>
     <div class="cp" style="border-top:1px solid var(--line)"><a class="btn pri" id="bext-exe" href="https://layers.voxvisual.com.br/sistemas/extensao/InstalarSistemaAtendimento.exe?_force=1" download>Baixar o instalador (Windows)</a> <a class="btn" id="bext-zip" href="https://layers.voxvisual.com.br/sistemas/extensao/SistemaAtendimento.zip?_force=1" download>Só o zip</a> <span class="mute small" id="bext-v"></span></div></div>
   <div class="card"><div class="ch"><h2>Como instalar no computador que atende</h2></div><div class="pad"><ol class="passos">
-    <li>Baixe o <b>instalador</b> no botão acima e abra (se o Windows avisar, clique em Mais informações e Executar assim mesmo). Ele põe a extensão numa pasta certa, liga a IA ao Claude do computador e já abre as extensões do Chrome.</li>
+    <li>Crie o login do dono em <a href="#/n/${N()}/config/equipe">Equipe</a> (você escolhe o e-mail e a senha). É com ele que a extensão sabe de qual negócio é.</li>
+    <li>No computador que vai atender, baixe o <b>instalador</b> no botão acima e abra (se o Windows avisar, clique em Mais informações e Executar assim mesmo). Ele põe a extensão numa pasta certa, liga a IA ao Claude do computador e já abre as extensões do Chrome.</li>
     <li>No Chrome, ligue o <b>Modo do desenvolvedor</b> (canto de cima, à direita) e clique em <b>Carregar sem compactação</b>. Na janela, clique na barra de endereço lá em cima, aperte <b>Ctrl+V</b> (o instalador já copiou o endereço da pasta), Enter e <b>Selecionar pasta</b>.</li>
-    <li>Para a IA responder, o computador precisa do <b>Claude Code</b> instalado e logado na assinatura do Claude, e do Node.js. Abra <b>web.whatsapp.com</b> e aperte F5.</li>
-    <li>Na extensão, entre com o mesmo e-mail e senha deste sistema. A partir daí ela aparece aqui em cima como ligada.</li>
-  </ol><p class="mute small">Pode instalar em mais de um computador: só um atende por vez, e dá pra trocar qual atende pela própria extensão. As atualizações chegam pelo botão Atualizar da extensão.</p></div></div>`;
+    <li>O computador precisa do <b>Claude Code</b> instalado e logado na assinatura do Claude, e do Node.js (o instalador avisa se faltar o Node).</li>
+    <li>Abra <b>web.whatsapp.com</b> e aperte F5. A faixa preta aparece em cima e o painel <b>Ajustes</b> abre sozinho: entre com o e-mail e a senha do passo 1. O WhatsApp recarrega já com o negócio.</li>
+    <li>Ainda em Ajustes, clique em <b>Testar</b> no "Claude deste computador". Tem que aparecer "Funcionando". Se aparecer erro, o motivo vem escrito ali.</li>
+    <li>Confira as etapas do CRM (botão <b>Configurar</b> em cima da lista de conversas) e ligue o robozinho nas conversas que a IA vai atender. Pronto: aqui em cima o computador aparece como ligado.</li>
+  </ol><p class="mute small">Pode instalar em mais de um computador: só um atende por vez, e dá pra trocar qual atende pela própria extensão. Atualização: quando sai versão nova aparece o botão <b>Nova versão: atualizar</b> na faixa de cima da extensão (ou em Ajustes, Procurar atualização). Um clique e o WhatsApp recarrega já atualizado, sem baixar nada.</p></div></div>`;
 };
 CONFIG.pagina = async () => {
   const s = n().site || {};
