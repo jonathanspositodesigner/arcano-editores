@@ -360,14 +360,10 @@ em.pp-up{color:var(--g);font-weight:600}em.pp-down{color:var(--a)}
   .pp-barra [data-pp-atual]{padding:6px 10px;min-height:32px}
   .pp-datas{flex-wrap:wrap}
   .pp-lido{margin-bottom:10px}
-  /* Post pra aprovar: foto pequena do lado, tudo cabe na tela */
-  .posts{grid-template-columns:1fr;gap:10px}
-  .post{display:grid;grid-template-columns:96px 1fr;align-items:start}
-  .post img{grid-row:1;width:96px;aspect-ratio:4/5;border-radius:10px 0 0 0}
-  .post.vert img{aspect-ratio:9/16}
-  .post .cp{padding:10px 12px;gap:6px;min-width:0}
+  .posts{grid-template-columns:1fr;gap:14px}
+  .post .cp{padding:10px 12px;gap:6px}
   .post .cp .g2{grid-template-columns:1fr 1fr;gap:6px}
-  .post .cp .btn{min-height:32px;padding:5px 10px}
+  .post .cp .btn{min-height:34px}
   .pp-melhor{padding:10px;gap:12px}
   .pp-melhor-img{max-width:none;width:62%;margin:0 auto}
   .pp-m b{font-size:16px}.pp-m{padding:7px 8px}
@@ -379,3 +375,30 @@ em.pp-up{color:var(--g);font-weight:600}em.pp-down{color:var(--a)}
   .tabsx a{font-size:12.5px;padding:6px 10px}
 }
 .pp-pers{width:100%;box-sizing:border-box}@media (min-width:861px){.pp-pers{width:auto}}
+
+/* Post pra aprovar com cara de Instagram (dono, 16/12/2026): proporção real, carrossel passa com o dedo, stories em pé */
+.posts{grid-template-columns:repeat(auto-fill,minmax(300px,380px))}
+.igp{overflow:hidden;padding:0}
+.igp-top{display:flex;align-items:center;gap:9px;padding:10px 12px}
+.igp-top .aw-av{width:32px;height:32px;font-size:13px}
+.igp-top b{display:block;font-size:13.5px}.igp-top small{color:var(--mute);font-size:11.5px}
+.igp-m{position:relative;background:#000}
+.igp-trilho{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;aspect-ratio:4/5}
+.igp-trilho::-webkit-scrollbar{display:none}
+.igp-sl{flex:0 0 100%;scroll-snap-align:start;height:100%}
+.igp-sl img,.igp-sl video,.post .igp-sl img{width:100%;height:100%;object-fit:cover;display:block;aspect-ratio:auto;border-radius:0}
+.igp-vazio{display:grid;place-items:center;color:#aaa;font-size:13px}
+.igp.st .igp-trilho{aspect-ratio:9/16}
+.igp.st .igp-m{border-radius:0}
+.igp-cont{position:absolute;top:10px;right:10px;background:rgb(0 0 0/.6);color:#fff;font-size:12px;padding:2px 8px;border-radius:20px}
+.igp-bars{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:3px;z-index:2}
+.igp-bars i{flex:1;height:2.5px;border-radius:2px;background:rgb(255 255 255/.4)}.igp-bars i.on{background:#fff}
+.igp.st .igp-cont{top:18px}
+.igp-acoes{display:flex;align-items:center;gap:14px;padding:9px 12px 4px}
+.igp-acoes svg{width:23px;height:23px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linejoin:round}
+.igp-dots{flex:1;display:flex;justify-content:center;gap:4px;margin-right:46px}
+.igp-dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}.igp-dots i.on{background:#0095f6}
+.igp-leg{padding:2px 12px 6px;line-height:1.4}
+.igp .cp{border-top:1px solid var(--line);margin-top:6px}
+@media (max-width:860px){.posts{grid-template-columns:1fr}.igp.st .igp-trilho{max-height:72vh;aspect-ratio:9/16;margin:0 auto}.igp.st .igp-m{display:flex;justify-content:center}}
+.igp.st .igp-trilho{width:min(100%,calc(72vh * 9 / 16));margin:0 auto}.igp.st .igp-m{display:flex;justify-content:center}

@@ -523,10 +523,18 @@ async function postsIA() {
   if ((S.neg.redes || {}).instagram_account_id) noFundo('posts', () => zernio('posts_situacao'));
   const grupos = [['criando', 'Pedidos pro Claude (ele faz e manda pra aprovar)'], ['aprovar', 'Esperando você aprovar'], ['ajustando', 'Pedido de ajuste (o Claude refaz)'], ['agendado', 'Agendados'], ['publicado', 'Publicados'], ['erro', 'Com erro']];
   const amanha = new Date(Date.now() + 864e5); const am = new Date(amanha.getTime() - amanha.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-  const card = p => { const img = Array.isArray(p.midias) ? p.midias[0] : null; const espera = p.status === 'aprovar' || p.status === 'agendado';
+  const r = S.neg.redes || {}, usu = r.instagram_usuario || (S.neg.slug || 'seuperfil'), letra = (usu[0] || 'S').toUpperCase();
+  const card = p => { const midias = (Array.isArray(p.midias) ? p.midias : []).map(m => typeof m === 'string' ? m : m?.url).filter(Boolean); const espera = p.status === 'aprovar' || p.status === 'agendado';
     const leg = String(p.legenda || ''), curta = leg.length > 110 ? leg.slice(0, 110).replace(/\s+\S*$/, '') + '...' : '';
-    return `<div class="card post ${p.tipo === 'stories' ? 'vert' : ''}">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}<div class="cp"><div class="row"><span class="pill">${esc(p.tipo)}${Array.isArray(p.midias) && p.midias.length > 1 ? ' · ' + p.midias.length + ' cards' : ''}</span><span class="mute small">${esc(dataBR(p.dia + 'T12:00'))} ${esc(String(p.hora).slice(0, 5))}</span></div>
-      <b>${esc(p.titulo)}</b><div class="small post-leg">${curta ? `<span class="lc">${esc(curta)}</span><span class="lt" hidden>${esc(leg)}</span> <button type="button" class="lnk" data-lermais>ler mais</button>` : esc(leg)}</div>${p.ajuste ? `<div class="aviso">Ajuste pedido: ${esc(p.ajuste)}</div>` : ''}${p.erro ? `<div class="aviso r">${esc(p.erro)}</div>` : ''}
+    const midia = u => /\.(mp4|mov|webm)(\?|$)/i.test(u) ? `<video src="${esc(u)}" muted loop playsinline autoplay></video>` : `<img src="${esc(u)}" alt="" loading="lazy">`;
+    const st = p.tipo === 'stories';
+    return `<div class="card post igp ${st ? 'st' : ''}">
+      <div class="igp-top">${awAv(r.instagram_foto || '', letra)}<div class="grow"><b>${esc(usu)}</b><small>${st ? 'Stories' : p.tipo === 'carrossel' ? 'Carrossel' : 'Post'} · ${esc(dataBR(p.dia + 'T12:00'))} ${esc(String(p.hora).slice(0, 5))}</small></div></div>
+      <div class="igp-m">${st && midias.length ? `<div class="igp-bars">${midias.map(() => '<i></i>').join('')}</div>` : ''}<div class="igp-trilho" data-igp>${midias.length ? midias.map(u => `<div class="igp-sl">${midia(u)}</div>`).join('') : '<div class="igp-sl igp-vazio">Sem imagem</div>'}</div>
+        ${midias.length > 1 ? `<span class="igp-cont">1/${midias.length}</span>` : ''}</div>
+      ${!st ? `<div class="igp-acoes"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-9.3-8.6C1 9 3 5 6.6 5c2 0 3.5 1.2 4.4 2.6C11.9 6.2 13.4 5 15.4 5 19 5 21 9 19.3 12.4 17 16.6 12 21 12 21z"/></svg><svg viewBox="0 0 24 24"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12z"/></svg><svg viewBox="0 0 24 24"><path d="M22 3 2 10.5l7.5 3L13 21z"/></svg>${midias.length > 1 ? `<span class="igp-dots">${midias.map((_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('')}</span>` : '<span class="grow"></span>'}<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></div>
+      <div class="igp-leg small post-leg"><b>${esc(usu)}</b> ${curta ? `<span class="lc">${esc(curta)}</span><span class="lt" hidden>${esc(leg)}</span> <button type="button" class="lnk mute" data-lermais>mais</button>` : esc(leg)}</div>` : ''}
+      <div class="cp">${p.titulo ? `<div class="mute small">Ideia: ${esc(p.titulo)}</div>` : ''}${p.ajuste ? `<div class="aviso">Ajuste pedido: ${esc(p.ajuste)}</div>` : ''}${p.erro ? `<div class="aviso r">${esc(p.erro)}</div>` : ''}
       ${espera ? `<div class="g2"><input type="date" id="pd_${p.id}" value="${esc(p.status === 'agendado' ? p.dia : (p.dia >= hojeISO() ? p.dia : am))}"><input type="time" id="ph_${p.id}" value="${esc(String(p.hora).slice(0, 5))}"></div>
       <div class="row"><label class="chk small"><input type="checkbox" id="pi_${p.id}" ${p.redes?.instagram !== false ? 'checked' : ''}> Instagram</label>${(S.neg.redes || {}).tiktok_account_id ? `<label class="chk small"><input type="checkbox" id="pt_${p.id}" ${p.redes?.tiktok ? 'checked' : ''}> TikTok</label>` : `<label class="chk small off" title="Conecte o TikTok no Zernio pra postar lá também"><input type="checkbox" id="pt_${p.id}" disabled> TikTok (não conectado)</label>`}</div>
       <button class="btn pri" data-paprova="${p.id}">${p.status === 'agendado' ? 'Mudar dia e hora' : 'Aprovar e agendar'}</button>
@@ -644,7 +652,17 @@ function ppEscuta(id) {
   ppCanal = sb.channel('analise-' + id).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'pedidos_ia', filter: 'id=eq.' + id }, x => { if (['pronto', 'erro'].includes(x.new.status) && /\/posts\/perfil/.test(location.hash)) render(); }).subscribe();
   ppTempo = setTimeout(() => { if (/\/posts\/perfil/.test(location.hash)) render(); }, 185e3);
 }
+// Carrossel e stories passam com o dedo (igual Instagram): contador, bolinhas e barrinhas acompanham
+function igpLigar() {
+  document.querySelectorAll('[data-igp]').forEach(t => { const n = t.children.length; if (n < 2) return; const post = t.closest('.igp');
+    const marca = () => { const k = Math.round(t.scrollLeft / Math.max(t.clientWidth, 1));
+      const c = post.querySelector('.igp-cont'); if (c) c.textContent = (k + 1) + '/' + n;
+      post.querySelectorAll('.igp-dots i').forEach((d, x) => d.classList.toggle('on', x === k));
+      post.querySelectorAll('.igp-bars i').forEach((d, x) => d.classList.toggle('on', x <= k)); };
+    t.onscroll = () => { clearTimeout(t._m); t._m = setTimeout(marca, 60); }; marca(); });
+}
 function ppLigar() {
+  igpLigar();
   const st = ppEstado(), o = $('#pp-ord');
   if (o) o.onchange = () => { st.ord = o.value; render(); };
 }
