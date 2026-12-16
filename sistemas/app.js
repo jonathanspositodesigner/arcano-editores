@@ -35,6 +35,7 @@ const ERROS = {
   cadastro_so_por_convite: 'O cadastro é só por convite. Peça o link pra quem cuida do sistema.', convite_invalido: 'Esse convite não vale mais.',
   convite_de_outro_email: 'Esse convite é de outro e-mail. Entre com o e-mail que recebeu o convite.', etapa_desconhecida: 'Etapa não existe.',
   'Invalid login credentials': 'E-mail ou senha errados.', ja_tem_conta: 'Esse e-mail já tem conta. Use "Entrar".', email_invalido: 'Confira o e-mail.', senha_curta: 'A senha precisa ter pelo menos 6 caracteres.', muitos_cadastros: 'Muitos cadastros agora. Tente de novo daqui a pouco.', 'User already registered': 'Esse e-mail já tem conta. Use "Entrar".',
+  so_admin: 'Só o administrador pode fazer isso.', login_de_admin: 'Esse login é de administrador; troque pela conta dele.', nao_e_deste_negocio: 'Essa pessoa não é deste negócio.',
   'duplicate key': 'Já existe um igual.', 'Cannot coerce the result to a single JSON object': 'Só o administrador pode mudar isso.', 'Database error saving new user': 'O cadastro é só por convite. Peça o link pra quem cuida do sistema.'
 };
 const msgErro = e => { if (e?.amigavel) return e.message; const t = String(e?.message || e || ''); for (const k in ERROS) if (t.includes(k)) return ERROS[k];
@@ -602,7 +603,7 @@ CONFIG.implantacao = async () => {
   const itens = [
     ['dados', 'Dados do negócio', !!(m.whatsapp && m.cidade && m.horario), 'WhatsApp, cidade e horário preenchidos'],
     ['etapas', 'Etapas do quadro', (n().etapas || []).length >= 2, 'Pelo menos 2 etapas'],
-    ['equipe', 'Dono com login', eq.some(e => e.papel === 'dono'), 'O dono criou a conta pelo convite'],
+    ['equipe', 'Dono com login', eq.some(e => e.papel === 'dono'), 'Login do dono criado'],
     ['ia', 'Base da IA', ins.length >= 3, `${ins.length} instruções (pelo menos 3: serviços, preços, endereço)`],
     ['mensagens', 'Mensagens automáticas', regras.length >= 1, `${regras.length} ligada${regras.length === 1 ? '' : 's'}`],
     ['instagram', 'Instagram conectado', !!(n().redes || {}).instagram_usuario, (n().redes || {}).instagram_usuario ? '@' + n().redes.instagram_usuario : ((n().redes || {}).chave_salva ? 'Chave salva, falta conectar o Instagram no Zernio' : 'Falta a chave do Zernio')],
@@ -723,12 +724,13 @@ CONFIG.pagina = async () => {
     <div><button class="btn pri">Salvar e publicar</button></div><p class="mute small" style="margin:0">Salvou, a página já muda. O WhatsApp, o @, o horário e a cor vêm de Dados do negócio.</p></form></div>`;
 };
 CONFIG.equipe = async () => {
-  const [eq, cv] = await Promise.all([rpc('equipe_listar', { _negocio: N() }), q(sb.from('convites').select('*').eq('negocio_id', N()).is('aceito_em', null).order('criado_em'))]);
-  const link = c => `${location.origin}${location.pathname}?convite=${c.codigo}&email=${encodeURIComponent(c.email)}`;
-  return `<div class="card"><div class="ch"><h2>Quem entra neste negócio</h2></div><div class="lista">${eq.map(e => `<div class="li"><div class="av">${esc(ini(e.nome || e.email))}</div><div class="grow">${esc(e.nome || e.email)}<div class="mute small">${esc(e.email)}</div></div><span class="pill">${esc(e.papel)}</span><button class="btn sm perigo" data-tirar="${e.user_id}">Tirar</button></div>`).join('') || '<div class="vazio">Ninguém ainda.</div>'}</div></div>
-  ${cv.length ? `<div class="card"><div class="ch"><h2>Convites esperando</h2></div><div class="lista">${cv.map(c => `<div class="li"><div class="grow">${esc(c.email)}<div class="mute small">${esc(c.papel)} · ${esc(quando(c.criado_em))}</div></div><button class="btn sm" data-copiar="${esc(link(c))}">${ic('copy')}Copiar link</button><a class="btn sm wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Seu acesso ao sistema: ' + link(c))}">${ic('wa')}</a><button class="btn sm perigo" data-cvdel="${c.id}">Cancelar</button></div>`).join('')}</div></div>` : ''}
-  <div class="card cp"><h2>Convidar</h2><form class="form" id="fconv" style="margin-top:12px"><div class="g2"><label class="fld">E-mail<input type="email" name="email" required></label><label class="fld">Papel<select name="papel"><option value="dono">Dono</option><option value="equipe">Equipe</option></select></label></div>
-    <div><button class="btn pri">Criar convite</button></div><p class="mute small" style="margin:0">Gera um link. Mande pra pessoa: ela cria a senha e já entra só neste negócio.</p></form></div>`;
+  // Dono do sistema (16/12/2026): sem convite. O administrador cria o e-mail e a senha e troca quando quiser.
+  const eq = await rpc('equipe_listar', { _negocio: N() });
+  return `<div class="card"><div class="ch"><h2>Quem entra neste negócio</h2></div><div class="lista">${eq.map(e => `<div class="li" style="flex-wrap:wrap"><div class="av">${esc(ini(e.nome || e.email))}</div><div class="grow">${esc(e.nome || e.email)}<div class="mute small">${esc(e.email)}</div></div><span class="pill">${esc(e.papel)}</span><button class="btn sm" data-lgabrir="${e.user_id}">Trocar senha ou e-mail</button><button class="btn sm perigo" data-tirar="${e.user_id}">Tirar</button>
+    <form class="form" data-lgform="${e.user_id}" hidden style="width:100%;margin-top:10px"><div class="g2"><label class="fld">E-mail novo (deixe vazio pra manter)<input type="email" name="email" placeholder="${esc(e.email)}" autocomplete="off"></label><label class="fld">Senha nova (deixe vazio pra manter)<input type="text" name="senha" minlength="6" autocomplete="off"></label></div><div><button class="btn pri">Salvar</button></div></form></div>`).join('') || '<div class="vazio">Ninguém ainda. Crie o login do dono abaixo.</div>'}</div></div>
+  <div class="card cp"><h2>Criar login</h2><form class="form" id="flogin" style="margin-top:12px"><div class="g2"><label class="fld">Nome<input name="nome" autocomplete="off"></label><label class="fld">Papel<select name="papel"><option value="dono">Dono</option><option value="equipe">Equipe</option></select></label></div>
+    <div class="g2"><label class="fld">E-mail<input type="email" name="email" required autocomplete="off"></label><label class="fld">Senha<input type="text" name="senha" required minlength="6" autocomplete="off"></label></div>
+    <div><button class="btn pri">Criar login</button></div><p class="mute small" style="margin:0">Você define o e-mail e a senha. Com eles a pessoa entra no painel e na extensão do WhatsApp. Se o e-mail já tiver conta, a senha é trocada pela nova.</p></form></div>`;
 };
 
 /* ───────── ações (depois de desenhar) ───────── */
@@ -774,6 +776,7 @@ function depois(tela) {
       if (d.rdel) { if (!confirm('Apagar essa mensagem automática?')) return; await q(sb.from('mensagens_regras').delete().eq('id', +d.rdel)); aviso('Apagada.'); return render(); }
       if (d.tirar) { if (!confirm('Tirar essa pessoa do negócio?')) return; await q(sb.from('membros').delete().eq('negocio_id', N()).eq('user_id', d.tirar)); aviso('Tirada.'); return render(); }
       if (d.cvdel) { await q(sb.from('convites').delete().eq('id', +d.cvdel)); aviso('Convite cancelado.'); return render(); }
+      if (d.lgabrir) { const f = $(`[data-lgform="${d.lgabrir}"]`); if (f) { f.hidden = !f.hidden; if (!f.hidden) f.querySelector('input').focus(); } return; }
     } catch (e) { b.disabled = false; aviso(msgErro(e), true); }
   };
   pg.onchange = async ev => { const el = ev.target, d = el.dataset;
@@ -830,7 +833,10 @@ function depois(tela) {
     const salvo = id ? (await q(sb.from('automacoes').update(linha).eq('id', id).select().single())) : (await q(sb.from('automacoes').insert(linha).select().single()));
     try { await zernio('automacao_salvar', { id: salvo.id }); S.cache.autoEd = null; aviso('Salva e ligada no Instagram.'); } catch (e) { aviso(msgErro(e), true); }
     render(); });
-  form('#fconv', async f => { await q(sb.from('convites').insert({ negocio_id: N(), email: f.email.value.trim().toLowerCase(), papel: f.papel.value })); aviso('Convite criado. Copie o link e mande pra pessoa.'); render(); });
+  form('#flogin', async f => { await rpc('admin_login_criar', { _negocio: N(), _email: f.email.value.trim(), _senha: f.senha.value, _nome: f.nome.value.trim() || null, _papel: f.papel.value }); aviso('Login criado: ' + f.email.value.trim().toLowerCase() + '. Use esse e-mail e senha no painel e na extensão.'); render(); });
+  document.querySelectorAll('[data-lgform]').forEach(fr => { fr.onsubmit = async ev => { ev.preventDefault(); const b = fr.querySelector('button'); const em = fr.email.value.trim(), se = fr.senha.value;
+    if (!em && !se) return aviso('Preencha o e-mail novo ou a senha nova.', true);
+    b.disabled = true; try { await rpc('admin_login_mudar', { _negocio: N(), _user: fr.dataset.lgform, _email: em || null, _senha: se || null }); aviso(se ? 'Senha trocada.' + (em ? ' E-mail trocado.' : '') : 'E-mail trocado.'); render(); } catch (e) { aviso(msgErro(e), true); b.disabled = false; } }; });
 }
 async function linksExtensao() {
   const e = $('#bext-exe'); if (!e) return;
