@@ -211,7 +211,7 @@ async function render() {
     catch (e) { html = `<div class="aviso r">${esc(msgErro(e))}</div>`; }
     if (meu !== renderN) return;
     $('.pg').innerHTML = html; depois(tela); btLigar();
-    if (tela === 'painel') { cvTalvez(); cvApontar(); }
+    if (tela === 'base') { cvNaBase(); cvApontar(); }
     return;
   }
   // fora de um negócio: lista
@@ -441,7 +441,7 @@ TELAS.painel = async () => {
   }).join('');
   const hoje = (r.agenda_hoje || []).map(a => `<div class="li"><b style="width:52px">${esc(a.hora)}</b><div class="grow">${esc(a.titulo)}<div class="mute small">${esc(a.cliente || '')}</div></div></div>`).join('');
   const niver = (r.aniversarios || []).map(a => `<a class="li" href="#/n/${N()}/clientes/${a.id}"><div class="av">${esc(ini(a.nome))}</div><div class="grow">${esc(a.nome)}<div class="mute small">Faz aniversário hoje</div></div></a>`).join('');
-  return `
+  return `${cvAviso(cv)}
   <div class="g4">
     <div class="card kpi"><b>${r.conversas_hoje || 0}</b><span>atendimentos hoje</span></div>
     <div class="card kpi"><b>${r.ia_resolveu || 0}</b><span>a atendente resolveu sozinha</span></div>
@@ -456,8 +456,7 @@ TELAS.painel = async () => {
       <div class="envio"><input id="ens" placeholder="O que a atendente precisa saber?" autocomplete="off"><button class="btn pri" data-ens aria-label="Ensinar">${ic('send')}</button></div>
       <div class="row small mute" style="margin-top:12px"><span>Extensão no PC: ${pcOk ? '<span class="pill g">ligada</span>' : '<span class="pill r">desligada</span>'}</span>
       ${posts.length ? `<a class="pill a" href="#/n/${N()}/posts">${posts.length} post${posts.length > 1 ? 's' : ''} pra aprovar</a>` : ''}
-      <span>Aprendeu ${r.aprendeu_semana || 0} coisa${r.aprendeu_semana === 1 ? '' : 's'} na semana</span></div>
-      <div style="margin-top:12px">${cvBotao(cv)}</div></div>
+      <span>Aprendeu ${r.aprendeu_semana || 0} coisa${r.aprendeu_semana === 1 ? '' : 's'} na semana</span></div></div>
   </div>`;
 };
 
@@ -670,7 +669,7 @@ TELAS.base = async () => {
   ]);
   S.cache.cv = cv;
   const ed = S.cache.baseEd;
-  return `<div class="card cp"><h2>Ensine a atendente</h2><p class="mute small" style="margin:4px 0 0">Escreva do jeito que você explicaria pra uma pessoa nova da equipe.</p>
+  return `<div id="cv"></div><div class="card cp"><h2>Ensine a atendente</h2><p class="mute small" style="margin:4px 0 0">Escreva do jeito que você explicaria pra uma pessoa nova da equipe.</p>
     <div class="envio"><input id="ens" placeholder="Ex.: A avaliação é grátis e dura 30 minutos." autocomplete="off"><button class="btn pri" data-ens aria-label="Ensinar">${ic('send')}</button></div>
     <div style="margin-top:12px">${cvBotao(cv)}</div></div>
   <div class="card"><div class="ch"><h2>O que a atendente sabe</h2><span class="mute small">${ins.length}</span></div><div class="lista">
@@ -2016,10 +2015,11 @@ CONFIG.equipe = async () => {
 };
 
 /* ═════════ Conversa inicial (dono, 16/12/2026): a atendente conhece o negócio ═════════
-   Na 1ª vez que o dono entra no Painel, um popup puxa papo: uma pergunta por vez, de acordo com o tipo de negócio
+   Mora na tela "Base da atendente" (dono, 16/12/2026: nada de popup no Painel); o Painel só mostra um aviso com o botão
+   "Configurar", que leva pra lá com a conversa aberta. Uma pergunta por vez, de acordo com o tipo de negócio
    (CV_KITS; ramo fora da lista cai nas perguntas gerais, já falando o nome do ramo). O que o sistema já sabe, ela só
    confirma. No fim mostra as regras, grava em `instrucoes` e aponta o "Ensine a atendente". Não depende do PC nem da
-   extensão. Fica em `conversa_inicial`: sem linha = negócio novo (abre sozinha); pausada/pronta/dispensada = só no botão. */
+   extensão. Fica em `conversa_inicial`: sem linha = negócio novo (aviso no Painel); dispensada = tocou em "Agora não"; pronta = já fez. */
 // [nome no botão, como reconhecer (sem acento), serviços, preço, 3 perguntas do ramo [assunto, pergunta, exemplo]]
 const CV_KITS = [
   ['Oficina ou carro', /automotiv|oficina|mecanic|lava.?(jato|rapido)|funilaria|pneu|auto.?center/, ['Que serviços vocês fazem aí na oficina, e em que tipo de carro ou moto?', 'Ex.: revisão, freio, suspensão; carro nacional'], ['Orçamento: eu posso passar algum preço ou precisa ver o carro antes?', 'Ex.: só depois de avaliar; a avaliação é grátis'], [
@@ -2123,14 +2123,29 @@ const CV_OK = ['Boa, anotei.', 'Entendi!', 'Show, já guardei.', 'Perfeito.', 'A
 const CV_PULA = ['Sem problema, vamos pra próxima.', 'Tranquilo, depois você me conta.'];
 const cvRosto = (cl = '') => `<span class="cv-rosto ${cl}" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="23"/><g class="o"><ellipse cx="17" cy="21" rx="2.6" ry="3.6"/><ellipse cx="31" cy="21" rx="2.6" ry="3.6"/></g><path d="M15.5 29.5c2.4 3.6 5.3 5 8.500 5s6.100-1.400 8.500-5"/></svg></span>`;
 
-// Botão que fica nos cartões "Ensine a atendente" (Painel e Base)
+// Botão do cartão "Ensine a atendente", na Base
 function cvBotao(l) {
-  const n = (l?.respostas || []).length, s = l?.situacao;
-  const t = !l ? 'Fazer a conversa inicial' : ['andando', 'pausada'].includes(s) ? (n ? `Continuar a conversa inicial (${n} de 12)` : 'Fazer a conversa inicial') : 'Refazer a conversa inicial';
-  return `<button class="btn sm" data-cvabre="${s === 'pronta' ? 'refaz' : ''}">${t}</button>`;
+  const n = (l?.respostas || []).length;
+  return `<button class="btn sm" data-cvabre="${l?.situacao === 'pronta' ? 'refaz' : ''}">${l?.situacao === 'pronta' ? 'Refazer a configuração' : n ? `Continuar a configuração (${n} de 12)` : 'Configurar a atendente'}</button>`;
 }
-// Chamado depois de desenhar o Painel: abre sozinha só pro dono, em negócio que ainda não conversou
-function cvTalvez() { const l = S.cache.cv; if (S.papel === 'dono' && !CV && (!l || l.situacao === 'andando')) void cvAbrir(false); }
+// Aviso do Painel: some quando termina ou no "Agora não" (o botão continua na Base)
+function cvAviso(l) {
+  if (S.papel === 'equipe' || ['pronta', 'dispensada'].includes(l?.situacao)) return '';
+  const n = (l?.respostas || []).length;
+  return `<div class="card cv-aviso">${cvRosto()}<div class="grow"><h2>${n ? 'Falta terminar de configurar a sua atendente' : 'Configure a inteligência da sua atendente'}</h2><p>${n ? `Você já respondeu ${n} de 12 perguntas. Ela continua de onde parou.` : 'Responda umas perguntinhas sobre o seu negócio e ela atende os clientes do seu jeito.'}</p></div>
+    <div class="row"><button class="btn" data-cvdepois>Agora não</button><button class="btn pri" data-cvir>${n ? 'Continuar' : 'Configurar'}</button></div></div>`;
+}
+// Depois de desenhar a Base: a tela pode ter sido redesenhada com a conversa aberta, então põe de volta
+function cvNaBase() {
+  if (CV?.linha) return cvMontar(); if (CV) return;
+  const l = S.cache.cv, pediu = S.cache.cvIr; S.cache.cvIr = false;
+  if (pediu || (S.papel !== 'equipe' && (!l || l.situacao === 'andando'))) void cvAbrir(false);
+}
+function cvMontar(foco) {
+  const d = document.getElementById('cv'); if (!d || !CV) return;
+  d.innerHTML = '<div class="card cv" role="region" aria-label="Configuração da atendente"></div>';
+  d.onclick = ev => { ev.stopPropagation(); void cvClique(ev); }; d.onkeydown = cvTecla; cvDesenhar(foco);
+}
 async function cvAbrir(refaz) {
   if (CV) return; const meu = CV = { neg: N(), hash: location.hash, fase: 'chat', ins: [], rascunho: null };
   try {
@@ -2143,20 +2158,18 @@ async function cvAbrir(refaz) {
     if (CV !== meu) return;
     if (CV.linha.respostas.length >= cvPassos(CV.linha).length) cvIrResumo();
   } catch (e) { if (CV === meu) CV = null; return aviso(msgErro(e), true); }
-  const d = document.createElement('div'); d.className = 'cv-fundo'; d.id = 'cv'; d.innerHTML = '<div class="cv" role="dialog" aria-modal="true" aria-label="Conversa inicial com a atendente"></div>';
-  document.body.appendChild(d); d.addEventListener('click', cvClique); d.addEventListener('keydown', cvTecla);
-  cvDesenhar();
+  cvMontar(true); document.getElementById('cv')?.scrollIntoView({ block: 'nearest' });
 }
 async function cvGravar(m) {
   const n = { ...CV.linha, ...m, negocio_id: CV.neg }, neg = CV.neg;
   await q(sb.from('conversa_inicial').upsert({ negocio_id: neg, situacao: n.situacao, respostas: n.respostas, anteriores: n.anteriores || {}, atualizado_em: new Date().toISOString() }, { onConflict: 'negocio_id' }));
   if (CV?.neg === neg) CV.linha = n; S.cache.cv = n;
 }
-function cvSoltar() { if (!CV) return; clearTimeout(CV.tempo); CV = null; document.getElementById('cv')?.remove(); }
+function cvSoltar() { if (!CV) return; clearTimeout(CV.tempo); CV = null; const d = document.getElementById('cv'); if (d) d.innerHTML = ''; }
 async function cvFechar() {
   if (!CV || CV.gravando) return; const acabou = CV.fase === 'fim';
   if (!acabou) { try { await cvGravar({ situacao: 'pausada' }); } catch { /* sem internet: fecha assim mesmo, as respostas já estão salvas */ } }
-  cvSoltar(); if (!acabou) aviso('Paramos por aqui. Pra continuar, use o botão em "Ensine a atendente".'); render();
+  cvSoltar(); if (!acabou) aviso('Paramos por aqui. Pra continuar, é só tocar em "Continuar a configuração".'); render();
 }
 function cvIrResumo() {
   const l = CV.linha;
@@ -2166,11 +2179,11 @@ function cvIrResumo() {
     .map(({ k, p, r }) => ({ k, texto: `${p.assunto}: ${r.replace(/\s*\n+\s*/g, '; ')}` }));
   CV.fase = 'resumo';
 }
-function cvDesenhar() {
+function cvDesenhar(foco = true) {
   const box = document.querySelector('#cv .cv'); if (!box || !CV) return;
   box.innerHTML = CV.fase === 'chat' ? cvChat() : CV.fase === 'resumo' ? cvResumo() : cvFim();
-  const t = box.querySelector('#cv-txt'); if (t) { const cresce = () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 130) + 'px'; }; t.oninput = cresce; cresce(); if (window.innerWidth > 860) t.focus(); }
-  else box.querySelector('.cv-foco')?.focus();
+  const t = box.querySelector('#cv-txt'); if (t) { const cresce = () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 130) + 'px'; }; cresce(); t.oninput = () => { CV.rascunho = t.value; cresce(); }; if (foco && window.innerWidth > 860) t.focus({ preventScroll: true }); }
+  else if (foco) box.querySelector('.cv-foco')?.focus({ preventScroll: true });
   const m = box.querySelector('.cv-msgs'); if (m) m.scrollTop = CV.fase === 'chat' ? m.scrollHeight : 0;
 }
 const cvTopo = (sub, pct) => `<div class="cv-top">${cvRosto(CV.pensa ? 'pensa' : '')}<div class="grow"><b>Sua atendente</b><small>${sub}</small></div>${CV.fase === 'fim' ? '' : `<button class="btn sm" data-cvx>Continuar depois</button>`}</div><div class="cv-barra"><i style="width:${pct}%"></i></div>`;
@@ -2200,7 +2213,7 @@ function cvFim() {
   const n = CV.salvas;
   return `<div class="cv-confete" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--i:${i};--x:${(i * 37) % 100}%"></i>`).join('')}</div><div class="cv-final">${cvRosto('feliz')}
     <h2>${n ? 'Anotei tudo!' : 'Tudo certo!'}</h2><p>${n ? `Guardei ${n} regra${n > 1 ? 's' : ''} do seu negócio e já vou usar nas próximas respostas.` : 'Vou atender com o que eu já sabia do seu negócio.'}</p>
-    <p>Se quiser me ensinar mais alguma coisa, é só escrever em <b>Ensine a atendente</b>, aqui no Painel. Tudo o que eu sei fica em <b>Base da atendente</b>, no menu.</p>
+    <p>Se quiser me ensinar mais alguma coisa, é só escrever em <b>Ensine a atendente</b>, logo aqui embaixo. Esse campo também fica no Painel.</p>
     <div class="row"><button class="btn pri cv-foco" data-cvmostra>Me mostra onde fica</button><button class="btn" data-cvfim>Fechar</button></div></div>`;
 }
 async function cvResponder(r, conf) {
@@ -2238,14 +2251,11 @@ async function cvClique(ev) {
         return { k: p.k, p: p.pergunta, r: r ? (r.texto.startsWith(pre) ? r.texto.slice(pre.length) : r.texto) : a?.conf ? a.r : null, ...(a?.conf && !r ? { conf: a.conf } : {}) }; }) });
       S.cache.cv = await rpc('conversa_inicial_concluir', { _negocio: CV.neg, _regras: regras.map(x => x.texto), _tirar: tirar }); if (CV !== meu) return; CV.salvas = regras.length; CV.fase = 'fim'; }
     catch (e) { aviso(msgErro(e), true); } finally { meu.gravando = false; b.disabled = false; }
-    if (CV === meu && CV.fase === 'fim') cvDesenhar(); return; }
-  if (d.cvmostra !== undefined) { cvSoltar(); S.cache.cvMostra = true; return vai(`#/n/${N()}/painel`); }
+    if (CV === meu && CV.fase === 'fim') await render(); return; } // redesenha: as regras novas já aparecem na lista
+  if (d.cvmostra !== undefined) { cvSoltar(); S.cache.cvMostra = true; return render(); }
 }
 function cvTecla(ev) {
-  if (ev.key === 'Escape') { ev.preventDefault(); return void cvFechar(); }
-  if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && ev.target.id === 'cv-txt') { ev.preventDefault(); return document.querySelector('#cv [data-cvenvia]')?.click(); }
-  if (ev.key === 'Tab') { const f = [...document.querySelectorAll('#cv button:not(:disabled),#cv textarea')]; if (!f.length) return; const a = document.activeElement;
-    if (ev.shiftKey && a === f[0]) { ev.preventDefault(); f.at(-1).focus(); } else if (!ev.shiftKey && a === f.at(-1)) { ev.preventDefault(); f[0].focus(); } }
+  if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && ev.target.id === 'cv-txt') { ev.preventDefault(); document.querySelector('#cv [data-cvenvia]')?.click(); }
 }
 // "Me mostra onde fica": rola até o cartão e dá uma piscada nele
 function cvApontar() { if (!S.cache.cvMostra) return; S.cache.cvMostra = false; const i = document.getElementById('ens'), c = i?.closest('.card'); if (!c) return;
@@ -2264,6 +2274,9 @@ function depois(tela) {
         b.disabled = true; await rpc('pergunta_responder', { _id: +d.resp, _resposta: t, _ensinar: $('#en_' + d.resp).checked }); S.abertos.delete(d.resp); aviso('Respondido. Sai pro cliente pelo WhatsApp com o PC ligado.'); return render(); }
       if (d.ign) { await q(sb.from('perguntas').update({ status: 'descartada' }).eq('id', +d.ign)); ofereceDesfazer('Pergunta ignorada.', () => q(sb.from('perguntas').update({ status: 'aberta' }).eq('id', +d.ign))); return render(); }
       if (d.ens !== undefined) { const i = $('#ens'), t = i.value.trim(); if (!t) return; b.disabled = true; await q(sb.from('instrucoes').insert({ negocio_id: N(), texto: t })); i.value = ''; aviso('Entrou na base da atendente.'); return render(); }
+      if (d.cvir !== undefined) { S.cache.cvIr = true; return vai(`#/n/${N()}/base`); }
+      if (d.cvdepois !== undefined) { b.disabled = true; const l = S.cache.cv || cvVazia(), m = { negocio_id: N(), situacao: 'dispensada', respostas: l.respostas || [], anteriores: l.anteriores || {} };
+        await q(sb.from('conversa_inicial').upsert(m, { onConflict: 'negocio_id' })); aviso('Sem problema. Quando quiser, é em "Base da atendente", no menu.'); return render(); }
       if (d.cvabre !== undefined) return await cvAbrir(d.cvabre === 'refaz');
       if (d.ined !== undefined) { S.cache.baseEd = d.ined ? +d.ined : null; return render(); }
       if (d.insalva) { const t = $('#ed_' + d.insalva).value.trim(); if (!t) return; await q(sb.from('instrucoes').update({ texto: t }).eq('id', +d.insalva)); S.cache.baseEd = null; aviso('Salvo.'); return render(); }
