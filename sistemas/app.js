@@ -1843,7 +1843,7 @@ CONFIG.instagram = async () => {
       <div class="row"><button class="btn sm" type="button" data-zconectar>Conferir de novo</button></div></div>` : ''}
     <form class="form" id="fzernio" style="margin-top:12px"><label class="fld">Chave do Zernio do cliente<input type="password" name="chave" autocomplete="off" placeholder="${r.chave_salva ? 'Já tem uma chave salva. Cole outra pra trocar.' : 'Cole a chave aqui'}" required minlength="20"><small>Fica guardada fechada. Nem você nem o cliente conseguem ler de volta; só o servidor usa.</small></label><div><button class="btn pri">Salvar chave</button></div></form></div>`;
 };
-const TAREFA_POSTS = 'Todo dia: use o conector do sistema. Chame contexto_do_negocio e siga as instruções que vêm nele: refaça primeiro os posts com ajuste pedido, depois faça os posts pedidos, e deixe sempre 4 posts prontos pra aprovar.';
+const TAREFA_POSTS = 'Todo dia: use o conector do sistema. Chame contexto_do_negocio e siga as instruções que vêm nele: refaça primeiro os posts com ajuste pedido, depois faça os posts pedidos, e siga a meta da semana: 3 posts por semana, sempre 1 deles carrossel.';
 const TAREFA_CONCORRENTES = 'Toda segunda-feira: use o conector do sistema. Chame contexto_do_negocio, comece pelos concorrentes_informados (são os perfis que o dono quer acompanhar, siga o motivo dele), complete até 5 perfis reais da mesma cidade e nicho, veja o post que mais engajou de cada um na semana e grave com salvar_concorrentes, com uma ideia de post pra cada.';
 CONFIG.claude = async () => {
   const st = await rpc('conector_situacao', { _negocio: N() });
