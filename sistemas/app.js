@@ -524,10 +524,11 @@ async function postsIA() {
   const grupos = [['criando', 'Pedidos pro Claude (ele faz e manda pra aprovar)'], ['aprovar', 'Esperando você aprovar'], ['ajustando', 'Pedido de ajuste (o Claude refaz)'], ['agendado', 'Agendados'], ['publicado', 'Publicados'], ['erro', 'Com erro']];
   const amanha = new Date(Date.now() + 864e5); const am = new Date(amanha.getTime() - amanha.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   const card = p => { const img = Array.isArray(p.midias) ? p.midias[0] : null; const espera = p.status === 'aprovar' || p.status === 'agendado';
-    return `<div class="card post">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}<div class="cp"><div class="row"><span class="pill">${esc(p.tipo)}${Array.isArray(p.midias) && p.midias.length > 1 ? ' · ' + p.midias.length + ' cards' : ''}</span><span class="mute small">${esc(dataBR(p.dia + 'T12:00'))} ${esc(String(p.hora).slice(0, 5))}</span></div>
-      <b>${esc(p.titulo)}</b><div class="small" style="white-space:pre-wrap">${esc(p.legenda)}</div>${p.ajuste ? `<div class="aviso">Ajuste pedido: ${esc(p.ajuste)}</div>` : ''}${p.erro ? `<div class="aviso r">${esc(p.erro)}</div>` : ''}
+    const leg = String(p.legenda || ''), curta = leg.length > 110 ? leg.slice(0, 110).replace(/\s+\S*$/, '') + '...' : '';
+    return `<div class="card post ${p.tipo === 'stories' ? 'vert' : ''}">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}<div class="cp"><div class="row"><span class="pill">${esc(p.tipo)}${Array.isArray(p.midias) && p.midias.length > 1 ? ' · ' + p.midias.length + ' cards' : ''}</span><span class="mute small">${esc(dataBR(p.dia + 'T12:00'))} ${esc(String(p.hora).slice(0, 5))}</span></div>
+      <b>${esc(p.titulo)}</b><div class="small post-leg">${curta ? `<span class="lc">${esc(curta)}</span><span class="lt" hidden>${esc(leg)}</span> <button type="button" class="lnk" data-lermais>ler mais</button>` : esc(leg)}</div>${p.ajuste ? `<div class="aviso">Ajuste pedido: ${esc(p.ajuste)}</div>` : ''}${p.erro ? `<div class="aviso r">${esc(p.erro)}</div>` : ''}
       ${espera ? `<div class="g2"><input type="date" id="pd_${p.id}" value="${esc(p.status === 'agendado' ? p.dia : (p.dia >= hojeISO() ? p.dia : am))}"><input type="time" id="ph_${p.id}" value="${esc(String(p.hora).slice(0, 5))}"></div>
-      <div class="row"><label class="chk small"><input type="checkbox" id="pi_${p.id}" ${p.redes?.instagram !== false ? 'checked' : ''}> Instagram</label><label class="chk small"><input type="checkbox" id="pt_${p.id}" ${p.redes?.tiktok ? 'checked' : ''}> TikTok</label></div>
+      <div class="row"><label class="chk small"><input type="checkbox" id="pi_${p.id}" ${p.redes?.instagram !== false ? 'checked' : ''}> Instagram</label>${(S.neg.redes || {}).tiktok_account_id ? `<label class="chk small"><input type="checkbox" id="pt_${p.id}" ${p.redes?.tiktok ? 'checked' : ''}> TikTok</label>` : `<label class="chk small off" title="Conecte o TikTok no Zernio pra postar lá também"><input type="checkbox" id="pt_${p.id}" disabled> TikTok (não conectado)</label>`}</div>
       <button class="btn pri" data-paprova="${p.id}">${p.status === 'agendado' ? 'Mudar dia e hora' : 'Aprovar e agendar'}</button>
       <div class="envio" style="margin-top:0"><input id="pa_${p.id}" placeholder="O que mudar?"><button class="btn" data-pajuste="${p.id}">Pedir ajuste</button></div>` : ''}${['criando', 'aprovar', 'ajustando', 'erro'].includes(p.status) && !p.zernio_post_id ? `<button class="btn" data-preprova="${p.id}">Reprovar</button>` : ''}</div></div>`; };
   const corpo = grupos.map(([k, t]) => { const l = ps.filter(p => p.status === k); return l.length ? `<h2>${t} <span class="mute small">${l.length}</span></h2><div class="posts">${l.map(card).join('')}</div>` : ''; }).join('');
@@ -568,13 +569,12 @@ async function ppTela() {
   if (!(S.neg.redes || {}).instagram_account_id) return `<div class="card"><div class="vazio">Conecte o Instagram em Ajustes pra ver os posts do perfil e os números de cada um.</div></div>`;
   const { de, ate } = ppPeriodo(st.per, st.de, st.ate);
   const barra = `<div class="pp-barra"><div class="pp-pers">${PP_PER.map(([k, t]) => `<button class="pp-per ${st.per === k ? 'on' : ''}" data-pp-per="${k}">${t}</button>`).join('')}<button class="pp-per ${st.per === 'outro' ? 'on' : ''}" data-pp-per="outro">Escolher datas</button></div>
-    ${st.per === 'outro' ? `<div class="pp-datas"><input type="date" id="pp-de" value="${esc(de || '')}"><span class="mute small">até</span><input type="date" id="pp-ate" value="${esc(ate || hojeISO())}"><button class="btn" data-pp-aplica>Ver</button></div>` : ''}
-    <button class="btn" data-pp-atual title="Ler de novo do Instagram">Atualizar</button></div>`;
+    ${st.per === 'outro' ? `<div class="pp-datas"><input type="date" id="pp-de" value="${esc(de || '')}"><span class="mute small">até</span><input type="date" id="pp-ate" value="${esc(ate || hojeISO())}"><button class="btn" data-pp-aplica>Ver</button></div>` : ''}</div>`;
   if (st.per === 'outro' && !(de && ate)) return barra + '<div class="card"><div class="vazio">Escolha as duas datas e clique em Ver.</div></div>';
   let D;
   try { D = await ppCarregar(false); } catch (e) { return barra + `<div class="aviso r">${esc(msgErro(e))}</div>`; }
   const itens = D.itens || [], com = itens.filter(p => p.n);
-  const quando = `<div class="mute small pp-lido">Período: ${esc(dataBR(D.de + 'T12:00'))} a ${esc(dataBR(D.ate + 'T12:00'))}${D.lido_em ? ' · lido às ' + new Date(D.lido_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''}</div>`;
+  const quando = `<div class="mute small pp-lido">Período: ${esc(dataBR(D.de + 'T12:00'))} a ${esc(dataBR(D.ate + 'T12:00'))}${D.lido_em ? ' · lido às ' + new Date(D.lido_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''} · <button type="button" class="lnk" data-pp-atual>Atualizar agora</button></div>`;
   if (!itens.length) return barra + quando + `<div class="card"><div class="vazio">Nenhum post publicado nesse período. Escolha um período maior.</div></div>`;
   const soma = k => com.reduce((a, p) => a + (p.n[k] || 0), 0), med = k => com.length ? soma(k) / com.length : 0;
   const media = { views: med('views'), curtidas: med('curtidas'), comentarios: med('comentarios'), salvos: med('salvos'), compart: med('compart'), seguiram: med('seguiram') };
@@ -594,7 +594,7 @@ async function ppTela() {
   // Melhor post + recomendação do Claude
   const m = melhor.n, lin = (v, t, k) => v == null ? '' : `<div class="pp-m"><b>${fN(v)}</b><span>${t}</span>${ppVezes(v, media[k])}</div>`;
   const rec = await ppRecomendacao(melhor, ord, media, D);
-  const topo = `<div class="card pp-melhor"><a class="pp-melhor-img" href="${esc(melhor.url || '#')}" target="_blank" rel="noopener">${ppThumb(melhor)}<span class="pp-badge">${PP_TIPO[melhor.tipo] || ''}</span></a>
+  const topo = `<div class="card pp-melhor"><a class="pp-melhor-img ${melhor.tipo === 'reels' || melhor.tipo === 'video' ? 'vert' : ''}" href="${esc(melhor.url || '#')}" target="_blank" rel="noopener">${ppThumb(melhor)}<span class="pp-badge">${PP_TIPO[melhor.tipo] || ''}</span></a>
     <div class="pp-melhor-txt"><span class="pp-tag">Melhor post do período</span><div class="mute small">${esc(dataBR(melhor.quando))}${melhor.url ? ` · <a href="${esc(melhor.url)}" target="_blank" rel="noopener">abrir no Instagram</a>` : ''}</div>
       ${melhor.legenda ? `<p class="pp-leg">${esc(melhor.legenda.slice(0, 180))}${melhor.legenda.length > 180 ? '...' : ''}</p>` : ''}
       <div class="pp-ms">${lin(m.views, 'visualizações', 'views')}${lin(m.curtidas, 'curtidas', 'curtidas')}${lin(m.comentarios, 'comentários', 'comentarios')}${lin(m.salvos, 'salvaram', 'salvos')}${lin(m.compart, 'mandaram pra alguém', 'compart')}${lin(m.seguiram, 'seguiram', 'seguiram')}</div>
@@ -608,7 +608,7 @@ function ppGrade(itens, st, media) {
   const top3 = new Set([...itens].filter(p => p.n).sort((a, b) => ppPontos(b.n) - ppPontos(a.n)).slice(0, 3).map(p => p.id));
   const mini = (v, t) => `<span title="${t}"><b>${fN(v)}</b> ${t}</span>`;
   return `<div class="row pp-lista-top"><h2>Todos os posts <span class="mute small">${itens.length}</span></h2><label class="pp-ord">Ordenar<select id="pp-ord">${PP_ORD.map(([v, t]) => `<option value="${v}" ${k === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
-  <div class="pp-grade">${ord.map(p => `<a class="card pp-card" href="${esc(p.url || '#')}" target="_blank" rel="noopener">
+  <div class="pp-grade">${ord.map(p => `<a class="card pp-card ${p.tipo === 'reels' || p.tipo === 'video' ? 'vert' : ''}" href="${esc(p.url || '#')}" target="_blank" rel="noopener">
     <div class="pp-ft">${ppThumb(p)}<span class="pp-badge">${PP_TIPO[p.tipo] || ''}</span>${top3.has(p.id) ? '<span class="pp-top">Top 3</span>' : ''}</div>
     <div class="pp-cc"><div class="pp-big"><b>${p.n ? fN(p.n[mk]) : '–'}</b><span>${nome}</span>${p.n ? ppVezes(p.n[mk], media[mk]) : ''}</div>
       <div class="pp-bar"><i style="width:${p.n ? Math.max(3, (p.n[mk] || 0) / mx * 100) : 0}%"></i></div>
@@ -1425,6 +1425,7 @@ function depois(tela) {
         if ((S.neg.redes || {}).instagram_account_id) { try { await zernio('post_agendar', { id: +id }); aviso('Aprovado e agendado no Instagram.'); } catch (e) { aviso(msgErro(e), true); } }
         else aviso('Aprovado. Sai quando o Instagram estiver conectado em Configurações.'); return render(); }
       if (d.ppPer !== undefined || d.ppAplica !== undefined || d.ppAtual !== undefined || d.ppRec !== undefined || d.ppCria) return await ppClique(b, d);
+      if (d.lermais !== undefined) { const w = b.closest('.post-leg'), ab = w.querySelector('.lt').hidden; w.querySelector('.lt').hidden = !ab; w.querySelector('.lc').hidden = ab; b.textContent = ab ? 'ler menos' : 'ler mais'; return; }
       if (d.preprova) { if (b.dataset.certeza !== '1') { b.dataset.certeza = '1'; b.textContent = 'Clique de novo pra reprovar'; setTimeout(() => { if (b.isConnected) { b.dataset.certeza = ''; b.textContent = 'Reprovar'; } }, 4000); return; }
         await rpc('post_reprovar', { _id: +d.preprova }); aviso('Post reprovado.'); return render(); }
       if (d.pajuste) { const t = $('#pa_' + d.pajuste).value.trim(); if (!t) return aviso('Diga o que mudar.', true); await rpc('post_pedir_ajuste', { _id: +d.pajuste, _ajuste: t }); aviso('Pedido de ajuste enviado.'); return render(); }
