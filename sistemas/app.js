@@ -7,7 +7,7 @@ const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFz
 const sb = (window.__SB_FALSO__ || window.supabase).createClient(SUPABASE_URL, SUPABASE_ANON);
 
 /* ───────── utilidades ───────── */
-const IC = {dash:"M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",users:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",cal:"M3 5h18v16H3zM3 10h18M8 3v4M16 3v4",book:"M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5",sliders:"M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",ig:"M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zM16 11.4A4 4 0 1 1 12.6 8 4 4 0 0 1 16 11.4M17.5 6.5h.01",layout:"M3 3h18v18H3zM3 9h18M9 21V9",wa:"M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z",send:"M22 2L11 13M22 2l-7 20-4-9-9-4z",back:"M19 12H5M12 19l-7-7 7-7",menu:"M3 6h18M3 12h18M3 18h18",plus:"M12 5v14M5 12h14",x:"M18 6L6 18M6 6l12 12",check:"M20 6L9 17l-5-5",folder:"M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2",out:"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",funil:"M3 4h18l-7 8v6l-4 2v-8z",pen:"M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z",copy:"M9 9h11v11H9zM5 15H4V4h11v1"};
+const IC = {dash:"M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",users:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",cal:"M3 5h18v16H3zM3 10h18M8 3v4M16 3v4",book:"M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5",sliders:"M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",ig:"M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zM16 11.4A4 4 0 1 1 12.6 8 4 4 0 0 1 16 11.4M17.5 6.5h.01",layout:"M3 3h18v18H3zM3 9h18M9 21V9",wa:"M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z",send:"M22 2L11 13M22 2l-7 20-4-9-9-4z",back:"M19 12H5M12 19l-7-7 7-7",menu:"M3 6h18M3 12h18M3 18h18",plus:"M12 5v14M5 12h14",x:"M18 6L6 18M6 6l12 12",check:"M20 6L9 17l-5-5",folder:"M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2",out:"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",funil:"M3 4h18l-7 8v6l-4 2v-8z",pen:"M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z",copy:"M9 9h11v11H9zM5 15H4V4h11v1",raio:"M13 2 3 14h9l-1 8 10-12h-9z"};
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $ = s => document.querySelector(s);
@@ -122,7 +122,7 @@ async function render() {
 function casca(tela, miolo) {
   const n = S.neg, ad = S.admin, m = n?.marca || {};
   const it = (t, icone, nome, extra = '') => `<a href="#/n/${n.id}/${t}" class="${tela === t ? 'on' : ''}">${ic(icone)}${nome}${extra}</a>`;
-  const nome = { painel: 'Painel', clientes: 'Clientes', agenda: 'Agenda', base: 'Base da IA', posts: 'Posts', funil: 'Funil de vendas', config: 'Integração e implantação (só administrador)', instagram: 'Instagram', ajustes: 'Ajustes' }[tela] || '';
+  const nome = { painel: 'Painel', clientes: 'Clientes', agenda: 'Agenda', base: 'Base da IA', posts: 'Posts', funil: 'Funil de vendas', config: 'Integração e implantação (só administrador)', instagram: 'Instagram', ajustes: 'Ajustes', automacao: 'Automação' }[tela] || '';
   return `<div class="app"><aside class="side">
     <div class="marca"><div class="mk">${esc(m.sigla || ini(n?.nome))}</div><div><b>${esc(n?.nome || '')}</b><small>${esc(m.sub || '')}</small></div></div>
     <nav class="nav">
@@ -130,6 +130,7 @@ function casca(tela, miolo) {
       ${it('clientes', 'users', 'Clientes')}
       ${n?.agenda_ligada ? it('agenda', 'cal', 'Agenda') : ''}
       ${it('base', 'book', 'Base da IA')}
+      ${it('automacao', 'raio', 'Automação')}
       ${it('ajustes', 'sliders', 'Ajustes')}
       <div class="lb">Marketing</div>
       ${it('instagram', 'ig', 'Instagram')}
@@ -761,6 +762,300 @@ function cartaoAuto(a) {
     ${a.erro ? `<div class="aviso r small" style="margin-top:8px">${esc(a.erro)}</div>` : ''}</div>`;
 }
 
+/* ═════════ AUTOMAÇÃO (dono, 16/12/2026): fluxos do WhatsApp em quadro de blocos + Direct automático do Instagram ═════════
+   O fluxo é montado aqui como árvore (passos, perguntas com caminhos) e salvo em `fluxos.desenho` já no formato do
+   motor da extensão (gatilho + blocos + ligações). A extensão de todo computador do negócio lê e roda. */
+const FX_TIPOS = [['texto', 'Mensagem'], ['imagem', 'Foto'], ['audio', 'Áudio'], ['video', 'Vídeo'], ['pergunta', 'Pergunta com opções'], ['esperar', 'Esperar'], ['mover', 'Mover de etapa'], ['humano', 'Passar pra você'], ['fim', 'Terminar']];
+const FX_NOME = Object.fromEntries(FX_TIPOS);
+const FX_GATS = [['palavraChave', 'Escrever uma palavra'], ['mensagem', 'Mandar qualquer mensagem'], ['primeiraDoDia', 'Primeira mensagem do dia'], ['primeiraDoContato', 'Primeira vez que fala com você']];
+const FX_IC = { texto: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z', imagem: 'M3 5h18v14H3zM8 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4M21 16l-5-5-9 8', audio: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3', video: 'M3 6h13v12H3zM16 10l5-3v10l-5-3', esperar: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 6v6l4 2', pergunta: 'M9 9a3 3 0 1 1 4 2.8c-.6.3-1 .9-1 1.6V14M12 18h.01', mover: 'M5 12h14M13 6l6 6-6 6', humano: 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M22 11h-6', fim: 'M6 6h12v12H6z', raio: 'M13 2 3 14h9l-1 8 10-12h-9z' };
+const fxIco = t => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${FX_IC[t]}"/></svg>`;
+const fxTip = t => `<span class="fx-tip fx-t-${t}">${fxIco(t)}</span>`;
+const fxId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const fxTempo = m => m >= 1440 ? (m / 1440) + ' dia' + (m >= 2880 ? 's' : '') : m >= 60 ? (m / 60) + ' h' : m + ' min';
+const fxEtapas = () => etapas().map(e => Array.isArray(e) ? e : [e.id || e, e.nome || e]);
+const fxNomeEtapa = id => (fxEtapas().find(e => e[0] === id) || [id, id])[1];
+const fxTxtGat = g => g.tipo === 'palavraChave' ? 'Escreveu ' + ((g.palavras || []).map(x => '"' + x + '"').join(' ou ') || 'uma palavra') : (FX_GATS.find(x => x[0] === g.tipo) || [])[1] || '';
+function fxCada(lista, fn) { for (const p of lista) { fn(p, lista); if (p.tipo === 'pergunta') { p.opcoes.forEach(o => fxCada(o.passos, fn)); fxCada(p.senao, fn); } } }
+function fxAcha(id) { let r = null; fxCada(S.cache.fx.ed.arvore.passos, (p, l) => { if (p.id === id) r = { p, l }; }); return r; }
+function fxLista(k) { const a = S.cache.fx.ed.arvore; if (k === 'raiz') return a.passos; const [id, q] = k.split(':'); const x = fxAcha(id); if (!x) return null; return q === 's' ? x.p.senao : x.p.opcoes[+q.slice(1)]?.passos; }
+function fxNovo(t) {
+  const b = { id: fxId(), tipo: t };
+  if (t === 'texto') b.texto = 'Nova mensagem';
+  if (t === 'pergunta') Object.assign(b, { texto: 'Escreva a pergunta', numerar: true, opcoes: [{ rotulo: 'Opção 1', palavras: [], passos: [] }, { rotulo: 'Opção 2', palavras: [], passos: [] }], senao: [] });
+  if (t === 'imagem' || t === 'audio' || t === 'video') Object.assign(b, { url: '', legenda: '', nomeArquivo: '' });
+  if (t === 'esperar') b.min = 10;
+  if (t === 'mover') b.etapa = (fxEtapas()[1] || fxEtapas()[0] || [''])[0];
+  return b;
+}
+function fxResumo(p) { return { texto: p.texto, imagem: p.url ? (p.legenda || p.nomeArquivo || 'Foto') : 'Falta escolher a foto', audio: p.url ? (p.nomeArquivo || 'Áudio') : 'Falta escolher o áudio', video: p.url ? (p.legenda || p.nomeArquivo || 'Vídeo') : 'Falta escolher o vídeo', esperar: 'Espera ' + fxTempo(p.min), pergunta: p.texto, mover: 'Vai pra etapa ' + fxNomeEtapa(p.etapa), humano: 'A conversa passa pra você', fim: 'O fluxo termina aqui' }[p.tipo] || ''; }
+
+/* Árvore → formato do motor da extensão (o mesmo da Arcano WhatsApp CRM). Lida de trás pra frente: cada lista sabe
+   pra onde ir quando acaba (o passo depois da pergunta), e cada caminho da pergunta emenda nele. */
+function fxCompilar(arv) {
+  const blocos = [{ id: 'g', tipo: 'gatilho' }], ligacoes = [];
+  const liga = (de, para, saida = 'padrao') => { if (de && para) ligacoes.push({ de, para, saida }); };
+  const lista = (l, depois) => { let prox = depois; for (let i = l.length - 1; i >= 0; i--) prox = item(l[i], prox); return prox; };
+  const item = (p, depois) => {
+    const id = p.id;
+    if (p.tipo === 'texto') { blocos.push({ id, tipo: 'texto', dados: { texto: p.texto } }); liga(id, depois); return id; }
+    if (['imagem', 'audio', 'video'].includes(p.tipo)) { blocos.push({ id, tipo: p.tipo, dados: { arquivoUrl: p.url, legenda: p.legenda || '', nomeArquivo: p.nomeArquivo || '' } }); liga(id, depois); return id; }
+    if (p.tipo === 'esperar') { blocos.push({ id, tipo: 'esperar', minutos: Number(p.min) || 1 }); liga(id, depois); return id; }
+    if (p.tipo === 'mover') { blocos.push({ id, tipo: 'moverColuna', dados: { etapa: p.etapa } }); liga(id, depois); return id; }
+    if (p.tipo === 'humano') { blocos.push({ id, tipo: 'passarHumano', dados: {} }); return id; }
+    if (p.tipo === 'fim') { blocos.push({ id, tipo: 'encerrar' }); return id; }
+    if (p.tipo === 'pergunta') {
+      const qr = id + '_r';
+      const txt = p.texto + (p.numerar !== false && p.opcoes.length ? '\n\n' + p.opcoes.map((o, i) => `${i + 1}. ${o.rotulo}`).join('\n') : '');
+      blocos.push({ id, tipo: 'texto', dados: { texto: txt } });
+      blocos.push({ id: qr, tipo: 'quandoResponder', opcoes: p.opcoes.map((o, i) => ({ numero: i + 1, palavras: [o.rotulo, ...(o.palavras || [])].filter(Boolean), saida: 'o' + i })) });
+      liga(id, qr);
+      p.opcoes.forEach((o, i) => liga(qr, lista(o.passos, depois), 'o' + i));
+      liga(qr, lista(p.senao, depois), 'outro');
+      return id;
+    }
+    return depois;
+  };
+  liga('g', lista(arv.passos, null));
+  return { gatilho: { tipo: arv.gatilho.tipo, palavras: arv.gatilho.palavras || [] }, blocos, ligacoes };
+}
+function fxProblemas(arv) {
+  const pr = [];
+  if (arv.gatilho.tipo === 'palavraChave' && !(arv.gatilho.palavras || []).length) pr.push('Falta a palavra que começa o fluxo.');
+  if (!arv.passos.length) pr.push('O fluxo não tem nenhum passo.');
+  fxCada(arv.passos, p => {
+    if ((p.tipo === 'texto' || p.tipo === 'pergunta') && !String(p.texto || '').trim()) pr.push('Tem mensagem vazia.');
+    if (['imagem', 'audio', 'video'].includes(p.tipo) && !p.url) pr.push('Tem ' + FX_NOME[p.tipo].toLowerCase() + ' sem arquivo.');
+    if (p.tipo === 'pergunta' && !p.opcoes.length) pr.push('Tem pergunta sem opção.');
+  });
+  return [...new Set(pr)];
+}
+
+/* ── tela ── */
+TELAS.automacao = async (sub) => {
+  const aba = sub[0] === 'instagram' ? 'ig' : 'wa';
+  const tabs = `<div class="tabsx"><a href="#/n/${N()}/automacao" class="${aba === 'wa' ? 'on' : ''}"><span class="fx-dot wa"></span>WhatsApp</a><a href="#/n/${N()}/automacao/instagram" class="${aba === 'ig' ? 'on' : ''}"><span class="fx-dot ig"></span>Instagram</a></div>`;
+  if (aba === 'ig') return tabs + await fxInstagram();
+  const fluxos = await q(sb.from('fluxos').select('*').eq('negocio_id', N()).order('criado_em'));
+  S.cache.fx = { ...(S.cache.fx || {}), fluxos };
+  if (sub[0] === 'fluxo' && sub[1]) {
+    const f = fluxos.find(x => x.id === sub[1]);
+    if (!f && sub[1] !== 'novo') return tabs + '<div class="aviso r">Esse fluxo não existe mais.</div>';
+    const fx = S.cache.fx;
+    if (!fx.ed || fx.ed.id !== (f?.id || fx.ed.id) || sub[1] === 'novo' && !fx.ed.novo) {
+      fx.ed = f ? { id: f.id, nome: f.nome, ativo: f.ativo, arvore: JSON.parse(JSON.stringify(f.desenho?.arvore || { gatilho: { tipo: 'palavraChave', palavras: [] }, passos: [] })) }
+        : { id: 'fx' + Date.now().toString(36), novo: true, nome: 'Novo fluxo', ativo: false, arvore: { gatilho: { tipo: 'palavraChave', palavras: [] }, passos: [{ ...fxNovo('texto'), texto: 'Oi! Como posso te ajudar?' }] } };
+      fx.sel = null; fx.teste = false; fxSimZera();
+    }
+    return tabs + '<div id="fxed"></div>';
+  }
+  S.cache.fx.ed = null;
+  const ia = S.neg.ia || {}, lig = fluxos.filter(f => f.ativo).length, disp = fluxos.reduce((a, f) => a + f.disparos, 0), fim = fluxos.reduce((a, f) => a + f.terminaram, 0), pas = fluxos.reduce((a, f) => a + f.passaram, 0);
+  return tabs + `<div class="card fx-ia"><div class="grow"><b>Atendimento com IA no WhatsApp</b><div class="mute small">A IA responde as conversas com o robô ligado. Um fluxo roda antes dela quando o gatilho dele bate; quando o fluxo acaba, a IA volta a atender.</div></div><label class="sw"><input type="checkbox" data-fxia="ligada" ${ia.ligada !== false ? 'checked' : ''} aria-label="Atendimento com IA no WhatsApp"><i></i></label></div>
+  <div class="g4"><div class="card kpi"><b>${lig} de ${fluxos.length}</b><span>fluxos ligados</span></div><div class="card kpi"><b>${fN(disp)}</b><span>vezes que dispararam</span></div><div class="card kpi"><b>${disp ? Math.round(fim / disp * 100) + '%' : '–'}</b><span>foram até o fim</span></div><div class="card kpi"><b>${fN(pas)}</b><span>passaram pra você</span></div></div>
+  <div class="row" style="justify-content:space-between"><h2>Fluxos do WhatsApp</h2><a class="btn pri" href="#/n/${N()}/automacao/fluxo/novo">${ic('plus')}Novo fluxo</a></div>
+  <div class="fx-lista">${fluxos.map(fxCartao).join('')}<a class="fx-novo" href="#/n/${N()}/automacao/fluxo/novo"><b>+ Novo fluxo</b><span class="mute small">Ex.: quem escrever "preço" recebe a lista e escolhe o procedimento</span></a></div>`;
+};
+function fxCartao(f) {
+  const arv = f.desenho?.arvore || { gatilho: f.desenho?.gatilho || {}, passos: [] }, mx = Math.max(f.disparos, 1); let n = 0; fxCada(arv.passos || [], () => n++);
+  return `<div class="card fx-card"><div class="row" style="gap:8px;flex-wrap:nowrap"><span class="pill ${f.ativo ? 'g' : ''}">${f.ativo ? 'Ligado' : 'Parado'}</span><b class="grow">${esc(f.nome)}</b><label class="sw"><input type="checkbox" data-fxliga="${esc(f.id)}" ${f.ativo ? 'checked' : ''} aria-label="Ligar ${esc(f.nome)}"><i></i></label></div>
+    <div class="fx-trilha"><span class="gt">${esc(fxTxtGat(arv.gatilho || {}))}</span>${(arv.passos || []).slice(0, 3).map(p => `<i></i><span>${esc(FX_NOME[p.tipo] || p.tipo)}</span>`).join('')}${n > 3 ? `<i></i><span>+${n - 3} passos</span>` : ''}</div>
+    <div class="fx-barras"><div><span>Dispararam</span><div class="aw-bar"><i style="width:${f.disparos ? 100 : 0}%"></i></div><b>${fN(f.disparos)}</b></div><div><span>Foram até o fim</span><div class="aw-bar g"><i style="width:${f.terminaram / mx * 100}%"></i></div><b>${fN(f.terminaram)}</b></div><div><span>Passaram pra você</span><div class="aw-bar a"><i style="width:${f.passaram / mx * 100}%"></i></div><b>${fN(f.passaram)}</b></div></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn sm perigo" data-fxdel="${esc(f.id)}">Apagar</button><a class="btn sm" href="#/n/${N()}/automacao/fluxo/${esc(f.id)}">Editar e testar</a></div></div>`;
+}
+async function fxInstagram() {
+  const r = S.neg.redes || {}, ia = S.neg.ia || {};
+  if (!r.instagram_account_id) return `<div class="card cp"><h2>Instagram não conectado</h2><p class="mute">Conecte o Instagram do negócio pelo Zernio pra criar o Direct automático.</p>${S.admin ? `<a class="btn pri" href="#/n/${N()}/config/instagram">Conectar agora</a>` : ''}</div>`;
+  noFundo('autonum', () => zernio('automacoes_numeros'));
+  const autos = await q(sb.from('automacoes').select('*').eq('negocio_id', N()).order('id'));
+  S.cache.autos = autos;
+  const sum = k => autos.reduce((a, x) => a + (Number(x[k]) || 0), 0);
+  return `<div class="card fx-ia"><div class="grow"><b>Atendimento com IA no Instagram</b><div class="mute small">A IA responde Direct e comentários com o computador ligado. Ela pergunta pra você quando não sabe.</div></div><label class="sw"><input type="checkbox" data-fxia="instagram" ${ia.instagram !== false ? 'checked' : ''} aria-label="Atendimento com IA no Instagram"><i></i></label></div>
+  <div class="g4"><div class="card kpi"><b>${autos.filter(a => a.ligada).length}</b><span>automações ligadas</span></div><div class="card kpi"><b>${fN(sum('disparos'))}</b><span>escreveram a palavra</span></div><div class="card kpi"><b>${fN(sum('conversas'))}</b><span>receberam o Direct</span></div><div class="card kpi"><b>${fN(sum('cliques'))}</b><span>clicaram no botão</span></div></div>
+  <div class="card"><div class="ch"><h2>Direct automático</h2><span class="mute small">Comentou a palavra ou respondeu o story, recebe o Direct</span></div>
+    <div class="cp" style="display:grid;gap:12px">${autos.map(cartaoAuto).join('') || `<div class="aw-vazio"><b>Nenhuma automação ainda</b><span>Exemplo: a pessoa comenta "eu quero" no seu Reels e recebe na hora, no Direct, o link da sua agenda.</span></div>`}
+      <div><button class="btn pri" data-autoed="0">${ic('plus')}Nova automação</button></div></div></div>`;
+}
+
+/* ── editor (quadro de blocos) ── */
+const FX_NW = 230, FX_NH = 74, FX_GY = 46, FX_GX = 26;
+function fxLay(lista, k) { const it = lista.map(p => p.tipo === 'pergunta' ? fxLayQ(p) : { w: FX_NW, h: FX_NH, p }); it.push({ w: FX_NW, h: 28, add: k }); return { w: Math.max(...it.map(x => x.w)), h: it.reduce((a, x) => a + x.h, 0) + FX_GY * (it.length - 1), it }; }
+function fxLayQ(p) { const br = [...p.opcoes.map((o, i) => ({ r: o.rotulo, b: fxLay(o.passos, p.id + ':o' + i) })), { r: 'Outra resposta', o: 1, b: fxLay(p.senao, p.id + ':s') }]; const w = Math.max(FX_NW, br.reduce((a, x) => a + x.b.w, 0) + FX_GX * (br.length - 1)); return { w, h: FX_NH + FX_GY + 16 + Math.max(...br.map(x => x.b.h)), p, br }; }
+function fxDesenha(L, x, y, out, prev) {
+  let cy = y;
+  for (const t of L.it) {
+    const cx = x + L.w / 2;
+    if (t.add) { if (prev) out.l.push(`M${prev[0]} ${prev[1]} L${cx} ${cy}`); out.h.push(`<button class="fx-mais" style="left:${cx}px;top:${cy}px" data-fxadd="${t.add}" aria-label="Adicionar passo">+</button>`); break; }
+    if (prev) out.l.push(`M${prev[0]} ${prev[1]} C${prev[0]} ${(prev[1] + cy) / 2} ${cx} ${(prev[1] + cy) / 2} ${cx} ${cy}`);
+    out.h.push(fxNo(t.p, cx - FX_NW / 2, cy));
+    if (t.br) {
+      let bx = x + (L.w - t.w) / 2 + (t.w - (t.br.reduce((a, b) => a + b.b.w, 0) + FX_GX * (t.br.length - 1))) / 2; const by = cy + FX_NH + FX_GY + 16;
+      for (const b of t.br) { const bc = bx + b.b.w / 2; out.l.push(`M${cx} ${cy + FX_NH} C${cx} ${cy + FX_NH + 30} ${bc} ${by - 40} ${bc} ${by - 16}`); out.h.push(`<span class="fx-ramo ${b.o ? 'outro' : ''}" style="left:${bc}px;top:${by - 16}px">${b.o ? '' : 'respondeu '}${esc(b.r)}</span>`); fxDesenha(b.b, bx, by, out, [bc, by - 6]); bx += b.b.w + FX_GX; }
+      cy += t.h + FX_GY; prev = [cx, cy - FX_GY + 6];
+    } else { prev = t.p.tipo === 'humano' || t.p.tipo === 'fim' ? null : [cx, cy + FX_NH]; cy += FX_NH + FX_GY; }
+  }
+}
+const fxNo = (p, x, y) => `<button class="fx-no ${S.cache.fx.sel === p.id ? 'sel' : ''} ${['imagem', 'audio', 'video'].includes(p.tipo) && !p.url ? 'falta' : ''}" style="left:${x}px;top:${y}px" data-fxed="${p.id}">${fxTip(p.tipo)}<span><b>${FX_NOME[p.tipo]}</b><small>${esc(fxResumo(p))}</small></span></button>`;
+function fxEditor() {
+  const fx = S.cache.fx, f = fx.ed, g = f.arvore.gatilho, pr = fxProblemas(f.arvore);
+  const L = fxLay(f.arvore.passos, 'raiz'), W = Math.max(L.w, FX_NW) + 40, H = FX_NH + FX_GY + L.h + 40, out = { l: [], h: [] };
+  fxDesenha(L, 20, FX_NH + FX_GY, out, [W / 2, FX_NH]);
+  return `<div class="card"><div class="fx-topo"><a class="btn sm" href="#/n/${N()}/automacao">← Fluxos</a><input class="fx-nome" id="fxnome" value="${esc(f.nome)}" maxlength="80" aria-label="Nome do fluxo">
+      <label class="chk"><input type="checkbox" id="fxativo" ${f.ativo ? 'checked' : ''}> Ligado</label><button class="btn" data-fxteste>${fx.teste ? 'Fechar teste' : 'Testar no celular'}</button><button class="btn pri" data-fxsalvar>Salvar</button></div>
+    <div class="fx-gat"><span class="mute small">Começa quando o cliente</span><select id="fxgat">${FX_GATS.map(x => `<option value="${x[0]}" ${g.tipo === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select>
+      ${g.tipo === 'palavraChave' ? `<div class="aw-chipsel" style="flex:1 1 240px">${(g.palavras || []).map((p, i) => `<span class="aw-chipp">${esc(p)}<button type="button" data-fxgdel="${i}" aria-label="Tirar">×</button></span>`).join('')}<input id="fxpal" placeholder="palavra + Enter" maxlength="40"></div>` : `<span class="mute small">${g.tipo === 'mensagem' ? 'Cuidado: responde toda mensagem, a IA só atende depois que o fluxo acaba.' : ''}</span>`}</div>
+    ${pr.length ? `<div class="aviso small" style="margin:0 14px 12px">${pr.map(esc).join(' ')} ${f.ativo ? 'Ele só liga depois de arrumar.' : ''}</div>` : ''}</div>
+  <div class="fx-corpo ${fx.teste ? '' : 'so'}"><div class="fx-quadro" id="fxq"><div class="fx-dica">Clique num bloco pra editar · + pra adicionar</div><div class="fx-pano" style="width:${W}px;height:${H}px">
+    <svg class="fx-lig" width="${W}" height="${H}"><path d="${out.l.join(' ')}"/></svg>
+    <button class="fx-no fx-gatilho" style="left:${W / 2 - FX_NW / 2}px;top:0" data-fxgatfoco><span class="fx-tip" style="background:#ffffff22;color:#fff">${fxIco('raio')}</span><span><b>Quando o cliente</b><small>${esc(fxTxtGat(g))}</small></span></button>${out.h.join('')}</div></div>
+    ${fx.teste ? `<div class="card cp fx-teste">${fxCelular()}</div>` : ''}</div>`;
+}
+function fxRedesenha() {
+  const el = $('#fxed'); if (!el || !S.cache.fx?.ed) return;
+  const q0 = $('#fxq'), pos = q0 ? [q0.scrollLeft, q0.scrollTop] : null;
+  el.innerHTML = fxEditor();
+  const q1 = $('#fxq'); if (q1) { if (pos) { q1.scrollLeft = pos[0]; q1.scrollTop = pos[1]; } else q1.scrollLeft = (q1.scrollWidth - q1.clientWidth) / 2; }
+  const c = $('#fxcelm'); if (c) c.scrollTop = c.scrollHeight;
+}
+
+/* ── celular de teste: roda a mesma árvore ── */
+let FXS = { msgs: [], esperando: null, opcoes: [], digitando: false, disparou: false, vez: 0 };
+function fxSimZera() { const e = FXS.esperando; FXS = { msgs: [], esperando: null, opcoes: [], digitando: false, disparou: false, vez: FXS.vez + 1 }; if (e) e('__parar__'); }
+function fxCelular() {
+  const g = S.cache.fx.ed.arvore.gatilho;
+  const m = FXS.msgs.map(x => x.n ? `<div class="fx-nota ${x.c || ''}">${esc(x.n)}</div>`
+    : x.tipo === 'imagem' ? `<div class="fx-bb bot fx-foto">${x.url ? `<img src="${esc(x.url)}" alt="">` : '<span>Foto</span>'}${x.t ? `<div>${esc(x.t)}</div>` : ''}</div>`
+    : x.tipo === 'audio' || x.tipo === 'video' ? `<div class="fx-bb bot">${x.tipo === 'audio' ? 'Áudio' : 'Vídeo'}: ${esc(x.t || '')}</div>`
+    : `<div class="fx-bb ${x.de}">${esc(x.t)}</div>`).join('');
+  return `<div class="row" style="justify-content:space-between;margin-bottom:8px"><b>Teste no celular</b><button class="btn sm" data-fxsimzera>Recomeçar</button></div>
+  <div class="fx-cel"><div class="fx-cel-top"><span>MS</span><div><b>Cliente de teste</b><small>nada é enviado de verdade</small></div></div>
+  <div class="fx-cel-m" id="fxcelm">${m || `<div class="fx-nota">Escreva como se fosse o cliente${g.tipo === 'palavraChave' && g.palavras?.[0] ? ', ex.: ' + esc(g.palavras[0]) : ''}.</div>`}${FXS.digitando ? '<div class="fx-dig">digitando...</div>' : ''}</div>
+  ${FXS.opcoes.length ? `<div class="fx-opc">${FXS.opcoes.map((o, i) => `<button data-fxsimop="${esc(o)}">${i + 1}. ${esc(o)}</button>`).join('')}</div>` : ''}
+  <form class="fx-cel-in" id="fxcelf"><input id="fxceltxt" placeholder="Mensagem" autocomplete="off" aria-label="Mensagem do cliente de teste"><button class="btn pri" aria-label="Enviar">${ic('send')}</button></form></div>`;
+}
+const fxNorm = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const fxCasa = (msg, pal) => { const m = ' ' + fxNorm(msg).replace(/[^a-z0-9]+/g, ' ') + ' ', p = fxNorm(pal).replace(/[^a-z0-9]+/g, ' ').trim(); return !!p && m.includes(' ' + p + ' '); };
+const fxDorme = ms => new Promise(r => setTimeout(r, ms));
+function fxSimTela() { const host = $('.fx-teste'); if (!host) return; host.innerHTML = fxCelular(); const c = $('#fxcelm'); if (c) c.scrollTop = c.scrollHeight; }
+async function fxSimRodar(lista, vez) {
+  for (const p of lista) {
+    if (vez !== FXS.vez) return 'fim';
+    if (p.tipo === 'esperar') { FXS.msgs.push({ n: 'O robô espera ' + fxTempo(p.min) + ' (no teste passa na hora)' }); fxSimTela(); await fxDorme(400); continue; }
+    if (p.tipo === 'mover') { FXS.msgs.push({ n: 'Cliente vai pra etapa ' + fxNomeEtapa(p.etapa), c: 'v' }); fxSimTela(); continue; }
+    if (p.tipo === 'humano') { FXS.msgs.push({ n: 'A conversa passa pra você. O robô para.', c: 'r' }); fxSimTela(); return 'fim'; }
+    if (p.tipo === 'fim') { FXS.msgs.push({ n: 'Fim do fluxo. Daqui a IA atende.' }); fxSimTela(); return 'fim'; }
+    FXS.digitando = true; fxSimTela(); await fxDorme(550); if (vez !== FXS.vez) return 'fim'; FXS.digitando = false;
+    if (['imagem', 'audio', 'video'].includes(p.tipo)) FXS.msgs.push({ de: 'bot', tipo: p.tipo, url: p.url, t: p.legenda || p.nomeArquivo });
+    else FXS.msgs.push({ de: 'bot', t: p.tipo === 'pergunta' && p.numerar !== false ? p.texto + '\n\n' + p.opcoes.map((o, i) => `${i + 1}. ${o.rotulo}`).join('\n') : p.texto });
+    if (p.tipo === 'pergunta') {
+      FXS.opcoes = p.opcoes.map(o => o.rotulo); fxSimTela();
+      const resp = await new Promise(r => { FXS.esperando = r; }); if (vez !== FXS.vez) return 'fim';
+      FXS.opcoes = [];
+      const o = p.opcoes.find((o, i) => String(i + 1) === fxNorm(resp).trim() || fxCasa(resp, o.rotulo) || (o.palavras || []).some(w => fxCasa(resp, w)));
+      FXS.msgs.push({ n: o ? 'Caminho: respondeu "' + o.rotulo + '"' : 'Caminho: outra resposta' });
+      if (await fxSimRodar(o ? o.passos : p.senao, vez) === 'fim') return 'fim';
+      continue;
+    }
+    fxSimTela();
+  }
+}
+async function fxSimCliente(t) {
+  t = String(t || '').trim(); if (!t || !S.cache.fx?.ed) return;
+  FXS.msgs.push({ de: 'cli', t });
+  if (FXS.esperando) { const r = FXS.esperando; FXS.esperando = null; fxSimTela(); r(t); return; }
+  if (FXS.digitando) return fxSimTela();
+  const g = S.cache.fx.ed.arvore.gatilho;
+  if (FXS.disparou) { FXS.msgs.push({ n: 'O fluxo já acabou. Aqui a IA continuaria o atendimento.' }); return fxSimTela(); }
+  if (g.tipo === 'palavraChave' && !(g.palavras || []).some(p => fxCasa(t, p))) { FXS.msgs.push({ n: 'Não disparou: a mensagem não tem ' + ((g.palavras || []).map(x => '"' + x + '"').join(' ou ') || 'a palavra do gatilho'), c: 'r' }); return fxSimTela(); }
+  FXS.disparou = true; FXS.msgs.push({ n: 'Fluxo "' + S.cache.fx.ed.nome + '" disparou', c: 'v' }); fxSimTela();
+  const r = await fxSimRodar(S.cache.fx.ed.arvore.passos, FXS.vez);
+  if (r !== 'fim' && FXS.disparou) { FXS.msgs.push({ n: 'Fim do fluxo. Daqui a IA atende.' }); fxSimTela(); }
+}
+
+/* ── gaveta de editar passo ── */
+function fxGaveta(id) {
+  const a = fxAcha(id); if (!a) return; const p = a.p, fx = S.cache.fx; fx.sel = id; fxRedesenha();
+  const g = document.createElement('div'); g.className = 'fx-gaveta';
+  const midia = t => `<label class="fld">Arquivo${p.url ? ` <span class="mute small">(${esc(p.nomeArquivo || 'escolhido')})</span>` : ''}<input type="file" id="fg-arq" accept="${t === 'imagem' ? 'image/*' : t === 'audio' ? 'audio/*' : 'video/*'}"></label>${p.url && t === 'imagem' ? `<img src="${esc(p.url)}" alt="" style="max-width:100%;border-radius:10px">` : ''}<div class="mute small" id="fg-up"></div>${t !== 'audio' ? `<label class="fld">Legenda (opcional)<input id="fg-leg" value="${esc(p.legenda || '')}" maxlength="900"></label>` : ''}`;
+  const campos = {
+    texto: () => `<label class="fld">Mensagem<textarea id="fg-txt" rows="6" maxlength="4000">${esc(p.texto)}</textarea></label>`,
+    imagem: () => midia('imagem'), audio: () => midia('audio'), video: () => midia('video'),
+    esperar: () => `<label class="fld">Esperar quanto tempo<select id="fg-min">${[1, 5, 10, 30, 60, 120, 360, 720, 1440, 2880].map(m => `<option value="${m}" ${+p.min === m ? 'selected' : ''}>${fxTempo(m)}</option>`).join('')}</select></label><div class="mute small">Se o cliente escrever enquanto espera, a IA responde; o fluxo continua quando o tempo acabar.</div>`,
+    pergunta: () => `<label class="fld">Pergunta<textarea id="fg-txt" rows="3" maxlength="2000">${esc(p.texto)}</textarea></label><label class="chk"><input type="checkbox" id="fg-num" ${p.numerar !== false ? 'checked' : ''}> Mostrar as opções numeradas embaixo da pergunta (1, 2, 3...)</label><b class="small">Opções de resposta</b>
+      ${p.opcoes.map((o, i) => `<div class="fx-op"><div class="row" style="flex-wrap:nowrap"><input data-forot="${i}" value="${esc(o.rotulo)}" maxlength="60" aria-label="Opção ${i + 1}"><button type="button" class="btn sm perigo" data-fodel="${i}">Tirar</button></div><input data-fopal="${i}" value="${esc((o.palavras || []).join(', '))}" placeholder="Também vale se escrever: sim, quero..." aria-label="Outras palavras da opção ${i + 1}"></div>`).join('')}
+      <button type="button" class="btn sm" data-foadd>${ic('plus')}Opção</button><div class="mute small">A pessoa pode responder o número, o nome da opção ou uma das palavras. O que não bater vai pelo caminho "Outra resposta".</div>`,
+    mover: () => `<label class="fld">Mover pra etapa<select id="fg-et">${fxEtapas().map(e => `<option value="${esc(e[0])}" ${p.etapa === e[0] ? 'selected' : ''}>${esc(e[1])}</option>`).join('')}</select></label><div class="mute small">Só muda se o cliente já tiver ficha.</div>`,
+    humano: () => `<p class="mute">O robô para, a IA desliga nessa conversa e ela aparece em "Esperando você".</p>`,
+    fim: () => `<p class="mute">O fluxo termina aqui. Se o cliente escrever de novo, a IA atende.</p>`,
+  }[p.tipo]();
+  g.innerHTML = `<div class="fx-gav" role="dialog" aria-label="Editar passo"><div class="fx-gav-t">${fxTip(p.tipo)}<b class="grow">${FX_NOME[p.tipo]}</b><button type="button" class="btn sm" data-fgok>Fechar</button></div><div class="fx-gav-c">${campos}</div>
+    <div class="fx-gav-p"><button type="button" class="btn perigo" data-fgdel>Apagar passo</button><button type="button" class="btn pri" data-fgok>Pronto</button></div></div>`;
+  document.body.appendChild(g);
+  const v = s => g.querySelector(s);
+  const ler = () => { if (v('#fg-txt')) p.texto = v('#fg-txt').value; if (v('#fg-leg')) p.legenda = v('#fg-leg').value; if (v('#fg-min')) p.min = +v('#fg-min').value; if (v('#fg-et')) p.etapa = v('#fg-et').value; if (v('#fg-num')) p.numerar = v('#fg-num').checked;
+    g.querySelectorAll('[data-forot]').forEach(x => { p.opcoes[+x.dataset.forot].rotulo = x.value; }); g.querySelectorAll('[data-fopal]').forEach(x => { p.opcoes[+x.dataset.fopal].palavras = x.value.split(',').map(s => s.trim()).filter(Boolean); }); };
+  const fecha = () => { ler(); g.remove(); fx.sel = null; fxRedesenha(); };
+  g.addEventListener('input', () => { ler(); fxRedesenha(); });
+  g.addEventListener('change', async e => { if (e.target.id !== 'fg-arq' || !e.target.files[0]) return; const arq = e.target.files[0], st = v('#fg-up');
+    if (arq.size > 15 * 1024 * 1024) { st.textContent = 'Arquivo grande demais (máximo 15 MB).'; return; }
+    st.textContent = 'Enviando...';
+    try { const nome = arq.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9._-]/g, '-').slice(-60);
+      const cam = `negocio/${N()}/${Date.now()}-${nome}`;
+      const { error } = await sb.storage.from('fluxos').upload(cam, arq, { contentType: arq.type || 'application/octet-stream', upsert: false }); if (error) throw error;
+      p.url = sb.storage.from('fluxos').getPublicUrl(cam).data.publicUrl; p.nomeArquivo = arq.name.slice(0, 80); ler(); g.remove(); fxGaveta(id); aviso('Arquivo enviado.');
+    } catch (er) { st.textContent = 'Não enviou: ' + msgErro(er); } });
+  g.addEventListener('click', e => { if (e.target === g) return fecha(); const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.fgok !== undefined) return fecha();
+    if (d.fgdel !== undefined) { a.l.splice(a.l.indexOf(p), 1); g.remove(); fx.sel = null; fxRedesenha(); return; }
+    if (d.foadd !== undefined) { ler(); p.opcoes.push({ rotulo: 'Opção ' + (p.opcoes.length + 1), palavras: [], passos: [] }); g.remove(); return fxGaveta(id); }
+    if (d.fodel !== undefined) { ler(); if (p.opcoes.length < 2) return aviso('Deixe pelo menos uma opção.', true); if (p.opcoes[+d.fodel].passos.length && !confirm('Essa opção tem passos dentro. Tirar mesmo assim?')) return; p.opcoes.splice(+d.fodel, 1); g.remove(); return fxGaveta(id); } });
+  g.addEventListener('keydown', e => { if (e.key === 'Escape') fecha(); });
+  g.querySelector('textarea,input:not([type=file]),select')?.focus();
+}
+function fxMenuAdd(btn, k) {
+  document.querySelector('.fx-addmenu')?.remove();
+  const m = document.createElement('div'); m.className = 'fx-addmenu'; m.innerHTML = FX_TIPOS.map(t => `<button type="button" data-fxaddt="${t[0]}">${fxTip(t[0])}${t[1]}</button>`).join('');
+  document.body.appendChild(m); const r = btn.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(r.left - 130, innerWidth - 300)) + 'px'; m.style.top = Math.min(r.bottom + 6, innerHeight - m.offsetHeight - 8) + 'px';
+  m.onclick = e => { const b = e.target.closest('[data-fxaddt]'); if (!b) return; m.remove(); const l = fxLista(k); if (!l) return; const p = fxNovo(b.dataset.fxaddt); l.push(p); fxRedesenha(); if (!['humano', 'fim'].includes(p.tipo)) fxGaveta(p.id); };
+  setTimeout(() => document.addEventListener('click', function fora(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', fora); } }), 0);
+}
+async function fxSalvar(b) {
+  const fx = S.cache.fx, f = fx.ed; f.nome = ($('#fxnome')?.value || f.nome).trim() || 'Sem nome'; f.ativo = !!$('#fxativo')?.checked;
+  const pr = fxProblemas(f.arvore); const ligar = f.ativo && !pr.length;
+  const linha = { id: f.id, negocio_id: N(), nome: f.nome.slice(0, 80), ativo: ligar, desenho: { ...fxCompilar(f.arvore), arvore: f.arvore }, atualizado_em: new Date().toISOString() };
+  b.disabled = true;
+  try { await q(sb.from('fluxos').upsert(linha)); f.novo = false; f.ativo = ligar;
+    aviso(pr.length && f.ativo !== true && $('#fxativo')?.checked ? 'Salvo, mas parado: ' + pr[0] : ligar ? 'Salvo e ligado. Os computadores do atendimento já recebem.' : 'Salvo (parado).', !!(pr.length && $('#fxativo')?.checked));
+    if (location.hash.endsWith('/fluxo/novo')) { history.replaceState(null, '', `#/n/${N()}/automacao/fluxo/${f.id}`); } fxRedesenha();
+  } catch (e) { aviso(msgErro(e), true); } finally { b.disabled = false; }
+}
+function fxLigar() {
+  const fx = S.cache.fx; if (fx?.ed) fxRedesenha();
+  const pg = $('.pg');
+  pg.addEventListener('click', async ev => {
+    const b = ev.target.closest('button,[data-fxed]'); if (!b || !S.cache.fx) return; const d = b.dataset;
+    if (d.fxed) return fxGaveta(d.fxed);
+    if (d.fxadd) return fxMenuAdd(b, d.fxadd);
+    if (d.fxgatfoco !== undefined) return ($('#fxpal') || $('#fxgat'))?.focus();
+    if (d.fxgdel !== undefined) { S.cache.fx.ed.arvore.gatilho.palavras.splice(+d.fxgdel, 1); return fxRedesenha(); }
+    if (d.fxteste !== undefined) { S.cache.fx.ed.nome = $('#fxnome')?.value || S.cache.fx.ed.nome; S.cache.fx.teste = !S.cache.fx.teste; fxSimZera(); fxRedesenha(); return $('#fxceltxt')?.focus(); }
+    if (d.fxsimzera !== undefined) { fxSimZera(); return fxSimTela(); }
+    if (d.fxsimop) return fxSimCliente(d.fxsimop);
+    if (d.fxsalvar !== undefined) return fxSalvar(b);
+    if (d.fxdel) { const f = S.cache.fx.fluxos.find(x => x.id === d.fxdel); if (!confirm('Apagar o fluxo "' + (f?.nome || '') + '"? Ele para na hora em todos os computadores.')) return; b.disabled = true; try { await q(sb.from('fluxos').delete().eq('id', d.fxdel).eq('negocio_id', N())); aviso('Fluxo apagado.'); render(); } catch (e) { b.disabled = false; aviso(msgErro(e), true); } }
+  });
+  pg.addEventListener('change', async ev => { const t = ev.target, d = t.dataset;
+    if (t.id === 'fxgat') { S.cache.fx.ed.arvore.gatilho.tipo = t.value; fxSimZera(); return fxRedesenha(); }
+    if (t.id === 'fxativo') { S.cache.fx.ed.ativo = t.checked; return; }
+    if (d.fxliga) { const f = S.cache.fx.fluxos.find(x => x.id === d.fxliga); if (t.checked && f) { const pr = fxProblemas(f.desenho?.arvore || { gatilho: {}, passos: [] }); if (pr.length) { t.checked = false; return aviso('Não dá pra ligar: ' + pr[0], true); } }
+      try { await q(sb.from('fluxos').update({ ativo: t.checked, atualizado_em: new Date().toISOString() }).eq('id', d.fxliga)); aviso(t.checked ? 'Fluxo ligado.' : 'Fluxo parado.'); render(); } catch (e) { t.checked = !t.checked; aviso(msgErro(e), true); } }
+    if (d.fxia) { try { const r = await rpc('negocio_ajustes', { _negocio: N(), _d: { [d.fxia]: t.checked } }); S.neg = { ...S.neg, ...r }; aviso(t.checked ? 'Ligado.' : 'Desligado.'); } catch (e) { t.checked = !t.checked; aviso(msgErro(e), true); } }
+  });
+  pg.addEventListener('input', ev => { if (ev.target.id === 'fxnome' && S.cache.fx?.ed) S.cache.fx.ed.nome = ev.target.value; });
+  pg.addEventListener('keydown', ev => { if (ev.target.id === 'fxpal' && (ev.key === 'Enter' || ev.key === ',')) { ev.preventDefault(); const v = ev.target.value.trim(); if (!v) return; const pl = S.cache.fx.ed.arvore.gatilho.palavras = S.cache.fx.ed.arvore.gatilho.palavras || []; if (!pl.some(x => fxNorm(x) === fxNorm(v))) pl.push(v.slice(0, 40)); fxRedesenha(); $('#fxpal')?.focus(); } });
+  pg.addEventListener('submit', ev => { if (ev.target.id !== 'fxcelf') return; ev.preventDefault(); const i = $('#fxceltxt'), t = i.value; i.value = ''; fxSimCliente(t); setTimeout(() => $('#fxceltxt')?.focus(), 0); });
+}
+
 TELAS.instagram = async () => {
   const r = S.neg.redes || {};
   if (!r.instagram_account_id) return `<div class="card cp"><h2>Instagram não conectado</h2><p class="mute">Conecte o Instagram do negócio pelo Zernio pra ver números, automações e agendar posts.</p>${S.admin ? `<a class="btn pri" href="#/n/${N()}/config/instagram">Conectar agora</a>` : ''}</div>`;
@@ -787,9 +1082,7 @@ TELAS.instagram = async () => {
     <div class="lista">${entradas.map(e => { const st = { respondida: ['g', 'IA respondeu'], pergunta: ['a', 'Perguntou pra você'], passou: ['a', 'Passou pra você'], erro: ['r', 'Não respondeu'], nova: ['', 'Chegou agora'] }[e.status] || ['', e.status];
       return `<div class="li" style="align-items:flex-start"><span class="pill ${st[0]}">${st[1]}</span><div class="grow"><b>@${esc(e.autor)}</b> <span class="mute small">${e.tipo === 'dm' ? 'Direct' : 'comentário'} · ${esc(quando(e.criado_em))}</span><div class="small">${esc(e.texto)}</div>${e.resposta ? `<div class="small mute">Resposta: ${esc(e.resposta)}</div>` : ''}${e.erro ? `<div class="aviso r small">${esc(e.erro)}</div>` : ''}
         ${['passou', 'erro'].includes(e.status) ? `<div class="envio"><input id="igens_${e.id}" placeholder="Ensine a IA o que responder nesse caso"><button class="btn" data-igens="${e.id}">Ensinar</button></div>` : ''}</div><a class="btn sm" target="_blank" rel="noopener" href="https://instagram.com/${esc(e.autor)}">Abrir no Instagram</a></div>`; }).join('') || '<div class="vazio">Nenhum Direct ou comentário ainda. Eles chegam aqui depois que o Instagram estiver conectado.</div>'}</div></div>
-  <div class="card"><div class="ch"><h2>Direct automático</h2><span class="mute small">Comentou a palavra ou respondeu o story, recebe o Direct</span></div>
-    <div class="cp" style="display:grid;gap:12px">${autos.map(cartaoAuto).join('') || `<div class="aw-vazio"><b>Nenhuma automação ainda</b><span>Exemplo: a pessoa comenta "eu quero" no seu Reels e recebe na hora, no Direct, o link da sua agenda.</span></div>`}
-      <div><button class="btn pri" data-autoed="0">${ic('plus')}Nova automação</button></div></div></div>
+  <div class="card cp row" style="justify-content:space-between"><div><b>Direct automático</b><div class="mute small">Agora fica em Automação, junto com os fluxos do WhatsApp.</div></div><a class="btn" href="#/n/${N()}/automacao/instagram">Abrir</a></div>
   <div class="g2"><div class="card"><div class="ch"><h2>Crescimento</h2></div><div class="cp">${seg.filter(x => x != null).length > 1 ? linhaSeg(seg) : `<div class="vazio">${atual != null ? 'Hoje: ' + fN(atual) + ' seguidores. ' : ''}O Instagram não entrega o histórico de seguidores pra trás; o gráfico vai enchendo dia a dia a partir da conexão.${tot.seguiram != null ? ' Nos últimos 30 dias: +' + fN(tot.seguiram) + ' novos, ' + fN(tot.deixaram || 0) + ' deixaram de seguir.' : ''}</div>`}</div></div>
     <div class="card"><div class="ch"><h2>O que mais funciona</h2></div><div class="lista">${fmt.map(f => `<div class="li"><div class="grow">${esc({ REELS: 'Reels', FEED: 'Posts e carrosséis', POST: 'Posts e carrosséis', STORY: 'Stories', CAROUSEL_CONTAINER: 'Carrossel', AD: 'Anúncios' }[f.dimension] || f.dimension)}</div><b>${fN(f.value)}</b><span class="mute small">visualizações</span></div>`).join('') || '<div class="vazio">Sem dados por formato ainda.</div>'}
       ${slots.length ? `<div class="li"><div class="grow"><b>Melhores horários</b><div class="mute small">${slots.map(x => esc(horaLocal(x.day_of_week, x.hour, S.neg.fuso))).join(' · ')}</div></div></div>` : ''}</div></div></div>
@@ -1053,6 +1346,7 @@ function depois(tela) {
   form('#fagcfg', async f => { const tipos = {}; f.tipos.value.split('\n').map(x => x.trim()).filter(Boolean).forEach((t, i) => { tipos[i === 0 ? 'a' : 't' + i] = t; });
     await salvarNegocio({ agenda_ligada: f.ligada.checked, tipos_agenda: Object.keys(tipos).length ? tipos : { a: 'Atendimento' } }); });
   ligarAjustes(); void linksExtensao();
+  if (tela === 'automacao') fxLigar();
   form('#fia', async f => { const ia = { ...(n().ia || {}), ligada: f.ligada.checked, folga: f.folga.checked, transcrever: f.transcrever.checked, grupos: f.grupos.checked, espera_s: +f.espera_s.value || 0 };
     const padrao = await q(sb.from('textos').select('texto').is('negocio_id', null).eq('chave', 'regras_atendente').maybeSingle());
     const t = f.regras.value.trim();
