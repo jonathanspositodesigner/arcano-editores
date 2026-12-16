@@ -523,7 +523,7 @@ TELAS.posts = async () => {
       ${espera ? `<div class="g2"><input type="date" id="pd_${p.id}" value="${esc(p.status === 'agendado' ? p.dia : (p.dia >= hojeISO() ? p.dia : am))}"><input type="time" id="ph_${p.id}" value="${esc(String(p.hora).slice(0, 5))}"></div>
       <div class="row"><label class="chk small"><input type="checkbox" id="pi_${p.id}" ${p.redes?.instagram !== false ? 'checked' : ''}> Instagram</label><label class="chk small"><input type="checkbox" id="pt_${p.id}" ${p.redes?.tiktok ? 'checked' : ''}> TikTok</label></div>
       <button class="btn pri" data-paprova="${p.id}">${p.status === 'agendado' ? 'Mudar dia e hora' : 'Aprovar e agendar'}</button>
-      <div class="envio" style="margin-top:0"><input id="pa_${p.id}" placeholder="O que mudar?"><button class="btn" data-pajuste="${p.id}">Pedir ajuste</button></div>` : ''}</div></div>`; };
+      <div class="envio" style="margin-top:0"><input id="pa_${p.id}" placeholder="O que mudar?"><button class="btn" data-pajuste="${p.id}">Pedir ajuste</button></div>` : ''}${['criando', 'aprovar', 'ajustando', 'erro'].includes(p.status) && !p.zernio_post_id ? `<button class="btn" data-preprova="${p.id}">Reprovar</button>` : ''}</div></div>`; };
   const corpo = grupos.map(([k, t]) => { const l = ps.filter(p => p.status === k); return l.length ? `<h2>${t} <span class="mute small">${l.length}</span></h2><div class="posts">${l.map(card).join('')}</div>` : ''; }).join('');
   return corpo || '<div class="card"><div class="vazio">Nenhum post ainda. Quando o Claude do cliente estiver conectado, os posts do dia aparecem aqui pra aprovar.</div></div>';
 };
@@ -1289,6 +1289,8 @@ function depois(tela) {
       if (d.paprova) { const id = d.paprova; b.disabled = true; await rpc('post_aprovar', { _id: +id, _dia: $('#pd_' + id).value, _hora: $('#ph_' + id).value, _instagram: $('#pi_' + id).checked, _tiktok: $('#pt_' + id).checked });
         if ((S.neg.redes || {}).instagram_account_id) { try { await zernio('post_agendar', { id: +id }); aviso('Aprovado e agendado no Instagram.'); } catch (e) { aviso(msgErro(e), true); } }
         else aviso('Aprovado. Sai quando o Instagram estiver conectado em Configurações.'); return render(); }
+      if (d.preprova) { if (b.dataset.certeza !== '1') { b.dataset.certeza = '1'; b.textContent = 'Clique de novo pra reprovar'; setTimeout(() => { if (b.isConnected) { b.dataset.certeza = ''; b.textContent = 'Reprovar'; } }, 4000); return; }
+        await rpc('post_reprovar', { _id: +d.preprova }); aviso('Post reprovado.'); return render(); }
       if (d.pajuste) { const t = $('#pa_' + d.pajuste).value.trim(); if (!t) return aviso('Diga o que mudar.', true); await rpc('post_pedir_ajuste', { _id: +d.pajuste, _ajuste: t }); aviso('Pedido de ajuste enviado.'); return render(); }
       if (d.testar !== undefined) { S.neg = null; return render(); }
       if (d.igatual !== undefined) { b.disabled = true; await Promise.all([zernio('metricas', { forcar: true }), zernio('automacoes_numeros')]); aviso('Números atualizados.'); return render(); }
