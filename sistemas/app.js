@@ -696,12 +696,11 @@ CONFIG.claude = async () => {
 CONFIG.whatsapp = async () => {
   const pcs = await q(sb.from('computadores').select('*').eq('negocio_id', N()).order('visto_em', { ascending: false }));
   return `<div class="card"><div class="ch"><h2>Extensão no PC</h2></div><div class="lista">${pcs.map(p => { const ok = Date.now() - new Date(p.visto_em) < 30 * 60e3; return `<div class="li"><span class="pill ${ok ? 'g' : 'r'}">${ok ? 'ligada' : 'desligada'}</span><div class="grow">${esc(p.pc)}${p.versao ? ' · versão ' + esc(p.versao) : ''}</div><span class="mute small">${esc(quando(p.visto_em))}</span></div>`; }).join('') || '<div class="vazio">A extensão ainda não foi ligada em nenhum PC deste negócio.</div>'}</div>
-    <div class="cp" style="border-top:1px solid var(--line)"><a class="btn pri" href="https://layers.voxvisual.com.br/sistemas/extensao/SistemaAtendimento.zip?_force=1" download>Baixar a extensão</a></div></div>
+    <div class="cp" style="border-top:1px solid var(--line)"><a class="btn pri" href="https://layers.voxvisual.com.br/sistemas/extensao/InstalarSistemaAtendimento.exe?_force=1" download>Baixar o instalador (Windows)</a> <a class="btn" href="https://layers.voxvisual.com.br/sistemas/extensao/SistemaAtendimento.zip?_force=1" download>Só o zip</a></div></div>
   <div class="card"><div class="ch"><h2>Como instalar no computador que atende</h2></div><div class="pad"><ol class="passos">
-    <li>Baixe a extensão no botão acima e descompacte o arquivo numa pasta fixa (por exemplo, Documentos). Não apague essa pasta depois.</li>
-    <li>No Chrome, abra <b>chrome://extensions</b>, ligue o <b>Modo do desenvolvedor</b> (canto de cima, à direita) e clique em <b>Carregar sem compactação</b>. Escolha a pasta <b>sistema-atendimento</b>.</li>
-    <li>Para a IA responder, o computador precisa do <b>Claude Code</b> instalado e logado na assinatura do Claude. Depois, dentro da pasta, abra <b>host-ia</b> e dê dois cliques em <b>instalar.bat</b>. Ele liga a extensão ao Claude do computador.</li>
-    <li>Volte em chrome://extensions e clique em recarregar na extensão. Abra <b>web.whatsapp.com</b> e aperte F5.</li>
+    <li>Baixe o <b>instalador</b> no botão acima e abra (se o Windows avisar, clique em Mais informações e Executar assim mesmo). Ele põe a extensão numa pasta certa, liga a IA ao Claude do computador e já abre as extensões do Chrome.</li>
+    <li>No Chrome, ligue o <b>Modo do desenvolvedor</b> (canto de cima, à direita) e clique em <b>Carregar sem compactação</b>. Na janela, clique na barra de endereço lá em cima, aperte <b>Ctrl+V</b> (o instalador já copiou o endereço da pasta), Enter e <b>Selecionar pasta</b>.</li>
+    <li>Para a IA responder, o computador precisa do <b>Claude Code</b> instalado e logado na assinatura do Claude, e do Node.js. Abra <b>web.whatsapp.com</b> e aperte F5.</li>
     <li>Na extensão, entre com o mesmo e-mail e senha deste sistema. A partir daí ela aparece aqui em cima como ligada.</li>
   </ol><p class="mute small">Pode instalar em mais de um computador: só um atende por vez, e dá pra trocar qual atende pela própria extensão. As atualizações chegam pelo botão Atualizar da extensão.</p></div></div>`;
 };
