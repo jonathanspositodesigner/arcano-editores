@@ -539,7 +539,7 @@ const AW_SUGESTOES = ['EU QUERO', 'QUERO', 'LINK', 'INFO', 'PREÇO', 'AGENDA'];
 let AW = null; // { passo, d (linha), posts, carregandoPosts }
 function awNovo(a) {
   const r = S.neg.redes || {}, m = S.neg.marca || {};
-  return { passo: 0, posts: null, d: a ? { ...a, palavras: [...(a.palavras || [])], respostas_publicas: [...(a.respostas_publicas || [])] } : {
+  return { passo: 0, modo: a ? 'mao' : null, pedido: '', posts: null, d: a ? { ...a, palavras: [...(a.palavras || [])], respostas_publicas: [...(a.respostas_publicas || [])] } : {
     nome: '', gatilho: 'comment', palavras: [], post_plataforma: null, post_thumb: null,
     mensagem_dm: `Oi {{first_name}}! Que bom que você se interessou. Toque no botão abaixo pra ver tudo e falar com a gente.`,
     botao_texto: 'Quero saber mais', botao_link: paginaURL(), respostas_publicas: ['Te mandei no Direct!', 'Corre no Direct que te mandei!', 'Olha seu Direct!'],
@@ -604,6 +604,7 @@ function awCampos(d, passo) {
   return `<h3>Confira como vai funcionar</h3>
     <label class="fld">Nome da automação (só pra você)<input id="aw-nome" maxlength="60" value="${esc(d.nome || '')}" placeholder="Ex.: Link da agenda"></label>
     <label class="chk"><input type="checkbox" id="aw-liga" ${d.ligada !== false ? 'checked' : ''}> Ligar no Instagram agora</label>
+    ${AW.explicacao ? `<div class="aviso g small">O Claude montou: ${esc(AW.explicacao)} Confira a prévia e mude o que quiser clicando nos passos lá em cima.</div>` : ''}
     <div class="mute small" style="margin-top:4px">O caminho da pessoa:</div>${awFluxo(d, AW.perfil)}`;
 }
 function awErro(d, passo) {
@@ -615,15 +616,34 @@ function awErro(d, passo) {
   if (k === 'revisao' && !String(d.nome || '').trim()) return 'Dê um nome pra automação.';
   return '';
 }
+function awTelaInicio() {
+  const pedindo = AW.modo === 'claude';
+  const temVoz = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  const corpo = !pedindo ? `<div class="aw-inicio"><h3>Como você quer criar?</h3>
+      <div class="aw-opcoes aw-grandes"><button type="button" class="aw-op" data-aw-modo="claude"><span class="aw-ico">${ic('send')}</span><b>Pedir pro Claude</b><small>Você escreve ou fala o que quer e o Claude monta a automação. Você só confere e liga.</small></button>
+      <button type="button" class="aw-op" data-aw-modo="mao"><span class="aw-ico">${ic('pen')}</span><b>Fazer eu mesmo</b><small>Passo a passo, vendo na hora como fica no Instagram.</small></button></div></div>`
+    : AW.esperando ? `<div class="aw-inicio aw-espera"><div class="aw-gira"></div><h3>O Claude está montando sua automação</h3><p class="mute">Ele roda no computador do atendimento. Leva uns segundos.</p><div class="aw-pedido">"${esc(AW.pedido)}"</div></div>`
+    : `<div class="aw-inicio"><h3>O que você quer que aconteça?</h3><p class="mute small">Exemplo: "Quem comentar EU QUERO no último Reels recebe no Direct o link da agenda. Só pra quem segue."</p>
+      <div class="aw-fala"><textarea id="aw-ped" rows="4" maxlength="2000" placeholder="Escreva aqui ou toque no microfone e fale">${esc(AW.pedido)}</textarea>
+      ${temVoz ? `<button type="button" class="aw-mic ${AW.ouvindo ? 'on' : ''}" data-aw-mic aria-label="${AW.ouvindo ? 'Parar de ouvir' : 'Falar'}" title="${AW.ouvindo ? 'Parar de ouvir' : 'Falar'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>` : ''}</div>
+      ${AW.ouvindo ? '<div class="aw-ouvindo">Ouvindo... fale normalmente. Toque no microfone pra parar.</div>' : ''}
+      ${AW.pcFora ? '<div class="aviso">O computador do atendimento parece desligado. O Claude roda nele: ligue o computador com o WhatsApp aberto, ou faça você mesmo.</div>' : ''}
+      <div class="aw-msg" id="aw-msg"></div></div>`;
+  return `<div class="aw-modal aw-modal-in" role="dialog" aria-modal="true" aria-label="Nova automação de Direct">
+    <div class="aw-top"><div><b>Nova automação de Direct</b><small>${pedindo ? 'Pedir pro Claude' : 'Comentou ou respondeu o story, recebe o Direct'}</small></div><button type="button" class="btn sm" data-aw-fechar aria-label="Fechar">${ic('x')}</button></div>
+    <div class="aw-corpo1">${corpo}</div>
+    ${pedindo && !AW.esperando ? `<div class="aw-rodape"><button type="button" class="btn" data-aw-modo="">Voltar</button><span class="row"><button type="button" class="btn" data-aw-modo="mao">Fazer eu mesmo</button><button type="button" class="btn pri" data-aw-pedir>Pedir pro Claude</button></span></div>` : ''}</div>`;
+}
 function awDesenhar(foco) {
   const d = AW.d, p = AW.perfil, passo = AW.passo;
   let el = document.getElementById('aw'); if (!el) { el = document.createElement('div'); el.id = 'aw'; el.className = 'aw-fundo'; document.body.appendChild(el); ligarAW(el); }
+  if (AW.modo !== 'mao') { el.innerHTML = awTelaInicio(); if (foco) el.querySelector(foco)?.focus(); return; }
   el.innerHTML = `<div class="aw-modal" role="dialog" aria-modal="true" aria-label="Nova automação de Direct">
     <div class="aw-top"><div><b>${d.id ? 'Editar' : 'Nova'} automação de Direct</b><small>Passo ${passo + 1} de ${AW_PASSOS.length} · ${AW_PASSOS[passo][1]}</small></div><button type="button" class="btn sm" data-aw-fechar aria-label="Fechar">${ic('x')}</button></div>
     <div class="aw-barra">${AW_PASSOS.map((x, i) => `<button type="button" class="${i === passo ? 'on' : i < passo ? 'ok' : ''}" data-aw-ir="${i}" ${i > passo ? 'disabled' : ''}><span>${i < passo ? ic('check') : i + 1}</span>${esc(x[1])}</button>`).join('')}</div>
     <div class="aw-corpo ${AW_PASSOS[passo][0] === 'revisao' ? 'aw-rev' : ''}"><div class="aw-campos">${awCampos(d, passo)}<div class="aw-msg" id="aw-msg"></div></div>
       <div class="aw-previa"><div class="aw-previa-t">Como fica no Instagram</div><div id="aw-pv">${awPrevia(d, p, passo)}</div></div></div>
-    <div class="aw-rodape"><button type="button" class="btn" data-aw-volta ${passo ? '' : 'disabled'}>Voltar</button>
+    <div class="aw-rodape"><button type="button" class="btn" data-aw-volta ${passo || !d.id ? '' : 'disabled'}>Voltar</button>
       ${passo < AW_PASSOS.length - 1 ? `<button type="button" class="btn pri" data-aw-segue>Continuar</button>` : `<button type="button" class="btn pri" data-aw-salva>${d.ligada === false ? 'Salvar' : 'Salvar e ligar no Instagram'}</button>`}</div></div>`;
   el.querySelector('.aw-barra .on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (foco) el.querySelector(foco)?.focus();
@@ -652,6 +672,9 @@ function ligarAW(el) {
     if (ev.target === el) return awFecharPerguntar();
     const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.awFechar !== undefined) return awFecharPerguntar();
+    if (d.awModo !== undefined) { awPararMic(); AW.pedido = document.getElementById('aw-ped')?.value ?? AW.pedido; AW.modo = d.awModo || null; AW.passo = 0; if (d.awModo === 'claude') void awConferirPc(); return awDesenhar(d.awModo === 'claude' ? '#aw-ped' : null); }
+    if (d.awMic !== undefined) return awMic();
+    if (d.awPedir !== undefined) return awPedir(b);
     if (d.awGat) { AW.d.gatilho = d.awGat; return awDesenhar(); }
     if (d.awPost !== undefined) { AW.d.post_plataforma = d.awPost || null; AW.d.post_thumb = d.awThumb || null; return awDesenhar(); }
     if (d.awSug) return awAddPal(d.awSug);
@@ -659,24 +682,68 @@ function ligarAW(el) {
     if (d.awSeg !== undefined) { AW.d.so_seguidores = d.awSeg === '1'; return awDesenhar(); }
     if (d.awNome !== undefined) { const t = document.getElementById('aw-dm'); const i = t.selectionStart ?? t.value.length; t.value = t.value.slice(0, i) + '{{first_name}}' + t.value.slice(i); awLer(); awPv(); t.focus(); return; }
     if (d.awIr !== undefined) { awLer(); AW.passo = +d.awIr; return awDesenhar(); }
-    if (d.awVolta !== undefined) { awLer(); AW.passo = Math.max(0, AW.passo - 1); return awDesenhar(); }
+    if (d.awVolta !== undefined) { awLer(); if (!AW.passo) { AW.modo = null; return awDesenhar(); } AW.passo--; return awDesenhar(); }
     if (d.awSegue !== undefined) { awLer(); if (AW_PASSOS[AW.passo][0] === 'palavras') { const i = document.getElementById('aw-pal'); if (i?.value.trim()) { AW.d.palavras.push(i.value.trim()); } }
       const er = awErro(AW.d, AW.passo); if (er) { const m = document.getElementById('aw-msg'); m.className = 'aw-msg aviso r'; m.textContent = er; return; }
       if (AW_PASSOS[AW.passo + 1][0] === 'revisao' && !AW.d.nome) AW.d.nome = (AW.d.palavras[0] ? AW.d.palavras[0].charAt(0) + AW.d.palavras[0].slice(1).toLowerCase() : 'Direct') + (AW.d.gatilho === 'story_reply' ? ' (story)' : '');
       AW.passo++; return awDesenhar(); }
     if (d.awSalva !== undefined) { awLer(); const er = awErro(AW.d, AW.passo); if (er) { const m = document.getElementById('aw-msg'); m.className = 'aw-msg aviso r'; m.textContent = er; return; } return awSalvar(b); }
   };
-  el.oninput = ev => { if (ev.target.id === 'aw-pal') return; awLer(); awPv(); };
+  el.oninput = ev => { if (ev.target.id === 'aw-ped') { AW.pedido = ev.target.value; return; } if (ev.target.id === 'aw-pal') return; awLer(); awPv(); };
   el.onkeydown = ev => { if (ev.key === 'Escape') return awFecharPerguntar();
     if (ev.target.id === 'aw-pal' && (ev.key === 'Enter' || ev.key === ',')) { ev.preventDefault(); awAddPal(ev.target.value); }
     if (ev.target.id === 'aw-pal' && ev.key === 'Backspace' && !ev.target.value && AW.d.palavras.length) { AW.d.palavras.pop(); awDesenhar('#aw-pal'); } };
 }
-function awFecharPerguntar() { if (AW && AW.passo > 0 && !confirm('Fechar sem salvar a automação?')) return; document.getElementById('aw')?.remove(); AW = null; }
+function awFecharPerguntar() { if (AW && (AW.passo > 0 || AW.esperando) && !confirm('Fechar sem salvar a automação?')) return; awPararMic(); awSoltarCanal(); document.getElementById('aw')?.remove(); AW = null; }
+/* Microfone: o próprio navegador transcreve (Chrome), sem custo */
+let awRec = null;
+function awPararMic() { if (awRec) { try { awRec.stop(); } catch { /* já parou */ } awRec = null; } if (AW) AW.ouvindo = false; }
+function awMic() {
+  if (AW.ouvindo) { awPararMic(); return awDesenhar('#aw-ped'); }
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R) return;
+  const base = (document.getElementById('aw-ped')?.value || AW.pedido || '').trim();
+  awRec = new R(); awRec.lang = 'pt-BR'; awRec.continuous = true; awRec.interimResults = true;
+  awRec.onresult = ev => { let t = ''; for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript; AW.pedido = (base ? base + ' ' : '') + t.trim(); const ta = document.getElementById('aw-ped'); if (ta) ta.value = AW.pedido; };
+  awRec.onerror = ev => { const m = document.getElementById('aw-msg'); if (m && ev.error !== 'aborted' && ev.error !== 'no-speech') { m.className = 'aw-msg aviso r'; m.textContent = ev.error === 'not-allowed' ? 'O navegador não deixou usar o microfone. Libere o microfone pra este site.' : 'O microfone parou. Tente de novo.'; } };
+  awRec.onend = () => { if (AW && AW.ouvindo) { AW.ouvindo = false; awRec = null; awDesenhar(); } };
+  try { awRec.start(); AW.ouvindo = true; } catch { AW.ouvindo = false; }
+  awDesenhar();
+}
+async function awConferirPc() {
+  try { const pcs = await q(sb.from('computadores').select('visto_em').eq('negocio_id', N()).order('visto_em', { ascending: false }).limit(1));
+    AW.pcFora = !(pcs[0]?.visto_em && Date.now() - Date.parse(pcs[0].visto_em) < 30 * 60e3); if (AW.modo === 'claude' && !AW.esperando) awDesenhar(); } catch { /* sem como saber */ }
+}
+let awCanal = null, awTempo = null;
+function awSoltarCanal() { clearTimeout(awTempo); awTempo = null; if (awCanal) { try { sb.removeChannel(awCanal); } catch { /* já saiu */ } awCanal = null; } }
+async function awPedir(b) {
+  awPararMic();
+  const t = (document.getElementById('aw-ped')?.value || AW.pedido || '').trim(); AW.pedido = t;
+  if (t.length < 8) { const m = document.getElementById('aw-msg'); m.className = 'aw-msg aviso r'; m.textContent = 'Conte um pouco mais do que você quer.'; return; }
+  b.disabled = true;
+  try {
+    const m = S.neg.marca || {};
+    const ped = await q(sb.from('pedidos_ia').insert({ negocio_id: N(), tipo: 'automacao', texto: t, contexto: { pagina: paginaURL(), whatsapp: m.whatsapp || null, posts: (AW.posts || []).map(x => ({ id: x.id, quando: x.quando, legenda: x.legenda })) } }).select('id').single());
+    AW.esperando = ped.id; awDesenhar();
+    const chegou = r => { if (!AW || AW.esperando !== ped.id || !r || !['pronto', 'erro'].includes(r.status)) return; awSoltarCanal(); awResultado(r); };
+    awCanal = sb.channel('pedido-' + ped.id).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'pedidos_ia', filter: 'id=eq.' + ped.id }, x => chegou(x.new)).subscribe();
+    awTempo = setTimeout(async () => { const r = (await q(sb.from('pedidos_ia').select('*').eq('id', ped.id)))[0]; if (r && ['pronto', 'erro'].includes(r.status)) return chegou(r);
+      awSoltarCanal(); if (!AW) return; AW.esperando = null; awDesenhar();
+      const mm = document.getElementById('aw-msg'); if (mm) { mm.className = 'aw-msg aviso r'; mm.textContent = r?.status === 'fazendo' ? 'O Claude ainda está montando e demorou demais. Tente de novo ou faça você mesmo.' : 'O Claude do computador não respondeu. Confira se o computador do atendimento está ligado com o WhatsApp aberto, ou faça você mesmo.'; } }, 120_000);
+  } catch (e) { b.disabled = false; const mm = document.getElementById('aw-msg'); mm.className = 'aw-msg aviso r'; mm.textContent = msgErro(e); }
+}
+function awResultado(r) {
+  AW.esperando = null;
+  if (r.status === 'erro' || !r.resultado) { awDesenhar(); const mm = document.getElementById('aw-msg'); if (mm) { mm.className = 'aw-msg aviso r'; mm.textContent = 'O Claude não conseguiu: ' + (r.erro || 'tente escrever de outro jeito.'); } return; }
+  const x = r.resultado, post = (AW.posts || []).find(p => p.id === x.post);
+  Object.assign(AW.d, { nome: x.nome || '', gatilho: x.gatilho, palavras: x.palavras || [], post_plataforma: post ? post.id : null, post_thumb: post ? post.thumb : null,
+    mensagem_dm: x.mensagem_dm || '', botao_texto: x.botao_texto || '', botao_link: x.botao_link || '', respostas_publicas: x.respostas_publicas || [], so_seguidores: x.so_seguidores !== false, ligada: true });
+  AW.explicacao = x.explicacao || ''; AW.modo = 'mao'; AW.passo = AW_PASSOS.length - 1; awDesenhar();
+}
 async function abrirAW(a) {
   AW = awNovo(a); awDesenhar();
   try { AW.posts = (await zernio('posts_recentes')).posts || []; } catch { AW.posts = []; }
   if (AW && AW.d.post_plataforma && !AW.d.post_thumb) AW.d.post_thumb = (AW.posts.find(x => x.id === AW.d.post_plataforma) || {}).thumb || null;
-  if (AW && AW.passo === 0) awDesenhar();
+  if (AW && AW.passo === 0 && !AW.esperando && AW.modo !== 'claude') awDesenhar();
 }
 /* Cartão da automação na lista: o caminho desenhado + os números */
 function cartaoAuto(a) {
@@ -689,6 +756,7 @@ function cartaoAuto(a) {
       <span class="aw-mini-e aw-fim"><b>Recebe o Direct</b><small>${esc(awNome(a.mensagem_dm).slice(0, 60))}${String(a.mensagem_dm || '').length > 60 ? '...' : ''}</small></span></div>
     <div class="aw-nums"><div><span>Pessoas que escreveram a palavra</span><div class="aw-bar"><i style="width:${disp / max * 100}%"></i></div><b>${fN(disp)}</b></div>
       <div><span>Directs enviados</span><div class="aw-bar g"><i style="width:${dms / max * 100}%"></i></div><b>${fN(dms)}</b></div>
+      <div><span>Clicaram no botão</span><div class="aw-bar a"><i style="width:${(Number(a.cliques) || 0) / max * 100}%"></i></div><b>${fN(a.cliques || 0)}</b></div>
       <div class="aw-taxa"><b>${disp ? taxa + '%' : '–'}</b><span>receberam o Direct</span></div></div>
     ${a.erro ? `<div class="aviso r small" style="margin-top:8px">${esc(a.erro)}</div>` : ''}</div>`;
 }

@@ -223,3 +223,20 @@ table.t tr:last-child td{border-bottom:0}
 .aw-taxa{text-align:right}.aw-taxa b{font-size:22px;display:block;line-height:1}
 .aw-vazio{border:1.5px dashed var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:4px}.aw-vazio span{color:var(--mute)}
 @media (max-width:860px){.aw-corpo,.aw-rev{grid-template-columns:1fr}.aw-previa{border-left:0;border-top:1px solid var(--line)}.aw-nums{grid-template-columns:1fr}.aw-taxa{text-align:left}.aw-fundo{padding:0}.aw-modal{max-height:100vh;border-radius:0}}
+.aw-modal-in{width:min(680px,100%)}
+.aw-corpo1{padding:20px;overflow:auto}
+.aw-inicio{display:flex;flex-direction:column;gap:12px}.aw-inicio h3{font-size:16px}
+.aw-grandes .aw-op{padding:18px;gap:6px}.aw-grandes .aw-op b{font-size:15px}
+.aw-ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--soft);margin-bottom:4px}.aw-ico svg.i{width:20px;height:20px}
+.aw-fala{position:relative}.aw-fala textarea{width:100%;padding-right:60px;font-size:15px}
+.aw-mic{position:absolute;right:10px;bottom:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer;display:grid;place-items:center}
+.aw-mic svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.aw-mic.on{background:var(--r);color:#fff;border-color:var(--r);animation:awPulso 1.2s infinite}
+@keyframes awPulso{0%{box-shadow:0 0 0 0 rgba(220,38,38,.45)}100%{box-shadow:0 0 0 14px rgba(220,38,38,0)}}
+.aw-ouvindo{font-size:12.5px;color:var(--r)}
+.aw-espera{align-items:center;text-align:center;padding:30px 10px}
+.aw-gira{width:42px;height:42px;border-radius:50%;border:3px solid var(--soft);border-top-color:var(--ink);animation:awGira .9s linear infinite}
+@keyframes awGira{to{transform:rotate(360deg)}}
+.aw-pedido{background:var(--soft);border-radius:12px;padding:10px 14px;font-style:italic;max-width:480px}
+.aw-bar.a i{background:var(--a)}
+.aw-nums{grid-template-columns:1fr 1fr 1fr auto}
