@@ -73,6 +73,7 @@ var U='https://xmbgkxsvdqkzvygwcdmw.supabase.co', K='eyJhbGciOiJIUzI1NiIsInR5cCI
 var Q=new URLSearchParams(location.search);
 var SLUG=(Q.get('n')||'').trim().toLowerCase()||null;
 var DOM=SLUG?null:location.hostname;
+var PREVIA=Q.get('previa')==='1';
 function rpc(n,a){return fetch(U+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:JSON.stringify(a||{})}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
 function t(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 var IC={wa:'M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z',check:'M20 6L9 17l-5-5',star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z'};
@@ -105,7 +106,7 @@ function montar(){
 }
 function pixel(id){if(!/^\d{6,20}$/.test(String(id||'')))return;!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',String(id));fbq('track','PageView')}
 var indo=false;
-document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-zap]');if(!b||!D||indo)return;indo=true;
+function zap(){if(!D||indo||PREVIA)return;indo=true;
  var m=D.marca||{}, S=D.site||{}, tel=String(m.whatsapp||'').replace(/\D/g,'');if(tel&&tel.length<=11)tel='55'+tel;
  rpc('funil_clique',{_slug:D.slug,_visita:VISITA,_utm:UTM}).then(function(cod){
   var msg=(S.msg||'Oi! Vim pelo site e quero saber mais.')+(cod?' (código '+cod+')':'');
@@ -113,10 +114,24 @@ document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.targe
   location.href='https://wa.me/'+tel+'?text='+encodeURIComponent(msg);
   setTimeout(function(){indo=false},3000);
  });
-});
+}
+document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-zap]');if(!b)return;ev.preventDefault();zap()});
+// Página feita no chat do sistema: roda isolada (sem acesso a este endereço) e avisa aqui quando tocam no WhatsApp
+var FR=null;
+window.addEventListener('message',function(e){if(FR&&e.source===FR.contentWindow&&e.data&&e.data.t==='arcano-zap')zap()});
+var PONTE='<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("[data-zap],a[href=\'#whatsapp\'],a[href*=\'wa.me/\'],a[href*=\'api.whatsapp.com\']");if(!a)return;e.preventDefault();parent.postMessage({t:"arcano-zap"},"*")},true)<\/script>';
+function pronta(h){
+ var tt=(h.match(/<title[^>]*>([\s\S]*?)<\/title>/i)||[])[1];if(tt){var x=document.createElement('textarea');x.innerHTML=tt;document.title=x.value.trim()}
+ var ds=(h.match(/<meta[^>]+name=["']description["'][^>]*content=["']([^"']*)["']/i)||[])[1];if(ds){var m=document.createElement('meta');m.name='description';m.content=ds;document.head.appendChild(m)}
+ document.body.style.margin='0';document.body.style.overflow='hidden';
+ FR=document.createElement('iframe');FR.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox');FR.title=document.title;
+ FR.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#fff';
+ FR.srcdoc=/<\/body>/i.test(h)?h.replace(/<\/body>(?![\s\S]*<\/body>)/i,PONTE+'</body>'):h+PONTE;
+ var lp=document.getElementById('lp');lp.innerHTML='';lp.appendChild(FR);
+}
 rpc('pagina_dados',{_slug:SLUG,_dominio:DOM}).then(function(d){
  if(!d||!d.slug){document.getElementById('lp').innerHTML='<div class="lp-vazio">Página não encontrada.</div>';document.title='Página não encontrada';return}
- D=d;montar();pixel(d.pixel);
+ D=d;if(d.html)pronta(d.html);else montar();if(PREVIA)return;pixel(d.pixel);
  rpc('funil_visita',{_slug:d.slug,_visitante:vid,_utm:UTM,_veio_de:document.referrer||null}).then(function(v){VISITA=v||null});
 });
 })();

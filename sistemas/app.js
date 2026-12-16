@@ -7,7 +7,7 @@ const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFz
 const sb = (window.__SB_FALSO__ || window.supabase).createClient(SUPABASE_URL, SUPABASE_ANON);
 
 /* ───────── utilidades ───────── */
-const IC = {lupa:"M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16M21 21l-4.3-4.3",dash:"M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",users:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",cal:"M3 5h18v16H3zM3 10h18M8 3v4M16 3v4",book:"M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5",sliders:"M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",ig:"M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zM16 11.4A4 4 0 1 1 12.6 8 4 4 0 0 1 16 11.4M17.5 6.5h.01",layout:"M3 3h18v18H3zM3 9h18M9 21V9",wa:"M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z",send:"M22 2L11 13M22 2l-7 20-4-9-9-4z",back:"M19 12H5M12 19l-7-7 7-7",menu:"M3 6h18M3 12h18M3 18h18",plus:"M12 5v14M5 12h14",x:"M18 6L6 18M6 6l12 12",check:"M20 6L9 17l-5-5",folder:"M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2",out:"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",funil:"M3 4h18l-7 8v6l-4 2v-8z",pen:"M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z",copy:"M9 9h11v11H9zM5 15H4V4h11v1",raio:"M13 2 3 14h9l-1 8 10-12h-9z"};
+const IC = {lupa:"M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16M21 21l-4.3-4.3",dash:"M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",users:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",cal:"M3 5h18v16H3zM3 10h18M8 3v4M16 3v4",book:"M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5",sliders:"M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",ig:"M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zM16 11.4A4 4 0 1 1 12.6 8 4 4 0 0 1 16 11.4M17.5 6.5h.01",layout:"M3 3h18v18H3zM3 9h18M9 21V9",wa:"M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z",send:"M22 2L11 13M22 2l-7 20-4-9-9-4z",back:"M19 12H5M12 19l-7-7 7-7",menu:"M3 6h18M3 12h18M3 18h18",plus:"M12 5v14M5 12h14",x:"M18 6L6 18M6 6l12 12",check:"M20 6L9 17l-5-5",folder:"M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2",out:"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",funil:"M3 4h18l-7 8v6l-4 2v-8z",pen:"M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z",copy:"M9 9h11v11H9zM5 15H4V4h11v1",raio:"M13 2 3 14h9l-1 8 10-12h-9z",pc:"M3 4h18v12H3zM8 20h8M12 16v4",cel:"M7 2h10v20H7zM11 18h2",globo:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"};
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $ = s => document.querySelector(s);
@@ -223,7 +223,7 @@ async function render() {
 function casca(tela, miolo) {
   const n = S.neg, ad = S.admin, m = n?.marca || {};
   const it = (t, icone, nome, extra = '') => `<a href="#/n/${n.id}/${t}" class="${tela === t ? 'on' : ''}">${ic(icone)}${nome}${extra}</a>`;
-  const nome = { painel: 'Painel', clientes: 'Clientes', agenda: 'Agenda', base: 'Base da atendente', posts: 'Posts', funil: 'Funil de vendas', config: 'Integração e implantação (só administrador)', instagram: 'Instagram', concorrentes: 'Concorrentes', ajustes: 'Ajustes', automacao: 'Automação' }[tela] || '';
+  const nome = { painel: 'Painel', clientes: 'Clientes', agenda: 'Agenda', base: 'Base da atendente', posts: 'Posts', funil: 'Funil de vendas', config: 'Integração e implantação (só administrador)', instagram: 'Instagram', concorrentes: 'Concorrentes', ajustes: 'Ajustes', automacao: 'Automação', pagina: 'Página de vendas' }[tela] || '';
   return `<div class="app"><aside class="side">
     <div class="marca"><div class="mk">${esc(m.sigla || ini(n?.nome))}</div><div><b>${esc(n?.nome || '')}</b><small>${esc(m.sub || '')}</small></div></div>
     <nav class="nav">
@@ -231,16 +231,17 @@ function casca(tela, miolo) {
       ${it('clientes', 'users', 'Clientes')}
       ${n?.agenda_ligada ? it('agenda', 'cal', 'Agenda') : ''}
       ${it('base', 'book', 'Base da atendente')}
-      ${it('ajustes', 'sliders', 'Ajustes')}
       <div class="lb">Marketing</div>
       ${it('instagram', 'ig', 'Instagram')}
       ${it('concorrentes', 'lupa', 'Concorrentes')}
       ${it('automacao', 'raio', 'Automação')}
       ${it('posts', 'layout', 'Posts')}
+      ${it('pagina', 'globo', 'Página de vendas')}
       ${it('funil', 'funil', 'Funil de vendas')}
       ${ad ? '<div class="lb">Administrador</div>' + it('config', 'folder', 'Integração e implantação') : ''}
       <div class="sep"></div>
       ${(ad || S.negs.length > 1) ? `<a href="#/">${ic('folder')}${ad ? 'Seus clientes (criar, editar, excluir)' : 'Todos os negócios'}</a>` : ''}
+      ${it('ajustes', 'sliders', 'Ajustes')}
       <button data-sair>${ic('out')}Sair</button>
     </nav></aside>
     <section class="main"><header class="top"><button class="btn sm mob" data-menu aria-label="Menu">${ic('menu')}</button><h1>${esc(nome)}</h1></header>
@@ -322,6 +323,7 @@ async function criarDaDemo(c, dig = {}) {
   if (marca.endereco) ins.push('Endereço: ' + marca.endereco);
   if (marca.horario) ins.push('Horário de atendimento: ' + marca.horario);
   if (ins.length) await q(sb.from('instrucoes').insert(ins.map(texto => ({ negocio_id: id, texto }))));
+  if (typeof c.pagina_html === 'string' && /<html[\s>]/i.test(c.pagina_html)) await q(sb.from('paginas_venda').insert({ negocio_id: id, titulo: 'Página da demonstração', html: c.pagina_html, origem: 'demo', publicada: true })).catch(x => aviso('A página da demonstração não entrou: ' + msgErro(x), true));
   if (c.anivTexto) await q(sb.from('mensagens_regras').insert({ negocio_id: id, nome: 'Aniversário', gatilho: 'aniversario', dias: 0, hora: '09:00', texto: String(c.anivTexto).replace(/\{nome\}/g, '{primeiro_nome}') }));
   return { id, dominio };
 }
@@ -1587,6 +1589,7 @@ function igPessoas(entradas) {
 const CI = {
   designer: { nome: 'Designer de posts', sub: 'Peça um post. Pode mandar foto ou o link de uma pasta do Google Drive.', ph: 'Ex.: carrossel com 5 dicas de cuidado com a pele no verão, usando essas fotos', espera: 'O designer está trabalhando. O plano sai rápido; criar os cards pode levar até 4 minutos.' },
   concorrencia: { nome: 'Analista de concorrência', sub: 'Mande um @ pra ele analisar, peça concorrentes novos ou ideias de post com base neles.', ph: 'Ex.: analisa o @perfil, ou: me dá 3 ideias de carrossel com base nos concorrentes', espera: 'O analista está olhando os concorrentes...' },
+  pagina: { nome: 'Especialista em página de vendas', sub: 'Peça mudanças e veja na hora ao lado. Pode mandar fotos e vídeos: o sistema deixa leve sozinho.', ph: 'Ex.: troca a foto do topo por essa, deixa o botão maior, coloca a seção de avaliações', espera: 'Montando a página. Pode levar alguns minutos; ela aparece ao lado quando ficar pronta.' },
   social: { nome: 'Social media', sub: 'Ela cuida do Instagram: agenda posts, cria automação, analisa os números.', ph: 'Ex.: agenda os posts aprovados nos melhores horários da semana', espera: 'A social media está pensando...' } };
 const CI_EST = {}; // agente -> { chat, enviando, canal, relogio, anexos: [] }
 async function ciCarregar(ag) {
@@ -1608,26 +1611,27 @@ function ciOuvir(ag) {
 async function ciCaixa(ag) {
   const e = await ciCarregar(ag), c = CI[ag];
   if (ag === 'social') { [e.posts, e.autos] = await Promise.all([q(sb.from('posts').select('id,titulo').eq('negocio_id', N()).order('id', { ascending: false }).limit(60)), q(sb.from('automacoes').select('id,nome').eq('negocio_id', N()))]); }
-  return `<div class="card ci" id="ci-${ag}" data-ag="${ag}"><div class="ci-top"><span class="ci-av">${ic(ag === 'designer' ? 'layout' : ag === 'concorrencia' ? 'lupa' : 'ig')}</span><div class="grow"><b>${c.nome}</b><small class="mute">${c.sub}</small></div>${e.chat?.mensagens?.length ? '<button class="btn sm" data-cinova>Nova conversa</button>' : ''}</div>
+  return `<div class="card ci" id="ci-${ag}" data-ag="${ag}"><div class="ci-top"><span class="ci-av">${ic(ag === 'designer' ? 'layout' : ag === 'concorrencia' ? 'lupa' : ag === 'pagina' ? 'globo' : 'ig')}</span><div class="grow"><b>${c.nome}</b><small class="mute">${c.sub}</small></div>${e.chat?.mensagens?.length ? '<button class="btn sm" data-cinova>Nova conversa</button>' : ''}</div>
     <div class="ci-msgs" id="ci-msgs-${ag}"></div>
     <div class="ci-anexos" id="ci-anx-${ag}"></div>
-    <div class="ci-envio"><label class="btn ci-clip" title="Mandar foto">${ic('plus')}<input type="file" accept="image/*" multiple hidden data-cifoto></label><textarea id="ci-txt-${ag}" rows="1" placeholder="${esc(c.ph)}"></textarea><button class="btn pri" data-cienvia aria-label="Enviar">${ic('send')}</button></div></div>`;
+    <div class="ci-envio"><label class="btn ci-clip" title="${ag === 'pagina' ? 'Mandar foto ou vídeo' : 'Mandar foto'}">${ic('plus')}<input type="file" accept="${ag === 'pagina' ? 'image/*,video/*' : 'image/*'}" multiple hidden data-cifoto></label><textarea id="ci-txt-${ag}" rows="1" placeholder="${esc(c.ph)}"></textarea><button class="btn pri" data-cienvia aria-label="Enviar">${ic('send')}</button></div></div>`;
 }
 function ciDesenhar(ag) {
   const e = CI_EST[ag], box = document.getElementById('ci-msgs-' + ag); if (!box || !e) return;
   const msgs = e.chat?.mensagens || [];
   const html = msgs.map((m, k) => {
-    if (m.de === 'eu') return `<div class="ci-m eu"><div class="ci-b">${esc(m.mostrar || m.texto || '')}${(m.anexos || []).length ? `<div class="ci-fts" data-civgrupo>${m.anexos.map(u => `<img src="${esc(u)}" alt="" data-civer role="button">`).join('')}</div>` : ''}${(m.instagram || []).length ? `<small class="ci-ig">Visto no Instagram: ${m.instagram.map(esc).join(', ')}</small>` : ''}</div></div>`;
+    if (m.de === 'eu') return `<div class="ci-m eu"><div class="ci-b">${esc(m.mostrar || m.texto || '')}${(m.anexos || []).length ? `<div class="ci-fts" data-civgrupo>${m.anexos.map(u => ehVideo(u) ? `<video src="${esc(u)}" muted playsinline preload="metadata"></video>` : `<img src="${esc(u)}" alt="" data-civer role="button">`).join('')}</div>` : ''}${(m.instagram || []).length ? `<small class="ci-ig">Visto no Instagram: ${m.instagram.map(esc).join(', ')}</small>` : ''}</div></div>`;
     if (m.erro) return `<div class="ci-m ia"><div class="ci-b erro">Não deu certo: ${esc(m.erro)}<div><button class="btn sm" data-cirefaz>Tentar de novo</button></div></div></div>`;
-    return `<div class="ci-m ia"><div class="ci-b">${esc(m.texto || '').replace(/\n/g, '<br>')}</div>${(m.perguntas || []).length ? ciPerguntas(m.perguntas, k, msgs) : ''}${m.plano ? ciPlano(m.plano, k, msgs) : ''}${m.post ? ciPost(m.post, k, msgs) : ''}${(m.acoes || []).length ? `<div class="ci-acoes">${m.acoes.map((a, i) => ciAcao(a, k, i)).join('')}</div>` : ''}</div>`;
+    return `<div class="ci-m ia"><div class="ci-b">${esc(m.texto || '').replace(/\n/g, '<br>')}</div>${(m.perguntas || []).length ? ciPerguntas(m.perguntas, k, msgs) : ''}${m.plano ? ciPlano(m.plano, k, msgs) : ''}${m.post ? ciPost(m.post, k, msgs) : ''}${m.pagina ? `<button class="btn sm ci-pv" data-pvver="${+m.pagina.versao}">${ic('globo')}Ver versão ${+m.pagina.versao}${m.pagina.titulo ? ': ' + esc(m.pagina.titulo) : ''}</button>` : ''}${(m.acoes || []).length ? `<div class="ci-acoes">${m.acoes.map((a, i) => ciAcao(a, k, i)).join('')}</div>` : ''}</div>`;
   }).join('');
-  box.innerHTML = (html || `<div class="ci-vazio mute small">${ag === 'designer' ? 'Diga o post que você quer. Ex.: "uma arte da promoção de dezembro com essa foto" ou "carrossel explicando como funciona o procedimento".' : 'Pergunte ou peça. Ex.: "como foram meus posts esse mês?", "cria uma automação pra quem comentar AGENDA", "agenda os posts aprovados".'}</div>`)
+  if (ag === 'pagina') pvChegou(msgs);
+  box.innerHTML = (html || `<div class="ci-vazio mute small">${ag === 'pagina' ? 'Peça o que quer mudar na página. Ex.: "deixa o topo mais elegante", "usa essa foto no topo", "coloca as avaliações do Google". Cada mudança vira uma versão nova, e você escolhe qual fica no ar.' : ag === 'designer' ? 'Diga o post que você quer. Ex.: "uma arte da promoção de dezembro com essa foto" ou "carrossel explicando como funciona o procedimento".' : 'Pergunte ou peça. Ex.: "como foram meus posts esse mês?", "cria uma automação pra quem comentar AGENDA", "agenda os posts aprovados".'}</div>`)
     + (e.enviando ? `<div class="ci-m ia"><div class="ci-b ci-pensando"><span></span><span></span><span></span> ${esc(CI[ag].espera)}</div></div>` : '');
   box.scrollTop = box.scrollHeight;
   box.querySelectorAll('[data-cifr]').forEach(f => ciEncaixar(f));
   if (ag === 'designer' && !e.salvando) { const k = msgs.map((m, i) => m.post && !ciEhCapa(msgs, i) && !m.post.salvo && !m.post.erroSalvar && !(m.post.salvando && Date.now() - m.post.salvando < 5 * 60e3) ? i : -1).filter(i => i >= 0).pop(); if (k != null && k >= 0) setTimeout(() => ciSalvarPost(ag, k), 50); }
   const anx = document.getElementById('ci-anx-' + ag);
-  if (anx) anx.innerHTML = (e.anexos || []).map((u, i) => `<span class="ci-anx"><img src="${esc(u)}" alt=""><button data-cianxdel="${i}" aria-label="Tirar">${ic('x')}</button></span>`).join('');
+  if (anx) anx.innerHTML = (e.anexos || []).map((u, i) => `<span class="ci-anx">${ehVideo(u) ? `<video src="${esc(u)}" muted playsinline preload="metadata"></video>` : `<img src="${esc(u)}" alt="">`}<button data-cianxdel="${i}" aria-label="Tirar">${ic('x')}</button></span>`).join('');
 }
 // Prévia do post do designer, igual ao Instagram, com cada card em HTML de verdade
 const ciDoc = (css, card, st) => `<!doctype html><html><head><meta charset="utf-8">${css || ''}<style>html,body{margin:0;padding:0;overflow:hidden;width:1080px;height:${st ? 1920 : 1350}px;background:#fff}</style></head><body>${card}</body></html>`;
@@ -1717,19 +1721,20 @@ async function ciEnviar(ag, texto, { anexos = [], novo = false, mostrar = '' } =
   const msg = { de: 'eu', texto: String(texto || '').slice(0, 2000), anexos, em: new Date().toISOString(), ...(mostrar ? { mostrar } : {}) };
   if (!e.chat || novo) { e.chat = await q(sb.from('chats_ia').insert({ negocio_id: N(), agente: ag, titulo: msg.texto.slice(0, 60), mensagens: [msg] }).select().single()); e.neg = N(); ciOuvir(ag); }
   else { e.chat.mensagens = [...(e.chat.mensagens || []), msg]; await ciGravarMsgs(ag); }
+  if (ag === 'pagina' && PV.atual && e.chat.pagina_versao !== PV.atual) { e.chat.pagina_versao = PV.atual; await q(sb.from('chats_ia').update({ pagina_versao: PV.atual }).eq('id', e.chat.id)); }
   e.enviando = true; ciDesenhar(ag);
   // Instagram (link de post, @perfil ou "meu instagram"): o sistema abre pelo Zernio e entrega as fotos e o que viu pro Claude
   if (/instagram\.com\/|(^|[^\w.@])@[a-z0-9._]{2,30}|\b(insta|instagram|perfil|feed)\b/i.test(msg.texto)) {
     try { aviso('Abrindo o Instagram...'); const r = await zernio('instagram_ver', { chat: e.chat.id, texto: msg.texto });
       const novas = (r.imagens || []).filter(u => !(msg.anexos || []).includes(u)).slice(0, 8);
       if (novas.length) { const m = e.chat.mensagens[e.chat.mensagens.length - 1]; if (m === msg || m?.em === msg.em) { m.anexos = [...(m.anexos || []), ...novas]; m.instagram = (r.itens || []).map(i => i.perfil || (i.tipo === 'seu_perfil' ? 'seu perfil' : i.tipo === 'post_do_seu_perfil' ? 'um post seu' : 'um post')); await ciGravarMsgs(ag); ciDesenhar(ag); } }
-      (r.avisos || []).forEach(t => aviso(t, true)); if (novas.length) aviso(`Peguei ${novas.length} imagem(ns) do Instagram pro ${ag === 'designer' ? 'designer' : 'social media'}.`);
+      (r.avisos || []).forEach(t => aviso(t, true)); if (novas.length) aviso(`Peguei ${novas.length} imagem(ns) do Instagram pro ${CI[ag]?.nome.toLowerCase() || 'assistente'}.`);
     } catch (x) { aviso('Instagram: ' + msgErro(x), true); } }
   await q(sb.from('pedidos_ia').insert({ negocio_id: N(), tipo: 'chat', texto: (msg.texto || 'imagens').padEnd(3, '.'), contexto: { chat: e.chat.id, agente: ag } }));
   clearTimeout(e.relogio);
   e.relogio = setTimeout(async () => { const r = (await q(sb.from('chats_ia').select('*').eq('id', e.chat.id)))[0]; if (r) e.chat = r;
     if ((e.chat.mensagens || []).slice(-1)[0]?.de !== 'ia') { e.enviando = false; e.chat.mensagens = [...e.chat.mensagens, { de: 'ia', erro: 'O Claude do computador do atendimento não respondeu. Deixe o WhatsApp aberto com a extensão ligada (versão 1.0.26 ou mais nova).', em: new Date().toISOString() }]; await ciGravarMsgs(ag).catch(() => null); }
-    ciDesenhar(ag); }, ag === 'designer' ? 470e3 : 200e3);
+    ciDesenhar(ag); }, ag === 'pagina' ? 960e3 : ag === 'designer' ? 470e3 : 200e3);
 }
 // Card em HTML vira PNG aqui no navegador (o Instagram precisa de imagem)
 let ciShot = null;
@@ -1813,10 +1818,19 @@ function ciLigar() {
     txt.oninput = ajusta;
     txt.onkeydown = ev => { if (ev.key === 'Enter' && !ev.shiftKey && window.innerWidth > 860) { ev.preventDefault(); box.querySelector('[data-cienvia]').click(); } };
     box.querySelector('[data-cifoto]').onchange = async ev => { const fs = [...ev.target.files].slice(0, 8); ev.target.value = '';
-      for (const f of fs) { if (!/^image\//.test(f.type)) continue; if (f.size > 12e6) { aviso('Foto grande demais (máx. 12 MB).', true); continue; }
-        const cam = `${N()}/chat/${Date.now().toString(36)}-${f.name.replace(/[^\w.-]+/g, '_').slice(-60)}`;
-        const { error } = await sb.storage.from('posts').upload(cam, f, { contentType: f.type, upsert: false }); if (error) { aviso(msgErro(error), true); continue; }
-        e.anexos = [...(e.anexos || []), sb.storage.from('posts').getPublicUrl(cam).data.publicUrl].slice(0, 12); }
+      for (const f0 of fs) {
+        const video = /^video\//.test(f0.type);
+        if (!/^image\//.test(f0.type) && !(video && ag === 'pagina')) continue;
+        let f = f0;
+        // Tudo que sobe aqui fica leve sozinho: foto até 1920 px em WebP, vídeo até 1280 px sem som (a página toca mudo)
+        try { f = video ? await leveVideo(f0, p => aviso(`Deixando o vídeo leve: ${p}%`)) : await leveFoto(f0); }
+        catch (x) { aviso('Não consegui deixar o arquivo leve: ' + msgErro(x), true); continue; }
+        if (f.size > 48e6) { aviso('Esse arquivo continua grande demais mesmo depois de comprimir. Mande um vídeo mais curto.', true); continue; }
+        const ext = (f.type.split('/')[1] || 'bin').split(';')[0].replace('jpeg', 'jpg');
+        const cam = `${N()}/chat/${Date.now().toString(36)}-${f0.name.replace(/\.[^.]*$/, '').replace(/[^\w-]+/g, '_').slice(-50)}.${ext}`;
+        const { error } = await sb.storage.from('posts').upload(cam, f, { contentType: f.type, upsert: false, cacheControl: '31536000' }); if (error) { aviso(msgErro(error), true); continue; }
+        e.anexos = [...(e.anexos || []), sb.storage.from('posts').getPublicUrl(cam).data.publicUrl].slice(0, 12);
+        if (video) aviso(`Vídeo pronto: ${(f0.size / 1e6).toFixed(1)} MB virou ${(f.size / 1e6).toFixed(1)} MB.`); }
       ciDesenhar(ag); };
     box.onclick = async ev => { const v = ev.target.closest('[data-civer]'); if (v && !ev.target.closest('button')) return ciVerGrande(v);
       const b = ev.target.closest('button'); if (!b) return; const d = b.dataset; ev.stopPropagation();
@@ -1840,12 +1854,131 @@ function ciLigar() {
           return ciEnviar(ag, tot ? `ROTEIRO APROVADO. O sistema pesquisou ${tot} referências do mercado (folhas numeradas anexadas). Olhe todas e crie SÓ A CAPA.` : 'ROTEIRO APROVADO. As referências não vieram (falha na pesquisa). Crie SÓ A CAPA pelo nicho.',
             { anexos: folhas, mostrar: tot ? `Roteiro aprovado. Pesquisei ${tot} referências do mercado pra criar a capa.` : 'Roteiro aprovado.' }); }
         if (d.cicapa !== undefined) { if (e.enviando) return; b.disabled = true; return ciEnviar(ag, 'CAPA APROVADA. Crie todos os cards com a mesma direção de arte das referências do mercado (olhe as folhas de novo pro miolo e pro CTA), com o card 1 igual à capa aprovada.', { mostrar: 'Capa aprovada. Pode criar o resto.' }); }
+        if (d.pvver !== undefined) return pvMostrar(+d.pvver);
         if (d.ciir !== undefined) { document.getElementById('posts-lista')?.scrollIntoView({ behavior: 'smooth' }); return; }
         if (d.ciac) { const [k, i] = d.ciac.split(':').map(Number); return ciFazerAcao(ag, k, i, b); }
         if (d.lermais !== undefined) { const w = b.closest('.post-leg'), ab = w.querySelector('.lt').hidden; w.querySelector('.lt').hidden = !ab; w.querySelector('.lc').hidden = ab; b.textContent = ab ? 'menos' : 'mais'; }
       } catch (x) { aviso(msgErro(x), true); } };
   });
   if (!window.__ciResize) { window.__ciResize = true; addEventListener('resize', () => document.querySelectorAll('[data-cifr]').forEach(ciEncaixar)); }
+}
+
+/* Página de vendas (dono, 16/12/2026): chat com o especialista de um lado e a página ao vivo do outro (computador e celular).
+   Cada página é uma versão (paginas_venda); a que está "no ar" aparece no endereço do negócio. */
+const ehVideo = u => /\.(mp4|webm|mov)(\?|#|$)/i.test(String(u || ''));
+const PV = { neg: null, versoes: [], atual: null, modo: 'pc', html: {}, canal: null };
+// Na prévia os botões do WhatsApp não saem da página (e o HTML roda isolado, sem acesso ao sistema)
+const PV_TRAVA = '<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a");if(a&&!/^#[\\w-]+$/.test(a.getAttribute("href")||"")||e.target.closest&&e.target.closest("[data-zap]")){e.preventDefault()}},true)<\/script>';
+async function pvCarregar() {
+  if (PV.neg !== N()) { PV.neg = N(); PV.atual = null; PV.html = {}; PV.visto = undefined; }
+  PV.versoes = await q(sb.from('paginas_venda').select('id,titulo,origem,publicada,criado_em').eq('negocio_id', N()).order('id', { ascending: false }));
+  if (!PV.atual || !PV.versoes.some(v => v.id === PV.atual)) PV.atual = (PV.versoes.find(v => v.publicada) || PV.versoes[0])?.id || null;
+}
+TELAS.pagina = async () => {
+  await pvCarregar();
+  return `<div class="pv">
+    <div class="card pv-ver"><div class="pv-bar">
+      <div class="seg" role="tablist"><button data-pvmodo="pc" class="${PV.modo === 'pc' ? 'on' : ''}">${ic('pc')}Computador</button><button data-pvmodo="cel" class="${PV.modo === 'cel' ? 'on' : ''}">${ic('cel')}Celular</button></div>
+      <select id="pv-sel" aria-label="Versão"></select>
+      <span class="grow"></span>
+      <span id="pv-estado"></span>
+      <button class="btn sm" data-pvnova>${ic('plus')}Criar nova página</button>
+    </div>
+    <div class="pv-tela" id="pv-tela"></div></div>
+    ${await ciCaixa('pagina')}</div>`;
+};
+function pvDesenharBarra() {
+  const sel = document.getElementById('pv-sel'), est = document.getElementById('pv-estado'); if (!sel) return;
+  const dt = v => new Date(v.criado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const total = PV.versoes.length;
+  sel.innerHTML = PV.versoes.length ? PV.versoes.map((v, i) => `<option value="${v.id}" ${v.id === PV.atual ? 'selected' : ''}>Versão ${total - i}${v.titulo ? ' · ' + esc(v.titulo) : ''}${v.publicada ? ' (no ar)' : ''} · ${dt(v)}</option>`).join('') : '<option>Página atual (modelo antigo)</option>';
+  sel.disabled = !PV.versoes.length;
+  const v = PV.versoes.find(x => x.id === PV.atual);
+  est.innerHTML = !v ? `<a class="btn sm" href="${esc(paginaURL())}" target="_blank" rel="noopener">Abrir a página no ar</a>`
+    : v.publicada ? `<span class="pill g">No ar</span> <a class="btn sm" href="${esc(paginaURL())}" target="_blank" rel="noopener">Abrir</a>`
+    : `<button class="btn sm pri" data-pvpub="${v.id}">Colocar esta no ar</button>`;
+}
+async function pvMostrar(id) {
+  if (id) { PV.atual = id; if (!PV.versoes.some(v => v.id === id)) await pvCarregar(); PV.atual = id; }
+  pvDesenharBarra();
+  const tela = document.getElementById('pv-tela'); if (!tela) return;
+  tela.dataset.modo = PV.modo;
+  const larg = PV.modo === 'pc' ? 1280 : 390;
+  let fr;
+  if (!PV.atual) {
+    fr = `<iframe title="Página" src="${esc(paginaURL())}${paginaURL().includes('?') ? '&' : '?'}previa=1" style="width:${larg}px"></iframe>`;
+    tela.innerHTML = `<div class="pv-moldura">${fr}</div><div class="pv-aviso"><b>Esta é a página de hoje (modelo simples).</b> Crie a página nova, feita pra este negócio com a identidade visual do Instagram dele.<button class="btn pri" data-pvnova>${ic('plus')}Criar minha página</button></div>`;
+  } else {
+    let html = PV.html[PV.atual];
+    if (!html) { tela.innerHTML = '<div class="vazio">Carregando a página...</div>'; const r = (await q(sb.from('paginas_venda').select('html').eq('id', PV.atual)))[0]; html = PV.html[PV.atual] = r?.html || ''; }
+    tela.innerHTML = `<div class="pv-moldura"><iframe title="Página" sandbox="allow-scripts" style="width:${larg}px"></iframe></div>`;
+    tela.querySelector('iframe').srcdoc = /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, PV_TRAVA + '</body>') : html + PV_TRAVA;
+  }
+  pvEncaixar();
+}
+function pvEncaixar() {
+  const tela = document.getElementById('pv-tela'), m = tela?.querySelector('.pv-moldura'), fr = m?.querySelector('iframe'); if (!fr) return;
+  const larg = PV.modo === 'pc' ? 1280 : 390, w = tela.clientWidth - 24, hDisp = Math.max(420, tela.clientHeight - 24);
+  if (PV.modo === 'pc') { const k = Math.min(1, w / larg); fr.style.transform = `scale(${k})`; fr.style.height = (hDisp / k) + 'px'; m.style.width = larg * k + 'px'; m.style.height = hDisp + 'px'; }
+  else { const alt = 800, k = Math.min(1, w / larg, hDisp / alt); fr.style.transform = `scale(${k})`; fr.style.height = alt + 'px'; m.style.width = larg * k + 'px'; m.style.height = alt * k + 'px'; }
+}
+// Resposta nova do especialista com versão: aparece sozinha do lado
+function pvChegou(msgs) {
+  const ult = [...msgs].reverse().find(m => m.de === 'ia' && m.pagina?.versao);
+  const v = ult ? +ult.pagina.versao : 0;
+  if (v && v !== PV.visto) { const novo = PV.visto !== undefined; PV.visto = v; if (novo || !PV.atual) setTimeout(() => pvMostrar(v), 30); }
+  else if (PV.visto === undefined) PV.visto = v;
+}
+function pvLigar() {
+  pvMostrar();
+  const raiz = document.querySelector('.pv'); if (!raiz) return;
+  raiz.addEventListener('click', async ev => { const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
+    try {
+      if (d.pvmodo) { PV.modo = d.pvmodo; raiz.querySelectorAll('[data-pvmodo]').forEach(x => x.classList.toggle('on', x === b)); return pvMostrar(); }
+      if (d.pvpub) { b.disabled = true; await rpc('pagina_publicar', { _id: +d.pvpub }); await pvCarregar(); pvMostrar(); return aviso('Pronto: esta versão está no ar.'); }
+      if (d.pvnova !== undefined) { const e = CI_EST.pagina; if (e?.enviando) return aviso('Espere o especialista terminar a página que está fazendo.', true);
+        b.disabled = true; const primeira = !PV.versoes.length;
+        await ciEnviar('pagina', primeira
+          ? 'PRIMEIRA PÁGINA: crie a página de vendas deste negócio do zero, seguindo a skill. Abra o meu Instagram e use as fotos e a identidade visual dele (cor, clima, jeito de falar).'
+          : 'NOVA VERSÃO: crie uma página de vendas NOVA, do zero, com uma direção diferente das versões que já existem. Abra o meu Instagram e use as fotos e a identidade visual dele.',
+          { mostrar: primeira ? 'Criar minha página de vendas.' : 'Criar uma página nova (versão diferente).' });
+        b.disabled = false; return; }
+    } catch (x) { b.disabled = false; aviso(msgErro(x), true); } });
+  document.getElementById('pv-sel').onchange = ev => pvMostrar(+ev.target.value);
+  if (PV.canal) { try { sb.removeChannel(PV.canal); } catch { /* fechado */ } }
+  PV.canal = sb.channel('paginas-' + N()).on('postgres_changes', { event: '*', schema: 'public', table: 'paginas_venda', filter: 'negocio_id=eq.' + N() }, async () => { if (!document.getElementById('pv-tela')) return; await pvCarregar(); pvDesenharBarra(); }).subscribe();
+  if (!window.__pvResize) { window.__pvResize = true; addEventListener('resize', pvEncaixar); }
+}
+// Compressão automática de tudo que sobe pra página
+async function leveFoto(f) {
+  if (/gif|svg/.test(f.type)) return f;
+  const bmp = await createImageBitmap(f); const k = Math.min(1, 1920 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); bmp.close?.();
+  const b = await new Promise(r => c.toBlob(r, 'image/webp', 0.82));
+  return b && b.size < f.size ? new File([b], f.name, { type: 'image/webp' }) : f;
+}
+async function leveVideo(f, prog) {
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto';
+  const url = URL.createObjectURL(f); v.src = url;
+  try {
+    await new Promise((ok, erro) => { v.onloadedmetadata = ok; v.onerror = () => erro(new Error('o navegador não abriu esse vídeo')); });
+    const k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k / 2) * 2; c.height = Math.round(v.videoHeight * k / 2) * 2;
+    const g = c.getContext('2d');
+    const tipo = ['video/mp4;codecs=avc1.42E01F', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+    if (!tipo) return f;
+    const rec = new MediaRecorder(c.captureStream(30), { mimeType: tipo, videoBitsPerSecond: c.width * c.height > 600000 ? 2500000 : 1600000 });
+    const partes = []; rec.ondataavailable = e => e.data.size && partes.push(e.data);
+    const fim = new Promise(r => { rec.onstop = r; });
+    let ultimo = -1;
+    const pinta = () => { g.drawImage(v, 0, 0, c.width, c.height); const p = Math.floor(v.currentTime / (v.duration || 1) * 100 / 10) * 10; if (p !== ultimo) { ultimo = p; prog?.(p); } if (!v.ended) v.requestVideoFrameCallback ? v.requestVideoFrameCallback(pinta) : requestAnimationFrame(pinta); };
+    rec.start(1000); await v.play(); pinta();
+    await new Promise(r => { v.onended = r; });
+    rec.stop(); await fim;
+    const b = new Blob(partes, { type: tipo.split(';')[0] });
+    return b.size && b.size < f.size ? new File([b], f.name, { type: b.type }) : f;
+  } finally { URL.revokeObjectURL(url); }
 }
 
 /* Funil */
@@ -2386,7 +2519,8 @@ function depois(tela) {
   ligarAjustes(); void linksExtensao();
   if (tela === 'automacao') fxLigar();
   if (tela === 'posts') ppLigar();
-  if (tela === 'posts' || tela === 'instagram' || tela === 'concorrentes') ciLigar();
+  if (tela === 'posts' || tela === 'instagram' || tela === 'concorrentes' || tela === 'pagina') ciLigar();
+  if (tela === 'pagina') pvLigar();
   if (tela === 'agenda') agLigar();
   form('#fia', async f => { const ia = { ...(n().ia || {}), ligada: f.ligada.checked, folga: f.folga.checked, transcrever: f.transcrever.checked, grupos: f.grupos.checked, espera_s: +f.espera_s.value || 0 };
     const padrao = await q(sb.from('textos').select('texto').is('negocio_id', null).eq('chave', 'regras_atendente').maybeSingle());
