@@ -120,7 +120,7 @@ async function render() {
 function casca(tela, miolo) {
   const n = S.neg, ad = S.admin, m = n?.marca || {};
   const it = (t, icone, nome, extra = '') => `<a href="#/n/${n.id}/${t}" class="${tela === t ? 'on' : ''}">${ic(icone)}${nome}${extra}</a>`;
-  const nome = { painel: 'Painel', clientes: 'Clientes', agenda: 'Agenda', base: 'Base da IA', posts: 'Posts', funil: 'Funil de vendas', config: 'Configurações', instagram: 'Instagram' }[tela] || '';
+  const nome = { painel: 'Painel', clientes: 'Clientes', agenda: 'Agenda', base: 'Base da IA', posts: 'Posts', funil: 'Funil de vendas', config: 'Integração e implantação (só administrador)', instagram: 'Instagram', ajustes: 'Ajustes' }[tela] || '';
   return `<div class="app"><aside class="side">
     <div class="marca"><div class="mk">${esc(m.sigla || ini(n?.nome))}</div><div><b>${esc(n?.nome || '')}</b><small>${esc(m.sub || '')}</small></div></div>
     <nav class="nav">
@@ -128,11 +128,12 @@ function casca(tela, miolo) {
       ${it('clientes', 'users', 'Clientes')}
       ${n?.agenda_ligada ? it('agenda', 'cal', 'Agenda') : ''}
       ${it('base', 'book', 'Base da IA')}
+      ${it('ajustes', 'sliders', 'Ajustes')}
       <div class="lb">Marketing</div>
       ${it('instagram', 'ig', 'Instagram')}
       ${it('posts', 'layout', 'Posts')}
       ${it('funil', 'funil', 'Funil de vendas')}
-      ${ad ? '<div class="sep"></div>' + it('config', 'sliders', 'Configurações') : ''}
+      ${ad ? '<div class="lb">Administrador</div>' + it('config', 'folder', 'Integração e implantação') : ''}
       <div class="sep"></div>
       ${(ad || S.negs.length > 1) ? `<a href="#/">${ic('folder')}${ad ? 'Seus clientes (criar, editar, excluir)' : 'Todos os negócios'}</a>` : ''}
       <button data-sair>${ic('out')}Sair</button>
@@ -449,6 +450,29 @@ TELAS.agenda = async () => {
 };
 
 /* Base da IA */
+TELAS.ajustes = async () => {
+  const ia = S.neg.ia || {}, m = S.neg.marca || {}, l = S.neg.limites || {}, rd = S.neg.redes || {};
+  const [pcs, cl] = await Promise.all([q(sb.from('computadores').select('visto_em').eq('negocio_id', N()).order('visto_em', { ascending: false }).limit(1)), rpc('conector_situacao', { _negocio: N() }).catch(() => null)]);
+  const ligadoPc = pcs[0]?.visto_em && Date.now() - Date.parse(pcs[0].visto_em) < 30 * 60e3;
+  const sw = (k, t, sub, on) => `<div class="li"><div class="grow"><b>${t}</b><div class="mute small">${sub}</div></div><label class="sw"><input type="checkbox" name="${k}" ${on ? 'checked' : ''}><i></i></label></div>`;
+  const con = (t, sub, ok) => `<div class="li"><span class="dot ${ok ? 'g' : 'r'}"></span><div class="grow"><b>${t}</b><div class="mute small">${esc(sub)}</div></div><span class="pill ${ok ? 'g' : ''}">${ok ? 'Conectado' : 'Desconectado'}</span></div>`;
+  return `<form id="fajustes"><div class="g2" style="align-items:start">
+    <div class="card"><div class="ch"><h2>Atendimento</h2></div><div class="lista">
+      ${sw('ligada', 'Atendimento automático no WhatsApp', 'A IA responde nas conversas com o robô ligado', ia.ligada !== false)}
+      ${sw('instagram', 'Atendimento automático no Instagram', 'Direct e comentários', ia.instagram !== false)}
+      ${sw('folga', 'Modo folga fora do horário', 'Fora do horário, a IA atende todas as conversas sem chamar você', !!ia.folga)}
+      ${sw('transcrever', 'Transcrever áudios', 'O áudio é transcrito no próprio computador, sem sair dele', ia.transcrever !== false)}
+      ${sw('grupos', 'Responder em grupos', 'Grupos ficam de fora', !!ia.grupos)}
+      <div class="li"><div class="grow"><b>Iniciar conversa com quem nunca falou ${esc(m.doNeg ? 'com ' + (m.oNeg || 'o negócio') : 'com o negócio')}</b><div class="mute small">Sempre bloqueado. Sem prospecção.</div></div><span class="pill">Bloqueado</span></div>
+    </div></div>
+    <div class="card cp"><h2>Travas e conexões</h2><div class="form" style="margin-top:12px">
+      <label class="fld">Espera antes de responder (segundos)<input type="number" name="espera_s" min="0" max="120" value="${esc(ia.espera_s ?? 12)}"></label>
+      <label class="fld">Máximo de mensagens por hora<input type="number" value="${esc(l.por_hora ?? 60)}" disabled><small>Trava contra bloqueio do WhatsApp, definida na implantação.</small></label>
+      <label class="fld">Horário de atendimento<input name="horario" value="${esc(m.horario || '')}" placeholder="Ex.: Seg a sex, 9h às 18h"></label>
+      <div class="lista">${con('Extensão no WhatsApp Web', ligadoPc ? 'Computador ligado' : 'Computador desligado ou sem a extensão aberta', ligadoPc)}${con('Instagram', rd.instagram_usuario ? '@' + rd.instagram_usuario : 'Não conectado', !!rd.instagram_account_id)}${con('Claude', cl?.visto_em ? 'Assinatura conectada' : 'Não conectado', !!cl?.visto_em)}</div>
+      <div><button class="btn pri">Salvar</button></div></div></div>
+  </div></form>`;
+};
 TELAS.base = async () => {
   const [ins, apr] = await Promise.all([
     q(sb.from('instrucoes').select('*').eq('negocio_id', N()).eq('ativo', true).order('ordem').order('id')),
@@ -784,6 +808,7 @@ function depois(tela) {
     await salvarNegocio({ etapas: et, etapa_cliente: ec }); });
   form('#fagcfg', async f => { const tipos = {}; f.tipos.value.split('\n').map(x => x.trim()).filter(Boolean).forEach((t, i) => { tipos[i === 0 ? 'a' : 't' + i] = t; });
     await salvarNegocio({ agenda_ligada: f.ligada.checked, tipos_agenda: Object.keys(tipos).length ? tipos : { a: 'Atendimento' } }); });
+  ligarAjustes();
   form('#fia', async f => { const ia = { ...(n().ia || {}), ligada: f.ligada.checked, folga: f.folga.checked, transcrever: f.transcrever.checked, grupos: f.grupos.checked, espera_s: +f.espera_s.value || 0 };
     const padrao = await q(sb.from('textos').select('texto').is('negocio_id', null).eq('chave', 'regras_atendente').maybeSingle());
     const t = f.regras.value.trim();
@@ -807,6 +832,10 @@ function depois(tela) {
     try { await zernio('automacao_salvar', { id: salvo.id }); S.cache.autoEd = null; aviso('Salva e ligada no Instagram.'); } catch (e) { aviso(msgErro(e), true); }
     render(); });
   form('#fconv', async f => { await q(sb.from('convites').insert({ negocio_id: N(), email: f.email.value.trim().toLowerCase(), papel: f.papel.value })); aviso('Convite criado. Copie o link e mande pra pessoa.'); render(); });
+}
+function ligarAjustes() {
+  form('#fajustes', async f => { const r = await rpc('negocio_ajustes', { _negocio: N(), _d: { ligada: f.ligada.checked, instagram: f.instagram.checked, folga: f.folga.checked, transcrever: f.transcrever.checked, grupos: f.grupos.checked, espera_s: +f.espera_s.value || 0, horario: f.horario.value } });
+    S.neg = { ...S.neg, ...r }; aviso('Salvo.'); });
 }
 function form(sel, fn) { const f = $(sel); if (!f) return; f.onsubmit = async ev => { ev.preventDefault(); const b = f.querySelector('button:not([type=button])'); if (b) b.disabled = true; try { await fn(f); } catch (e) { aviso(msgErro(e), true); } finally { if (b && document.contains(b)) b.disabled = false; } }; }
 

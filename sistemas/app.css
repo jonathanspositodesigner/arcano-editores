@@ -133,3 +133,12 @@ table.t tr:last-child td{border-bottom:0}
 
 .passos{margin:0;padding-left:20px;display:grid;gap:10px;line-height:1.5}
 .passos b{font-weight:600}
+/* chave liga/desliga (Ajustes) */
+.sw{position:relative;width:40px;height:22px;flex:none;display:inline-block}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+.sw i{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:.15s}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:.15s}
+.sw input:checked+i{background:var(--marca,#0a0a0a)}
+.sw input:checked+i::after{left:21px}
+.li>.dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--r)}
+.li>.dot.g{background:var(--g)}
