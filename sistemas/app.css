@@ -707,8 +707,6 @@ em.pp-up{color:var(--g);font-weight:600}em.pp-down{color:var(--a)}
 .pv-moldura{overflow:hidden;background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 0 0 1px var(--line);flex:none}
 .pv-tela[data-modo=cel] .pv-moldura{border-radius:26px;box-shadow:0 0 0 8px var(--ink),0 6px 24px rgba(0,0,0,.18)}
 .pv-moldura iframe{border:0;display:block;transform-origin:0 0;background:#fff}
-.pv-aviso{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:min(440px,calc(100% - 32px));background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;font-size:13.5px;box-shadow:0 8px 30px rgba(0,0,0,.12)}
-.pv-aviso .btn{align-self:flex-start}
 .ci-pv{align-self:flex-start}
 .ci-fts video{width:64px;height:64px;object-fit:cover;border-radius:6px;background:#000;display:block}.ci-anx video{width:56px;height:56px;object-fit:cover;border-radius:8px;background:#000;display:block}
 .pg:has(.pv){max-width:none}

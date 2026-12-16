@@ -1891,8 +1891,9 @@ function pvDesenharBarra() {
   const sel = document.getElementById('pv-sel'), est = document.getElementById('pv-estado'); if (!sel) return;
   const dt = v => new Date(v.criado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const total = PV.versoes.length;
-  sel.innerHTML = PV.versoes.length ? PV.versoes.map((v, i) => `<option value="${v.id}" ${v.id === PV.atual ? 'selected' : ''}>Versão ${total - i}${v.titulo ? ' · ' + esc(v.titulo) : ''}${v.publicada ? ' (no ar)' : ''} · ${dt(v)}</option>`).join('') : '<option>Página atual (modelo antigo)</option>';
+  sel.innerHTML = PV.versoes.length ? PV.versoes.map((v, i) => `<option value="${v.id}" ${v.id === PV.atual ? 'selected' : ''}>Versão ${total - i}${v.titulo ? ' · ' + esc(v.titulo) : ''}${v.publicada ? ' (no ar)' : ''} · ${dt(v)}</option>`).join('') : '<option>Página de hoje (modelo simples)</option>';
   sel.disabled = !PV.versoes.length;
+  const bn = document.querySelector('.pv-bar [data-pvnova]'); if (bn) bn.innerHTML = `${ic('plus')}${PV.versoes.length ? 'Criar nova página' : 'Criar minha página'}`;
   const v = PV.versoes.find(x => x.id === PV.atual);
   est.innerHTML = !v ? `<a class="btn sm" href="${esc(paginaURL())}" target="_blank" rel="noopener">Abrir a página no ar</a>`
     : v.publicada ? `<span class="pill g">No ar</span> <a class="btn sm" href="${esc(paginaURL())}" target="_blank" rel="noopener">Abrir</a>`
@@ -1907,7 +1908,7 @@ async function pvMostrar(id) {
   let fr;
   if (!PV.atual) {
     fr = `<iframe title="Página" src="${esc(paginaURL())}${paginaURL().includes('?') ? '&' : '?'}previa=1" style="width:${larg}px"></iframe>`;
-    tela.innerHTML = `<div class="pv-moldura">${fr}</div><div class="pv-aviso"><b>Esta é a página de hoje (modelo simples).</b> Crie a página nova, feita pra este negócio com a identidade visual do Instagram dele.<button class="btn pri" data-pvnova>${ic('plus')}Criar minha página</button></div>`;
+    tela.innerHTML = `<div class="pv-moldura">${fr}</div>`;
   } else {
     let html = PV.html[PV.atual];
     if (!html) { tela.innerHTML = '<div class="vazio">Carregando a página...</div>'; const r = (await q(sb.from('paginas_venda').select('html').eq('id', PV.atual)))[0]; html = PV.html[PV.atual] = r?.html || ''; }
