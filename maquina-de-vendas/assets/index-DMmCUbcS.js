@@ -864,12 +864,12 @@ a.cfg-btn{text-decoration:none}
  <div class="wrap wide">
   <div class="progress"><i class="on"></i><i></i><i></i></div>
   <div class="card">
-   <h2>Conecte o ArcanoApp no seu Claude</h2>
+   <h2>Conecte a Máquina de Vendas no seu Claude</h2>
    <ol class="passos">
     <li><p>No Claude, abra <b>Plugins</b>.</p><img src="/maquina/tutorial/passo1-plugins.webp" alt="Barra da esquerda do Claude com Plugins marcado" width="312" height="343" loading="lazy"></li>
     <li><p><b>Adicionar</b> › <b>Adicionar conector personalizado</b>.</p><img src="/maquina/tutorial/passo2-adicionar.webp" alt="Menu Adicionar aberto com Adicionar conector personalizado marcado" width="475" height="348" loading="lazy"></li>
     <li><p>Cole o endereço e clique em <b>Continuar</b>.</p>
-     <div class="code"><code id="mcpUrl">https://iodrghcqlibtrvhftpjf.supabase.co/functions/v1/mcp</code><button data-copy="mcpUrl">Copiar</button></div>
+     <div class="code"><code id="mcpUrl">https://iodrghcqlibtrvhftpjf.supabase.co/functions/v1/maquina-mcp</code><button data-copy="mcpUrl">Copiar</button></div>
      <img src="/maquina/tutorial/passo3-url.webp" alt="Janela Adicionar conector personalizado com o endereço colado" width="790" height="383" loading="lazy"></li>
     <li><p>Clique em <b>Conectar</b> e entre com seu login do ArcanoApp.</p></li>
    </ol>
@@ -1025,7 +1025,7 @@ a.cfg-btn{text-decoration:none}
   <div id="sisPronto" class="app-hide">
    <h2 class="run-h">Copie e mande numa conversa nova no Claude</h2>
    <div class="code"><code id="sisCmd"></code><button id="sisCopiar">Copiar</button></div>
-   <p class="muted">O Claude precisa estar com o conector do ArcanoApp ligado. Os negócios aparecem na aba Sistemas do CRM, com a demonstração e a proposta de cada um.</p>
+   <p class="muted">O Claude precisa estar com o conector da Máquina de Vendas ligado. Os negócios aparecem na aba Sistemas do CRM, com a demonstração e a proposta de cada um.</p>
    <div><button class="pri wz-big" id="sisAbrirCrm">Abrir o CRM de Sistemas</button></div>
   </div>
  </div>
