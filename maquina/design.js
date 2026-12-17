@@ -231,8 +231,8 @@
   }
 
   // ── projeto editável (PSD) do carrossel: vai pro bucket privado maquina-projetos ──
-  var SUPA = 'https://jooojbaljrshgpaxdlou.supabase.co';
-  var ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impvb29qYmFsanJzaGdwYXhkbG91Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ2MDY2NzgsImV4cCI6MjA4MDE4MjY3OH0.BtfO6nYtDomQEqkX3mQyL4S0U8IPz1xzNAz0nbfy9Q0';
+  var SUPA = 'https://iodrghcqlibtrvhftpjf.supabase.co'; // banco NOVO: a Máquina saiu do Lovable (17/12/2026)
+  var ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlvZHJnaGNxbGlidHJ2aGZ0cGpmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyODUyODksImV4cCI6MjExMjg2MTI4OX0.AnlA3Iycd9An1k9l4b_BqOdm_TF-7-76EmLheEmXjVg';
   function salvarProjeto(link) {
     if (!/^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/upload\/sign\/maquina-projetos\//.test(String(link))) {
       return Promise.resolve({ ok: false, erro: 'Use o link_de_envio que o maquina_link_do_projeto devolveu.' });
@@ -246,14 +246,16 @@
     }).catch(function (e) { return { ok: false, erro: String(e.message || e) }; });
   }
   // sessão do Arcano Layers (porta.js): mesmo login do ArcanoApp; renova se estiver perto de vencer
+  // sessão da Máquina (mesmo endereço layers.voxvisual.com.br): login do banco novo
+  var CHAVE_SESSAO = 'sb-iodrghcqlibtrvhftpjf-auth-token';
   function sessao() {
-    var s = null; try { s = JSON.parse(localStorage.getItem('arcano-layers-sessao') || 'null'); } catch (e) {}
-    if (!s || !s.refresh_token) { return Promise.reject(new Error('Entre no Arcano Layers com a conta do ArcanoApp (recarregue a página).')); }
+    var s = null; try { s = JSON.parse(localStorage.getItem(CHAVE_SESSAO) || 'null'); } catch (e) {}
+    if (!s || !s.refresh_token) { return Promise.reject(new Error('Entre na Máquina de Vendas (layers.voxvisual.com.br/maquina-de-vendas/) com a sua conta e recarregue esta página.')); }
     if (s.access_token && s.expires_at && s.expires_at * 1000 > Date.now() + 60000) { return Promise.resolve(s.access_token); }
     return fetch(SUPA + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: s.refresh_token }) })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok) { throw new Error('a sessão venceu: entre de novo no Arcano Layers'); } return j; }); })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) { throw new Error('a sessão venceu: entre de novo na Máquina de Vendas'); } return j; }); })
       .then(function (j) {
-        try { localStorage.setItem('arcano-layers-sessao', JSON.stringify({ access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at, email: j.user && j.user.email })); } catch (e) {}
+        try { localStorage.setItem(CHAVE_SESSAO, JSON.stringify(j)); } catch (e) {}
         return j.access_token;
       });
   }
