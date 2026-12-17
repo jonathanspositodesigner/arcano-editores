@@ -177,18 +177,32 @@ function btChegou(p) {
   btDesenhar();
 }
 // Funções do Claude do painel (designer, social media, concorrência, página, análise, automação) rodam no Claude do
-// computador do atendimento, pela extensão: só no computador e com o WhatsApp Web + extensão abertos (dono, 17/12/2026)
+// computador do atendimento, pela extensão: só no computador e com o WhatsApp Web + extensão abertos (dono, 17/12/2026).
+// A conferência é só na hora do pedido (extensaoResponde), sem nada avisando de tempos em tempos.
 const ehCelular = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 const MSG_CELULAR = 'Essa função só funciona no computador. Abra o sistema no computador onde fica o WhatsApp Web com a extensão do sistema.';
 const MSG_SEM_PC = 'A extensão do sistema está desligada. Abra o WhatsApp Web no computador, com a extensão do sistema ligada, e tente de novo.';
 const verNum = v => String(v || '0').split('.').reduce((a, x) => a * 1000 + (parseInt(x, 10) || 0), 0);
+// Pergunta na hora, pelo canal do negócio, se a extensão está aberta ("ping"/"pong"); nada fica avisando de tempos em tempos
+function extensaoResponde(ms = 4000) {
+  return new Promise(res => {
+    const id = Math.random().toString(36).slice(2);
+    const ch = sb.channel('pc:' + N(), { config: { broadcast: { self: false } } });
+    let fim = false; const acaba = v => { if (fim) return; fim = true; clearTimeout(t); try { sb.removeChannel(ch); } catch { /* fechado */ } res(v); };
+    const t = setTimeout(() => acaba(false), ms);
+    ch.on('broadcast', { event: 'pong' }, m => { if (m.payload?.id === id) acaba(true); })
+      .subscribe(st => { if (st === 'SUBSCRIBED') ch.send({ type: 'broadcast', event: 'ping', payload: { id } }); else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') acaba(false); });
+  });
+}
 async function semPC() {
   if (ehCelular()) return MSG_CELULAR;
+  const rel = setTimeout(() => aviso('Conferindo se a extensão está aberta...'), 700);
+  const aberta = await extensaoResponde(); clearTimeout(rel); document.querySelectorAll('.toast').forEach(x => { if (/Conferindo se a extensão/.test(x.textContent)) x.remove(); });
+  if (aberta) return null;
+  // extensão antiga (até a 1.0.30) não sabe responder: vale o "visto" de antes (ela avisa a cada 10 min)
   const pc = (await q(sb.from('computadores').select('visto_em,versao').eq('negocio_id', N()).order('visto_em', { ascending: false }).limit(1)).catch(() => []))[0];
-  if (!pc) return MSG_SEM_PC;
-  // a extensão 1.0.30+ avisa que está ligada a cada 25 s; as antigas, a cada 10 min
-  const folga = verNum(pc.versao) >= verNum('1.0.30') ? 90e3 : 11 * 60e3;
-  return Date.now() - Date.parse(pc.visto_em) < folga ? null : MSG_SEM_PC;
+  if (pc && verNum(pc.versao) < verNum('1.0.31') && Date.now() - Date.parse(pc.visto_em) < 11 * 60e3) return null;
+  return MSG_SEM_PC;
 }
 function avisoPC(m) {
   document.querySelector('.pcav')?.remove();
