@@ -2033,7 +2033,7 @@ const PARAMS_META = 'utm_source=meta&utm_medium=pago&utm_campaign={{campaign.nam
 function paginaURL() { const d = (S.neg.dominio || '').replace(/^https?:\/\//, '').replace(/\/$/, ''); return d ? `https://${d}/` : `https://layers.voxvisual.com.br/sistemas/p/?n=${encodeURIComponent(S.neg.slug)}`; }
 
 /* Configurações (só admin) */
-const SECOES = [['implantacao', 'Implantação'], ['dados', 'Dados do negócio'], ['etapas', 'Etapas'], ['agenda', 'Agenda'], ['ia', 'Atendente'], ['mensagens', 'Mensagens automáticas'], ['freio', 'Freio contra bloqueio'], ['instagram', 'Instagram'], ['claude', 'Claude do cliente'], ['whatsapp', 'WhatsApp'], ['pagina', 'Página de vendas'], ['equipe', 'Equipe']];
+const SECOES = [['implantacao', 'Implantação'], ['dados', 'Dados do negócio'], ['etapas', 'Etapas'], ['agenda', 'Agenda'], ['ia', 'Atendente'], ['mensagens', 'Mensagens automáticas'], ['freio', 'Freio contra bloqueio'], ['instagram', 'Instagram'], ['claude', 'Claude do cliente'], ['nuvem', 'Claude na nuvem'], ['whatsapp', 'WhatsApp'], ['pagina', 'Página de vendas'], ['equipe', 'Equipe']];
 TELAS.config = async (sub) => {
   if (!S.admin) return '<div class="aviso">Só o administrador mexe nas configurações.</div>';
   const sec = sub[0] || 'implantacao';
@@ -2046,6 +2046,7 @@ async function salvarNegocio(campos, msg) { const r = await q(sb.from('negocios'
 
 CONFIG.implantacao = async () => {
   const cl = await rpc('conector_situacao', { _negocio: N() }).catch(() => null);
+  const nv = await rpc('claude_nuvem_info', { _negocio: N() }).catch(() => null);
   const [eq, ins, regras, pcs] = await Promise.all([rpc('equipe_listar', { _negocio: N() }), q(sb.from('instrucoes').select('id').eq('negocio_id', N()).eq('ativo', true)), q(sb.from('mensagens_regras').select('id').eq('negocio_id', N()).eq('ligada', true)), q(sb.from('computadores').select('visto_em').eq('negocio_id', N()).order('visto_em', { ascending: false }).limit(1))]);
   const m = n().marca || {}, s = n().site || {};
   const itens = [
@@ -2056,6 +2057,7 @@ CONFIG.implantacao = async () => {
     ['mensagens', 'Mensagens automáticas', regras.length >= 1, `${regras.length} ligada${regras.length === 1 ? '' : 's'}`],
     ['instagram', 'Instagram conectado', !!(n().redes || {}).instagram_usuario, (n().redes || {}).instagram_usuario ? '@' + n().redes.instagram_usuario : ((n().redes || {}).chave_salva ? 'Chave salva, falta conectar o Instagram no Zernio' : 'Falta a chave do Zernio')],
     ['claude', 'Claude do cliente ligado', !!cl?.visto_em, cl?.visto_em ? 'Leu o sistema ' + quando(cl.visto_em) : (cl?.tem_link ? 'Link gerado, falta o Claude ler' : 'Falta gerar o link')],
+    ['nuvem', 'Claude na nuvem (PC desligado)', !!nv?.ligado, nv?.ligado ? 'Token salvo' + (nv.ultimo_disparo ? '. Último pedido ' + quando(nv.ultimo_disparo) : '') : 'Falta o endereço e o token da tarefa'],
     ['whatsapp', 'Extensão ligada no PC', !!(pcs[0] && Date.now() - new Date(pcs[0].visto_em) < 30 * 60e3), pcs[0] ? 'Visto ' + quando(pcs[0].visto_em) : 'Nunca ligada'],
     ['pagina', 'Página de vendas', !!(s.titulo && (s.servicos || []).length && (n().marca || {}).whatsapp), s.titulo ? (n().dominio || 'No ar no endereço do sistema') : 'Falta título, serviços e WhatsApp']
   ];
@@ -2157,19 +2159,21 @@ CONFIG.claude = async () => {
       <li>Rode a tarefa do dia uma vez na mão agora. Na primeira vez o Claude já pesquisa os concorrentes (começando pelos que o cliente colocou em Marketing &gt; Concorrentes) e deixa as ideias prontas. Quando ele ler o sistema, o aviso aqui em cima fica verde.</li></ol>
     <label class="fld">Tarefa de todo dia<div class="li" style="padding:0"><textarea readonly class="grow" style="min-height:70px">${esc(TAREFA_POSTS)}</textarea><button class="btn sm" type="button" data-copiar="${esc(TAREFA_POSTS)}">${ic('copy')}Copiar</button></div></label>
     <label class="fld">Tarefa de toda segunda<div class="li" style="padding:0"><textarea readonly class="grow" style="min-height:70px">${esc(TAREFA_CONCORRENTES)}</textarea><button class="btn sm" type="button" data-copiar="${esc(TAREFA_CONCORRENTES)}">${ic('copy')}Copiar</button></div></label></div>
-  ${S.admin ? await cfgNuvem() : ''}`;
+`;
 };
+CONFIG.nuvem = () => cfgNuvem();
 async function cfgNuvem() {
   const st = await rpc('claude_nuvem_info', { _negocio: N() }).catch(() => null);
-  return `<div class="card cp"><h2>Reserva na nuvem</h2><p class="mute small" style="margin-top:0">Só você (admin) vê isto. Os pedidos pro Claude no painel vão primeiro pro computador com a extensão. Se ninguém pegar em uns 30 segundos (PC desligado ou ocupado), vão pra tarefa do Claude do cliente na nuvem, pelo gatilho abaixo.</p>
-    <div class="aviso ${st?.ligado ? 'g' : ''}">${st?.ligado ? 'Ligado' + (st.ultimo_disparo ? '. Último pedido mandado ' + esc(quando(st.ultimo_disparo)) : '') + '.' : 'Ainda não ligado. Enquanto isso, os pedidos esperam o Claude do computador com a extensão.'}</div>
-    <ol class="passos" style="margin-top:14px"><li>No Claude do cliente, com o conector do sistema já adicionado (passo de cima), crie uma <b>tarefa agendada</b> sem horário, com o texto abaixo.</li>
+  return `<div class="card cp"><h2>Claude na nuvem</h2><p class="mute small" style="margin-top:0">Os pedidos pro Claude no painel vão primeiro pro computador com a extensão. Com o computador desligado, o cliente pode mandar pela nuvem (até 5 por dia, limite do Claude), pela tarefa configurada aqui.</p>
+    <div class="aviso ${st?.ligado ? 'g' : ''}">${st?.ligado ? 'Ativo' + (st.ultimo_disparo ? '. Último pedido mandado ' + esc(quando(st.ultimo_disparo)) : '') + '.' : 'Não configurado. Com o computador desligado, os pedidos ficam esperando.'}</div>
+    <div class="row" style="margin-top:12px"><button class="btn ${st?.ligado ? '' : 'pri'}" type="button" data-nuvemabre>${st?.ligado ? 'Trocar o token' : 'Configurar'}</button>${st?.ligado ? '<button class="btn" type="button" data-nuvemoff>Desligar</button>' : ''}</div>
+    <div id="nuvem-cfg" hidden><ol class="passos" style="margin-top:14px"><li>No Claude do cliente, com o conector do sistema já adicionado (aba Claude do cliente), crie uma <b>tarefa agendada</b> sem horário, com o texto abaixo.</li>
       <li>Nessa tarefa, ligue o <b>gatilho por API</b> e copie o <b>endereço</b> e o <b>token</b> que aparecem.</li>
       <li>Cole os dois aqui e salve.</li></ol>
     <label class="fld">Texto da tarefa dos pedidos<div class="li" style="padding:0"><textarea readonly class="grow" style="min-height:90px">${esc(TAREFA_PEDIDOS)}</textarea><button class="btn sm" type="button" data-copiar="${esc(TAREFA_PEDIDOS)}">${ic('copy')}Copiar</button></div></label>
     <form class="form" id="fpednuvem" style="margin-top:10px"><label class="fld">Endereço do gatilho<input name="url" autocomplete="off" placeholder="https://api.anthropic.com/v1/claude_code/routines/trig_.../fire"></label>
       <label class="fld">Token<input type="password" name="token" autocomplete="off" placeholder="${st?.ligado ? 'Já tem um salvo. Cole outro pra trocar.' : 'sk-ant-...'}"><small>Fica guardado fechado; só o servidor usa.</small></label>
-      <div class="row"><button class="btn pri">Salvar</button>${st?.ligado ? '<button class="btn" type="button" data-nuvemoff>Desligar</button>' : ''}</div></form></div>`;
+      <div class="row"><button class="btn pri">Salvar</button></div></form></div></div>`;
 }
 CONFIG.whatsapp = async () => {
   const pcs = await q(sb.from('computadores').select('*').eq('negocio_id', N()).order('visto_em', { ascending: false }));
@@ -2582,7 +2586,8 @@ function depois(tela) {
     await salvarNegocio({ limites: l }); });
   form('#fpednuvem', async f => { try { await rpc('claude_nuvem_salvar', { _negocio: N(), _fire_url: f.url.value.trim(), _token: f.token.value.trim() }); aviso('Salvo: os pedidos do painel agora vão pro Claude na nuvem.'); render(); }
     catch (x) { const m = msgErro(x); aviso(/url_invalida/.test(m) ? 'Esse endereço não é o do gatilho (tem que começar com https://api.anthropic.com/v1/claude_code/routines/trig_ e terminar em /fire).' : /token_invalido/.test(m) ? 'Esse token não parece certo (começa com sk-ant-).' : m, true); } });
-  const nOff = document.querySelector('[data-nuvemoff]'); if (nOff) nOff.onclick = async () => { if (!confirm('Desligar a reserva? Os pedidos passam a esperar só o computador com a extensão.')) return; await rpc('claude_nuvem_salvar', { _negocio: N(), _fire_url: '', _token: '' }); render(); };
+  const nAbre = document.querySelector('[data-nuvemabre]'); if (nAbre) nAbre.onclick = () => { const c = document.getElementById('nuvem-cfg'); c.hidden = !c.hidden; };
+  const nOff = document.querySelector('[data-nuvemoff]'); if (nOff) nOff.onclick = async () => { if (!confirm('Desligar o Claude na nuvem? Com o computador desligado, os pedidos vão ficar esperando.')) return; await rpc('claude_nuvem_salvar', { _negocio: N(), _fire_url: '', _token: '' }); render(); };
   form('#fzernio', async f => { await rpc('zernio_salvar_chave', { _negocio: N(), _chave: f.chave.value.trim() }); await salvarNegocio({ redes: { ...(n().redes || {}), chave_salva: true } }, 'Chave salva.');
     try { const z = await zernio('conectar'); if (z.ok) await zernio('metricas', { forcar: true }).catch(() => null); S.neg = null; aviso(z.ok ? 'Conectado: @' + z.instagram_usuario : (z.zernio_erro || 'Chave salva, mas não achei Instagram nessa conta do Zernio.'), !z.ok); } catch (e) { aviso(msgErro(e), true); } render(); });
   form('#fpag', async f => { const s = { ...(n().site || {}) }; ['titulo', 'sub', 'cta', 'msg', 'endereco', 'fim', 'nota', 'total_avaliacoes'].forEach(k => { s[k] = f[k].value.trim(); });
