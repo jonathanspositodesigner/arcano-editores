@@ -628,6 +628,7 @@ em.pp-up{color:var(--g);font-weight:600}em.pp-down{color:var(--a)}
 .bt-b{height:5px;border-radius:5px;background:rgba(255,255,255,.18);margin-top:8px;overflow:hidden}
 .bt-b i{display:block;height:100%;background:var(--inv);border-radius:5px;transition:width .7s linear}
 .bt.ok .bt-b i{background:#3ecf7a}.bt.er .bt-b i{background:#ff6b5b}
+.bt-p{font-size:13.5px;line-height:1.45}.bt .btn{background:transparent;color:var(--inv);border:1px solid rgba(255,255,255,.35)}.bt .btn.pri{background:var(--inv);color:var(--ink);border-color:var(--inv)}.bt-bs{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .bt-x{background:none;border:0;color:inherit;width:28px;height:28px;cursor:pointer;display:grid;place-items:center;opacity:.8}
 .bt-x svg{width:16px;height:16px}
 .com-bt .toast,.com-bt .desfazer{bottom:92px}

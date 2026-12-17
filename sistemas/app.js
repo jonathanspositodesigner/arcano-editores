@@ -136,7 +136,7 @@ function btPronto() { try { return JSON.parse(localStorage.getItem(btChaveP()) |
 function btGuardaPronto(v) { try { v ? localStorage.setItem(btChaveP(), JSON.stringify(v)) : localStorage.removeItem(btChaveP()); } catch { /* sem armazenamento */ } }
 function btSoltar() {
   if (BT.canal) { try { sb.removeChannel(BT.canal); } catch { /* fechado */ } }
-  clearInterval(BT.relogio); Object.assign(BT, { neg: null, canal: null, peds: new Map(), nuvem: new Set(), conc: null, relogio: null });
+  clearInterval(BT.relogio); Object.assign(BT, { neg: null, canal: null, peds: new Map(), nuvem: new Set(), nuvemOk: false, nuvemHoje: null, conc: null, relogio: null });
   document.getElementById('bt')?.remove(); document.body.classList.remove('com-bt');
 }
 async function btLigar() {
@@ -157,6 +157,7 @@ async function btLigar() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pedidos_ia', filter: 'negocio_id=eq.' + neg }, x => btChegou(x.new))
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'concorrentes_pesquisa', filter: 'negocio_id=eq.' + neg }, x => { BT.conc = x.new; btDesenhar(); })
       .subscribe();
+    BT.nuvemOk = !!(await rpc('claude_nuvem_info', { _negocio: neg }).catch(() => null))?.ligado;
     BT.relogio = setInterval(btDesenhar, 700); // só conta o tempo aqui na tela, não chama a nuvem
   }
   // já está na tela do que ficou pronto: some sozinho
@@ -176,6 +177,19 @@ function btChegou(p) {
   }
   btDesenhar();
 }
+// Reserva na nuvem: PC não pegou o pedido. A pessoa escolhe (limite de 5 por dia do Claude).
+const NUVEM_LIMITE = 5;
+const btHoje = () => new Date().toISOString().slice(0, 10);
+const btChaveNuvem = () => 'bt-nuvem:' + BT.neg + ':' + btHoje();
+async function btContarNuvem() {
+  const ini = new Date(); ini.setHours(0, 0, 0, 0);
+  const l = await q(sb.from('pedidos_ia').select('id').eq('negocio_id', BT.neg).eq('contexto->>nuvem', 'true').gte('criado_em', ini.toISOString())).catch(() => null);
+  if (l) { BT.nuvemHoje = l.length; btDesenhar(); }
+}
+function btUsarNuvem() {
+  try { localStorage.setItem(btChaveNuvem(), '1'); } catch { /* sem armazenamento */ }
+  [...BT.peds.values()].filter(p => p.status === 'novo').forEach(p => { BT.nuvem.add(p.id); rpc('pedido_ia_nuvem', { _id: p.id }).then(() => btContarNuvem()).catch(() => null); });
+}
 function btDesenhar() {
   if (!BT.neg) return;
   let el = document.getElementById('bt');
@@ -183,12 +197,24 @@ function btDesenhar() {
   if (!ativos.length && !pr) { el?.remove(); document.body.classList.remove('com-bt'); return; }
   if (!el) { el = document.createElement('div'); el.id = 'bt'; el.className = 'bt'; document.body.appendChild(el);
     el.onclick = ev => { if (ev.target.closest('[data-btx]')) { btGuardaPronto(null); return btDesenhar(); }
+      if (ev.target.closest('[data-btnuvem]')) { btUsarNuvem(); return btDesenhar(); }
+      if (ev.target.closest('[data-btpc]')) { [...BT.peds.values()].forEach(p => BT.nuvem.add(p.id)); return btDesenhar(); }
       const p = btPronto(); if (p && !BT.peds.size) { btGuardaPronto(null); vai(`#/n/${BT.neg}/${p.tela}`); btDesenhar(); }
       else if (BT.peds.size) { const a = [...BT.peds.values()][0]; vai(`#/n/${BT.neg}/${btTela(a)}`); } }; }
   document.body.classList.add('com-bt');
   if (ativos.length) {
     const pct = Math.min(99, Math.round(ativos.reduce((a, p) => a + btPct(p), 0) / ativos.length));
-    ativos.forEach(p => { if (p.status === 'novo' && !BT.nuvem.has(p.id) && Date.now() - Date.parse(p.criado_em) > 30e3) { BT.nuvem.add(p.id); rpc('pedido_ia_nuvem', { _id: p.id }).catch(() => null); } });
+    const parados = BT.nuvemOk ? ativos.filter(p => p.status === 'novo' && Date.now() - Date.parse(p.criado_em) > 30e3 && !BT.nuvem.has(p.id)) : [];
+    let jaEscolheu = false; try { jaEscolheu = localStorage.getItem(btChaveNuvem()) === '1'; } catch { /* sem armazenamento */ }
+    if (parados.length && jaEscolheu && (BT.nuvemHoje ?? 0) < NUVEM_LIMITE) { btUsarNuvem(); }
+    else if (parados.length) {
+      if (BT.nuvemHoje == null) { BT.nuvemHoje = -1; void btContarNuvem(); }
+      const usados = Math.max(0, BT.nuvemHoje), acabou = usados >= NUVEM_LIMITE;
+      el.innerHTML = `<div class="bt-p"><b>O computador da atendente está desligado.</b> ${acabou
+        ? `Hoje já foram ${NUVEM_LIMITE} pedidos pela nuvem, que é o limite do Claude por dia. Ligue o computador pra continuar.</div><div class="bt-bs"><button class="btn sm" data-btpc>Vou ligar o computador</button></div>`
+        : `Ligue o computador, ou faça pela nuvem com o computador desligado. Pela nuvem o Claude faz até ${NUVEM_LIMITE} pedidos por dia (hoje: ${usados} de ${NUVEM_LIMITE}).</div><div class="bt-bs"><button class="btn sm pri" data-btnuvem>Fazer pela nuvem</button><button class="btn sm" data-btpc>Vou ligar o computador</button></div>`}`;
+      el.classList.toggle('ok', false); el.classList.toggle('er', false); return;
+    }
     const esperando = ativos.every(p => p.status === 'novo' && Date.now() - Date.parse(p.criado_em) > 40e3);
     const nome = ativos.length > 1 ? `A atendente está fazendo ${ativos.length} tarefas` : btNome(ativos[0]);
     el.innerHTML = `<div class="bt-l"><span class="bt-t">${esc(nome)}${esperando ? ' · esperando o Claude começar' : ''}</span><b>${pct}%</b></div><div class="bt-b"><i style="width:${pct}%"></i></div>`;
