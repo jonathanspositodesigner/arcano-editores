@@ -106,7 +106,7 @@ async function abrirNegocio(id) {
 /* ───────── desenho ───────── */
 let renderN = 0;
 /* ───────── barra "a atendente está trabalhando" (vale em qualquer tela; o trabalho roda no PC da atendente, não na página) ───────── */
-const BT = { neg: null, canal: null, peds: new Map(), nuvem: new Set(), conc: null, relogio: null, media: {}, etapaDesde: 0, etapaVista: null };
+const BT = { neg: null, canal: null, peds: new Map(), conc: null, relogio: null, media: {}, etapaDesde: 0, etapaVista: null };
 const BT_ETAPA = { fila: 8, internet: 35, instagram: 65, analise: 85 };
 const BT_ESPERA = { designer: 240, pagina: 300, social: 70, concorrencia: 90, analise_posts: 120, automacao: 90, conc_perguntas: 60 };
 function btNome(p) {
@@ -136,7 +136,7 @@ function btPronto() { try { return JSON.parse(localStorage.getItem(btChaveP()) |
 function btGuardaPronto(v) { try { v ? localStorage.setItem(btChaveP(), JSON.stringify(v)) : localStorage.removeItem(btChaveP()); } catch { /* sem armazenamento */ } }
 function btSoltar() {
   if (BT.canal) { try { sb.removeChannel(BT.canal); } catch { /* fechado */ } }
-  clearInterval(BT.relogio); Object.assign(BT, { neg: null, canal: null, peds: new Map(), nuvem: new Set(), nuvemOk: false, nuvemHoje: null, conc: null, relogio: null });
+  clearInterval(BT.relogio); Object.assign(BT, { neg: null, canal: null, peds: new Map(), conc: null, relogio: null });
   document.getElementById('bt')?.remove(); document.body.classList.remove('com-bt');
 }
 async function btLigar() {
@@ -157,7 +157,6 @@ async function btLigar() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pedidos_ia', filter: 'negocio_id=eq.' + neg }, x => btChegou(x.new))
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'concorrentes_pesquisa', filter: 'negocio_id=eq.' + neg }, x => { BT.conc = x.new; btDesenhar(); })
       .subscribe();
-    BT.nuvemOk = !!(await rpc('claude_nuvem_info', { _negocio: neg }).catch(() => null))?.ligado;
     BT.relogio = setInterval(btDesenhar, 700); // só conta o tempo aqui na tela, não chama a nuvem
   }
   // já está na tela do que ficou pronto: some sozinho
@@ -177,19 +176,28 @@ function btChegou(p) {
   }
   btDesenhar();
 }
-// Reserva na nuvem: PC não pegou o pedido. A pessoa escolhe (limite de 5 por dia do Claude).
-const NUVEM_LIMITE = 5;
-const btHoje = () => new Date().toISOString().slice(0, 10);
-const btChaveNuvem = () => 'bt-nuvem:' + BT.neg + ':' + btHoje();
-async function btContarNuvem() {
-  const ini = new Date(); ini.setHours(0, 0, 0, 0);
-  const l = await q(sb.from('pedidos_ia').select('id').eq('negocio_id', BT.neg).eq('contexto->>nuvem', 'true').gte('criado_em', ini.toISOString())).catch(() => null);
-  if (l) { BT.nuvemHoje = l.length; btDesenhar(); }
+// Funções do Claude do painel (designer, social media, concorrência, página, análise, automação) rodam no Claude do
+// computador do atendimento, pela extensão: só no computador e com o WhatsApp Web + extensão abertos (dono, 17/12/2026)
+const ehCelular = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+const MSG_CELULAR = 'Essa função só funciona no computador. Abra o sistema no computador onde fica o WhatsApp Web com a extensão do sistema.';
+const MSG_SEM_PC = 'A extensão do sistema está desligada. Abra o WhatsApp Web no computador, com a extensão do sistema ligada, e tente de novo.';
+const verNum = v => String(v || '0').split('.').reduce((a, x) => a * 1000 + (parseInt(x, 10) || 0), 0);
+async function semPC() {
+  if (ehCelular()) return MSG_CELULAR;
+  const pc = (await q(sb.from('computadores').select('visto_em,versao').eq('negocio_id', N()).order('visto_em', { ascending: false }).limit(1)).catch(() => []))[0];
+  if (!pc) return MSG_SEM_PC;
+  // a extensão 1.0.30+ avisa que está ligada a cada 25 s; as antigas, a cada 10 min
+  const folga = verNum(pc.versao) >= verNum('1.0.30') ? 90e3 : 11 * 60e3;
+  return Date.now() - Date.parse(pc.visto_em) < folga ? null : MSG_SEM_PC;
 }
-function btUsarNuvem() {
-  try { localStorage.setItem(btChaveNuvem(), '1'); } catch { /* sem armazenamento */ }
-  [...BT.peds.values()].filter(p => p.status === 'novo').forEach(p => { BT.nuvem.add(p.id); rpc('pedido_ia_nuvem', { _id: p.id }).then(() => btContarNuvem()).catch(() => null); });
+function avisoPC(m) {
+  document.querySelector('.pcav')?.remove();
+  const d = document.createElement('div'); d.className = 'pcav';
+  d.innerHTML = `<div class="pcav-box" role="dialog" aria-modal="true"><b>Função do computador</b><p>${esc(m)}</p><div class="row"><button class="btn pri" type="button">Entendi</button></div></div>`;
+  d.onclick = ev => { if (ev.target === d || ev.target.closest('button')) d.remove(); };
+  document.body.appendChild(d); d.querySelector('button').focus();
 }
+async function exigePC() { const m = await semPC(); if (!m) return true; avisoPC(m); return false; }
 function btDesenhar() {
   if (!BT.neg) return;
   let el = document.getElementById('bt');
@@ -197,27 +205,14 @@ function btDesenhar() {
   if (!ativos.length && !pr) { el?.remove(); document.body.classList.remove('com-bt'); return; }
   if (!el) { el = document.createElement('div'); el.id = 'bt'; el.className = 'bt'; document.body.appendChild(el);
     el.onclick = ev => { if (ev.target.closest('[data-btx]')) { btGuardaPronto(null); return btDesenhar(); }
-      if (ev.target.closest('[data-btnuvem]')) { btUsarNuvem(); return btDesenhar(); }
-      if (ev.target.closest('[data-btpc]')) { [...BT.peds.values()].forEach(p => BT.nuvem.add(p.id)); return btDesenhar(); }
       const p = btPronto(); if (p && !BT.peds.size) { btGuardaPronto(null); vai(`#/n/${BT.neg}/${p.tela}`); btDesenhar(); }
       else if (BT.peds.size) { const a = [...BT.peds.values()][0]; vai(`#/n/${BT.neg}/${btTela(a)}`); } }; }
   document.body.classList.add('com-bt');
   if (ativos.length) {
     const pct = Math.min(99, Math.round(ativos.reduce((a, p) => a + btPct(p), 0) / ativos.length));
-    const parados = BT.nuvemOk ? ativos.filter(p => p.status === 'novo' && Date.now() - Date.parse(p.criado_em) > 30e3 && !BT.nuvem.has(p.id)) : [];
-    let jaEscolheu = false; try { jaEscolheu = localStorage.getItem(btChaveNuvem()) === '1'; } catch { /* sem armazenamento */ }
-    if (parados.length && jaEscolheu && (BT.nuvemHoje ?? 0) < NUVEM_LIMITE) { btUsarNuvem(); }
-    else if (parados.length) {
-      if (BT.nuvemHoje == null) { BT.nuvemHoje = -1; void btContarNuvem(); }
-      const usados = Math.max(0, BT.nuvemHoje), acabou = usados >= NUVEM_LIMITE;
-      el.innerHTML = `<div class="bt-p"><b>O computador da atendente está desligado.</b> ${acabou
-        ? `Hoje já foram ${NUVEM_LIMITE} pedidos pela nuvem, que é o limite do Claude por dia. Ligue o computador pra continuar.</div><div class="bt-bs"><button class="btn sm" data-btpc>Vou ligar o computador</button></div>`
-        : `Ligue o computador, ou faça pela nuvem com o computador desligado. Pela nuvem o Claude faz até ${NUVEM_LIMITE} pedidos por dia (hoje: ${usados} de ${NUVEM_LIMITE}).</div><div class="bt-bs"><button class="btn sm pri" data-btnuvem>Fazer pela nuvem</button><button class="btn sm" data-btpc>Vou ligar o computador</button></div>`}`;
-      el.classList.toggle('ok', false); el.classList.toggle('er', false); return;
-    }
     const esperando = ativos.every(p => p.status === 'novo' && Date.now() - Date.parse(p.criado_em) > 40e3);
     const nome = ativos.length > 1 ? `A atendente está fazendo ${ativos.length} tarefas` : btNome(ativos[0]);
-    el.innerHTML = `<div class="bt-l"><span class="bt-t">${esc(nome)}${esperando ? ' · esperando o Claude começar' : ''}</span><b>${pct}%</b></div><div class="bt-b"><i style="width:${pct}%"></i></div>`;
+    el.innerHTML = `<div class="bt-l"><span class="bt-t">${esc(nome)}${esperando ? ' · o computador não pegou: abra o WhatsApp Web com a extensão ligada' : ''}</span><b>${pct}%</b></div><div class="bt-b"><i style="width:${pct}%"></i></div>`;
     el.classList.toggle('ok', false); el.classList.toggle('er', false);
   } else {
     el.innerHTML = `<div class="bt-l"><span class="bt-t">${pr.erro ? `${esc(pr.nome)}: não deu certo. Toque pra ver.` : `Pronto: ${esc(pr.nome.replace(/^(\w)/, c => c.toLowerCase()))}. Toque aqui pra ver.`}</span><button class="bt-x" data-btx aria-label="Fechar">${ic('x')}</button></div><div class="bt-b"><i style="width:100%"></i></div>`;
@@ -842,7 +837,7 @@ async function ppRecomendacao(ord, media, D) {
   if (r?.status === 'pronto') return caixa(`<p class="mute small">A extensão do computador do atendimento está numa versão antiga e não sabe fazer essa análise. Atualize pela caixinha da extensão (versão 1.0.23 ou mais nova) e clique abaixo.</p><div class="row">${pedir('Pedir a análise de novo')}</div>`);
   const andando = r && ['novo', 'fazendo'].includes(r.status) && Date.now() - Date.parse(r.criado_em) < 3 * 60e3;
   if (andando) { ppEscuta(r.id); return caixa('<p class="mute">O Claude do computador do atendimento está analisando os posts...</p>'); }
-  if (!r && ord.length) { const id = await ppPedir(ord, media, D).catch(() => null); if (id) { ppEscuta(id); return caixa('<p class="mute">O Claude do computador do atendimento está analisando os posts...</p>'); } }
+  if (!r && ord.length) { const sem = await semPC(); if (sem) return caixa(`<p class="mute small">${esc(sem)}</p>`); const id = await ppPedir(ord, media, D).catch(() => null); if (id) { ppEscuta(id); return caixa('<p class="mute">O Claude do computador do atendimento está analisando os posts...</p>'); } }
   const motivo = r?.status === 'erro' ? 'Deu erro: ' + esc(r.erro || 'sem motivo') : 'O Claude não respondeu. Ele roda no computador do atendimento: deixe o WhatsApp aberto com a extensão ligada.';
   return caixa(`<p class="mute small">${motivo}</p><div class="row">${pedir('Pedir a análise de novo')}</div>`);
 }
@@ -879,7 +874,7 @@ async function ppClique(b, d) {
   if (d.ppAtual !== undefined) { b.disabled = true; b.textContent = 'Lendo...'; await ppCarregar(true); aviso('Números atualizados.'); return render(); }
   if (d.ppRec !== undefined) { const D = st.dados, com = (D?.itens || []).filter(p => p.n); if (!com.length) return aviso('Ainda não tem números dos posts pra analisar.', true);
     const ord = [...com].sort((a, b) => ppPontos(b.n) - ppPontos(a.n)), med = k => com.reduce((a, p) => a + (p.n[k] || 0), 0) / com.length;
-    b.disabled = true; const id = await ppPedir(ord, { views: med('views'), curtidas: med('curtidas'), comentarios: med('comentarios'), salvos: med('salvos'), compart: med('compart'), seguiram: med('seguiram') }, D);
+    if (!(await exigePC())) return; b.disabled = true; const id = await ppPedir(ord, { views: med('views'), curtidas: med('curtidas'), comentarios: med('comentarios'), salvos: med('salvos'), compart: med('compart'), seguiram: med('seguiram') }, D);
     ppEscuta(id); aviso('Pedido feito. O Claude do computador do atendimento analisa em instantes.'); return render(); }
   if (d.ppCria) { const [pid, k] = d.ppCria.split(':').map(Number); const r = (await q(sb.from('pedidos_ia').select('resultado').eq('id', pid)))[0]; const pp = r?.resultado?.ideias?.[k]; if (!pp?.ideia) return;
     b.disabled = true; await rpc('post_pedir_ideia', { _negocio: N(), _ideia: pp.ideia, _tipo: ['arte', 'carrossel', 'stories'].includes(pp.tipo) ? pp.tipo : 'arte' });
@@ -1079,6 +1074,7 @@ async function awPedir(b) {
   awPararMic();
   const t = (document.getElementById('aw-ped')?.value || AW.pedido || '').trim(); AW.pedido = t;
   if (t.length < 8) { const m = document.getElementById('aw-msg'); m.className = 'aw-msg aviso r'; m.textContent = 'Conte um pouco mais do que você quer.'; return; }
+  if (!(await exigePC())) return;
   b.disabled = true;
   try {
     const m = S.neg.marca || {};
@@ -1506,7 +1502,7 @@ TELAS.concorrentes = async () => {
   if (CC && CC.neg !== N()) ccSoltar();
   CC = CC || { neg: N(), desde: Date.now() };
   let l = await ccLer();
-  if (!l || (l.situacao === 'perguntas' && !(l.perguntas || []).length)) { CC.desde = Date.now(); l = await rpc('concorrentes_comecar', { _negocio: N() }); }
+  if (!l || (l.situacao === 'perguntas' && !(l.perguntas || []).length)) { const sem = await semPC(); if (sem) return `<div class="aviso">${esc(sem)}</div>`; CC.desde = Date.now(); l = await rpc('concorrentes_comecar', { _negocio: N() }); }
   CC.linha = l; CC.nota = ''; ccOuvir();
   // o analista de concorrência fica em cima (menos durante as perguntas da 1ª vez)
   const chat = l.situacao === 'perguntas' ? '' : await ciCaixa('concorrencia');
@@ -1545,6 +1541,7 @@ async function ccResponder(resposta, b) {
   } finally { if (CC) CC.gravando = false; if (b?.isConnected) b.disabled = false; }
 }
 async function ccPesquisar() {
+  if (!(await exigePC())) return;
   const l = await rpc('concorrentes_pesquisar', { _negocio: N() }); CC.linha = l; CC.nota = ''; CC.desde = Date.now();
   if (document.getElementById('cc-tela')) ccDesenhar(); else await render();
 }
@@ -1742,6 +1739,7 @@ async function ciGravarMsgs(ag) { const e = CI_EST[ag]; await q(sb.from('chats_i
 async function ciEnviar(ag, texto, { anexos = [], novo = false, mostrar = '' } = {}) {
   const e = CI_EST[ag] = CI_EST[ag] || { anexos: [] };
   if (!texto && !anexos.length) return;
+  if (!(await exigePC())) return;
   // Link de pasta do Google Drive: as fotos vêm pra cá (o Claude e o post usam)
   const drive = String(texto || '').match(/https?:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([\w-]{10,})/);
   if (drive) { try { aviso('Pegando as fotos da pasta...'); const r = await zernio('drive_pasta', { pasta: drive[1] }); anexos = [...anexos, ...(r.imagens || [])].slice(0, 12); if (!(r.imagens || []).length) aviso('Não achei fotos nessa pasta. Ela precisa estar aberta pra "qualquer pessoa com o link".', true); } catch (x) { aviso(msgErro(x), true); } }
@@ -1863,11 +1861,11 @@ function ciLigar() {
       const b = ev.target.closest('button'); if (!b) return; const d = b.dataset; ev.stopPropagation();
       try {
         if (d.cienvia !== undefined) { if (e.enviando) return aviso('Espere a resposta antes de mandar outra mensagem.', true); const t = txt.value.trim(), anx = e.anexos || [];
-          if (!t && !anx.length) return txt.focus(); b.disabled = true; txt.value = ''; ajusta(); e.anexos = []; try { await ciEnviar(ag, t, { anexos: anx }); } finally { b.disabled = false; } return; }
+          if (!t && !anx.length) return txt.focus(); if (!(await exigePC())) return; b.disabled = true; txt.value = ''; ajusta(); e.anexos = []; try { await ciEnviar(ag, t, { anexos: anx }); } finally { b.disabled = false; } return; }
         if (d.cinova !== undefined) { e.chat = null; e.enviando = false; clearTimeout(e.relogio); ciDesenhar(ag); box.querySelector('[data-cinova]')?.remove(); txt.focus(); return; }
         if (d.cianxdel !== undefined) { e.anexos.splice(+d.cianxdel, 1); return ciDesenhar(ag); }
         if (d.cirefaz !== undefined) { const ult = [...e.chat.mensagens].reverse().find(m => m.de === 'eu'); if (!ult) return; e.chat.mensagens = e.chat.mensagens.filter(m => !(m.de === 'ia' && m.erro)); await ciGravarMsgs(ag);
-          e.enviando = true; ciDesenhar(ag); await q(sb.from('pedidos_ia').insert({ negocio_id: N(), tipo: 'chat', texto: (ult.texto || 'imagens').padEnd(3, '.'), contexto: { chat: e.chat.id, agente: ag } })); return; }
+          if (!(await exigePC())) return; e.enviando = true; ciDesenhar(ag); await q(sb.from('pedidos_ia').insert({ negocio_id: N(), tipo: 'chat', texto: (ult.texto || 'imagens').padEnd(3, '.'), contexto: { chat: e.chat.id, agente: ag } })); return; }
         if (d.cisalva !== undefined) return ciSalvarPost(ag, +d.cisalva, b);
         if (d.ciop !== undefined) { const q = b.closest('.ci-q'); if (q.dataset.varias !== '1') q.querySelectorAll('.ci-op.on').forEach(x => { if (x !== b) x.classList.remove('on'); }); b.classList.toggle('on'); return; }
         if (d.ciresp !== undefined) { if (e.enviando) return; const k = +d.ciresp, qs = e.chat.mensagens[k]?.perguntas || [], box2 = b.closest('.ci-perg');
@@ -2033,7 +2031,7 @@ const PARAMS_META = 'utm_source=meta&utm_medium=pago&utm_campaign={{campaign.nam
 function paginaURL() { const d = (S.neg.dominio || '').replace(/^https?:\/\//, '').replace(/\/$/, ''); return d ? `https://${d}/` : `https://layers.voxvisual.com.br/sistemas/p/?n=${encodeURIComponent(S.neg.slug)}`; }
 
 /* Configurações (só admin) */
-const SECOES = [['implantacao', 'Implantação'], ['dados', 'Dados do negócio'], ['etapas', 'Etapas'], ['agenda', 'Agenda'], ['ia', 'Atendente'], ['mensagens', 'Mensagens automáticas'], ['freio', 'Freio contra bloqueio'], ['instagram', 'Instagram'], ['claude', 'Claude do cliente'], ['nuvem', 'Claude na nuvem'], ['whatsapp', 'WhatsApp'], ['pagina', 'Página de vendas'], ['equipe', 'Equipe']];
+const SECOES = [['implantacao', 'Implantação'], ['dados', 'Dados do negócio'], ['etapas', 'Etapas'], ['agenda', 'Agenda'], ['ia', 'Atendente'], ['mensagens', 'Mensagens automáticas'], ['freio', 'Freio contra bloqueio'], ['instagram', 'Instagram'], ['claude', 'Claude do cliente'], ['whatsapp', 'WhatsApp'], ['pagina', 'Página de vendas'], ['equipe', 'Equipe']];
 TELAS.config = async (sub) => {
   if (!S.admin) return '<div class="aviso">Só o administrador mexe nas configurações.</div>';
   const sec = sub[0] || 'implantacao';
@@ -2046,7 +2044,6 @@ async function salvarNegocio(campos, msg) { const r = await q(sb.from('negocios'
 
 CONFIG.implantacao = async () => {
   const cl = await rpc('conector_situacao', { _negocio: N() }).catch(() => null);
-  const nv = await rpc('claude_nuvem_info', { _negocio: N() }).catch(() => null);
   const [eq, ins, regras, pcs] = await Promise.all([rpc('equipe_listar', { _negocio: N() }), q(sb.from('instrucoes').select('id').eq('negocio_id', N()).eq('ativo', true)), q(sb.from('mensagens_regras').select('id').eq('negocio_id', N()).eq('ligada', true)), q(sb.from('computadores').select('visto_em').eq('negocio_id', N()).order('visto_em', { ascending: false }).limit(1))]);
   const m = n().marca || {}, s = n().site || {};
   const itens = [
@@ -2057,7 +2054,6 @@ CONFIG.implantacao = async () => {
     ['mensagens', 'Mensagens automáticas', regras.length >= 1, `${regras.length} ligada${regras.length === 1 ? '' : 's'}`],
     ['instagram', 'Instagram conectado', !!(n().redes || {}).instagram_usuario, (n().redes || {}).instagram_usuario ? '@' + n().redes.instagram_usuario : ((n().redes || {}).chave_salva ? 'Chave salva, falta conectar o Instagram no Zernio' : 'Falta a chave do Zernio')],
     ['claude', 'Claude do cliente ligado', !!cl?.visto_em, cl?.visto_em ? 'Leu o sistema ' + quando(cl.visto_em) : (cl?.tem_link ? 'Link gerado, falta o Claude ler' : 'Falta gerar o link')],
-    ['nuvem', 'Claude na nuvem (PC desligado)', !!nv?.ligado, nv?.ligado ? 'Token salvo' + (nv.ultimo_disparo ? '. Último pedido ' + quando(nv.ultimo_disparo) : '') : 'Falta o endereço e o token da tarefa'],
     ['whatsapp', 'Extensão ligada no PC', !!(pcs[0] && Date.now() - new Date(pcs[0].visto_em) < 30 * 60e3), pcs[0] ? 'Visto ' + quando(pcs[0].visto_em) : 'Nunca ligada'],
     ['pagina', 'Página de vendas', !!(s.titulo && (s.servicos || []).length && (n().marca || {}).whatsapp), s.titulo ? (n().dominio || 'No ar no endereço do sistema') : 'Falta título, serviços e WhatsApp']
   ];
@@ -2136,16 +2132,6 @@ CONFIG.instagram = async () => {
     <form class="form" id="fzernio" style="margin-top:12px"><label class="fld">Chave do Zernio do cliente<input type="password" name="chave" autocomplete="off" placeholder="${r.chave_salva ? 'Já tem uma chave salva. Cole outra pra trocar.' : 'Cole a chave aqui'}" required minlength="20"><small>Fica guardada fechada. Nem você nem o cliente conseguem ler de volta; só o servidor usa.</small></label><div><button class="btn pri">Salvar chave</button></div></form></div>`;
 };
 const TAREFA_POSTS = 'Todo dia: use o conector do sistema. Chame contexto_do_negocio e siga as instruções que vêm nele: refaça primeiro os posts com ajuste pedido, depois faça os posts pedidos, e siga a meta da semana: 3 posts por semana, sempre 1 deles carrossel.';
-// Pedidos do painel na hora, pelo Claude do cliente na nuvem (dono, 17/12/2026: nada depende de PC ou extensão ligada)
-const TAREFA_PEDIDOS = `Você é o Claude deste negócio no Sistema de atendimento. Este disparo vem do próprio sistema quando o dono pede algo no painel. Ninguém está olhando: não pergunte nada aqui.
-Use só o conector do sistema deste negócio:
-1. A mensagem traz {"pedido": N}: chame tarefa_ler com esse pedido. Sem pedido, chame tarefas_pendentes e faça cada um.
-2. Se vier ja_terminado, pare.
-3. Siga as "instrucoes" à risca e responda à "mensagem". Se vierem "imagens", baixe com curl e olhe cada uma antes. Pesquise na web quando as instruções pedirem.
-4. Chame tarefa_responder com o pedido e, em "resposta", o texto INTEIRO no formato pedido (página de vendas: a linha do JSON e o HTML entre ===HTML=== e ===FIM===).
-5. Se voltar ok:false, corrija e mande de novo. Se voltar proxima_etapa, faça e responda com a etapa indicada.
-6. Não conseguiu: tarefa_responder com "erro" explicando em português simples.
-Não poste nada nem mande mensagem pra ninguém.`;
 const TAREFA_CONCORRENTES = 'Toda segunda-feira: use o conector do sistema. Chame contexto_do_negocio, comece pelos concorrentes_informados (são os perfis que o dono quer acompanhar, siga o motivo dele), complete até 5 perfis reais da mesma cidade e nicho, veja o post que mais engajou de cada um na semana e grave com salvar_concorrentes, com uma ideia de post pra cada.';
 CONFIG.claude = async () => {
   const st = await rpc('conector_situacao', { _negocio: N() });
@@ -2161,20 +2147,6 @@ CONFIG.claude = async () => {
     <label class="fld">Tarefa de toda segunda<div class="li" style="padding:0"><textarea readonly class="grow" style="min-height:70px">${esc(TAREFA_CONCORRENTES)}</textarea><button class="btn sm" type="button" data-copiar="${esc(TAREFA_CONCORRENTES)}">${ic('copy')}Copiar</button></div></label></div>
 `;
 };
-CONFIG.nuvem = () => cfgNuvem();
-async function cfgNuvem() {
-  const st = await rpc('claude_nuvem_info', { _negocio: N() }).catch(() => null);
-  return `<div class="card cp"><h2>Claude na nuvem</h2><p class="mute small" style="margin-top:0">Os pedidos pro Claude no painel vão primeiro pro computador com a extensão. Com o computador desligado, o cliente pode mandar pela nuvem (até 5 por dia, limite do Claude), pela tarefa configurada aqui.</p>
-    <div class="aviso ${st?.ligado ? 'g' : ''}">${st?.ligado ? 'Ativo' + (st.ultimo_disparo ? '. Último pedido mandado ' + esc(quando(st.ultimo_disparo)) : '') + '.' : 'Não configurado. Com o computador desligado, os pedidos ficam esperando.'}</div>
-    <div class="row" style="margin-top:12px"><button class="btn ${st?.ligado ? '' : 'pri'}" type="button" data-nuvemabre>${st?.ligado ? 'Trocar o token' : 'Configurar'}</button>${st?.ligado ? '<button class="btn" type="button" data-nuvemoff>Desligar</button>' : ''}</div>
-    <div id="nuvem-cfg" hidden><ol class="passos" style="margin-top:14px"><li>No Claude do cliente, com o conector do sistema já adicionado (aba Claude do cliente), crie uma <b>tarefa agendada</b> sem horário, com o texto abaixo.</li>
-      <li>Nessa tarefa, ligue o <b>gatilho por API</b> e copie o <b>endereço</b> e o <b>token</b> que aparecem.</li>
-      <li>Cole os dois aqui e salve.</li></ol>
-    <label class="fld">Texto da tarefa dos pedidos<div class="li" style="padding:0"><textarea readonly class="grow" style="min-height:90px">${esc(TAREFA_PEDIDOS)}</textarea><button class="btn sm" type="button" data-copiar="${esc(TAREFA_PEDIDOS)}">${ic('copy')}Copiar</button></div></label>
-    <form class="form" id="fpednuvem" style="margin-top:10px"><label class="fld">Endereço do gatilho<input name="url" autocomplete="off" placeholder="https://api.anthropic.com/v1/claude_code/routines/trig_.../fire"></label>
-      <label class="fld">Token<input type="password" name="token" autocomplete="off" placeholder="${st?.ligado ? 'Já tem um salvo. Cole outro pra trocar.' : 'sk-ant-...'}"><small>Fica guardado fechado; só o servidor usa.</small></label>
-      <div class="row"><button class="btn pri">Salvar</button></div></form></div></div>`;
-}
 CONFIG.whatsapp = async () => {
   const pcs = await q(sb.from('computadores').select('*').eq('negocio_id', N()).order('visto_em', { ascending: false }));
   return `<div class="card"><div class="ch"><h2>Extensão no PC</h2></div><div class="lista">${pcs.map(p => { const ok = Date.now() - new Date(p.visto_em) < 30 * 60e3; return `<div class="li"><span class="pill ${ok ? 'g' : 'r'}">${ok ? 'ligada' : 'desligada'}</span><div class="grow">${esc(p.pc)}${p.versao ? ' · versão ' + esc(p.versao) : ''}</div><span class="mute small">${esc(quando(p.visto_em))}</span></div>`; }).join('') || '<div class="vazio">A extensão ainda não foi ligada em nenhum PC deste negócio.</div>'}</div>
@@ -2499,7 +2471,7 @@ function depois(tela) {
       if (d.ccenvia !== undefined) { const t = $('#cc-txt').value.trim(); if (!t) return aviso('Escreva a resposta ou toque em "Prefiro não responder".', true); return await ccResponder(t, b); }
       if (d.ccpula !== undefined) return await ccResponder(null, b);
       if (d.ccja !== undefined) { b.disabled = true; try { await ccPesquisar(); } finally { if (b.isConnected) b.disabled = false; } return; }
-      if (d.ccrefaz !== undefined) { b.disabled = true; CC.desde = Date.now(); await rpc('concorrentes_comecar', { _negocio: N(), _refazer: true }); return render(); }
+      if (d.ccrefaz !== undefined) { if (!(await exigePC())) return; b.disabled = true; CC.desde = Date.now(); await rpc('concorrentes_comecar', { _negocio: N(), _refazer: true }); return render(); }
       if (d.ccler !== undefined) { b.disabled = true; b.textContent = 'Lendo...'; try { const r = await zernio('concorrentes_ler', d.ccler ? { id: +d.ccler } : {}); aviso(r.lidos ? 'Números atualizados.' : 'Não consegui ler; veja o aviso no cartão.', !r.lidos); } finally { render(); } return; }
       if (d.ccdel) { if (b.dataset.certeza !== '1') { b.dataset.certeza = '1'; b.innerHTML = 'Tirar?'; setTimeout(() => { if (b.isConnected) { b.dataset.certeza = ''; b.innerHTML = ic('x'); } }, 4000); return; } await q(sb.from('concorrentes_ref').delete().eq('id', +d.ccdel)); aviso('Tirado.'); return render(); }
       if (d.igabre) { const k = 'ig:' + d.igabre; S.abertos.has(k) ? S.abertos.delete(k) : S.abertos.add(k); return render(); }
@@ -2584,10 +2556,6 @@ function depois(tela) {
     await salvarNegocio({ ia }); });
   form('#ffreio', async f => { const l = { ...(n().limites || {}) }; ['por_hora', 'por_contato_seguidas', 'atraso_inicial_ms', 'espera_min_ms', 'espera_max_ms', 'auto_por_hora', 'auto_por_dia', 'auto_espaco_min_s', 'auto_espaco_max_s'].forEach(k => { l[k] = +f[k].value || 0; });
     await salvarNegocio({ limites: l }); });
-  form('#fpednuvem', async f => { try { await rpc('claude_nuvem_salvar', { _negocio: N(), _fire_url: f.url.value.trim(), _token: f.token.value.trim() }); aviso('Salvo: os pedidos do painel agora vão pro Claude na nuvem.'); render(); }
-    catch (x) { const m = msgErro(x); aviso(/url_invalida/.test(m) ? 'Esse endereço não é o do gatilho (tem que começar com https://api.anthropic.com/v1/claude_code/routines/trig_ e terminar em /fire).' : /token_invalido/.test(m) ? 'Esse token não parece certo (começa com sk-ant-).' : m, true); } });
-  const nAbre = document.querySelector('[data-nuvemabre]'); if (nAbre) nAbre.onclick = () => { const c = document.getElementById('nuvem-cfg'); c.hidden = !c.hidden; };
-  const nOff = document.querySelector('[data-nuvemoff]'); if (nOff) nOff.onclick = async () => { if (!confirm('Desligar o Claude na nuvem? Com o computador desligado, os pedidos vão ficar esperando.')) return; await rpc('claude_nuvem_salvar', { _negocio: N(), _fire_url: '', _token: '' }); render(); };
   form('#fzernio', async f => { await rpc('zernio_salvar_chave', { _negocio: N(), _chave: f.chave.value.trim() }); await salvarNegocio({ redes: { ...(n().redes || {}), chave_salva: true } }, 'Chave salva.');
     try { const z = await zernio('conectar'); if (z.ok) await zernio('metricas', { forcar: true }).catch(() => null); S.neg = null; aviso(z.ok ? 'Conectado: @' + z.instagram_usuario : (z.zernio_erro || 'Chave salva, mas não achei Instagram nessa conta do Zernio.'), !z.ok); } catch (e) { aviso(msgErro(e), true); } render(); });
   form('#fpag', async f => { const s = { ...(n().site || {}) }; ['titulo', 'sub', 'cta', 'msg', 'endereco', 'fim', 'nota', 'total_avaliacoes'].forEach(k => { s[k] = f[k].value.trim(); });
