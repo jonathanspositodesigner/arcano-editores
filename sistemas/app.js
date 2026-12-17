@@ -678,7 +678,7 @@ function agLigar() {
 /* Base da atendente */
 TELAS.ajustes = async () => {
   const ia = S.neg.ia || {}, m = S.neg.marca || {}, l = S.neg.limites || {}, rd = S.neg.redes || {};
-  const [pcs, cl, disp] = await Promise.all([q(sb.from('computadores').select('visto_em').eq('negocio_id', N()).order('visto_em', { ascending: false }).limit(1)), rpc('conector_situacao', { _negocio: N() }).catch(() => null), q(sb.from('disponibilidade').select('*').eq('negocio_id', N()).order('dia_semana').order('inicio'))]);
+  const [pcs, disp] = await Promise.all([q(sb.from('computadores').select('visto_em').eq('negocio_id', N()).order('visto_em', { ascending: false }).limit(1)), q(sb.from('disponibilidade').select('*').eq('negocio_id', N()).order('dia_semana').order('inicio'))]);
   const ligadoPc = pcs[0]?.visto_em && Date.now() - Date.parse(pcs[0].visto_em) < 30 * 60e3;
   const sw = (k, t, sub, on) => `<div class="li"><div class="grow"><b>${t}</b><div class="mute small">${sub}</div></div><label class="sw"><input type="checkbox" name="${k}" ${on ? 'checked' : ''}><i></i></label></div>`;
   const con = (t, sub, ok) => `<div class="li"><span class="dot ${ok ? 'g' : 'r'}"></span><div class="grow"><b>${t}</b><div class="mute small">${esc(sub)}</div></div><span class="pill ${ok ? 'g' : ''}">${ok ? 'Conectado' : 'Desconectado'}</span></div>`;
@@ -694,7 +694,7 @@ TELAS.ajustes = async () => {
     <div class="card cp"><h2>Travas e conexões</h2><div class="form" style="margin-top:12px">
       <label class="fld">Espera antes de responder (segundos)<input type="number" name="espera_s" min="0" max="120" value="${esc(ia.espera_s ?? 12)}"></label>
       <label class="fld">Máximo de mensagens por hora<input type="number" value="${esc(l.por_hora ?? 60)}" disabled><small>Trava contra bloqueio do WhatsApp, definida na implantação.</small></label>
-      <div class="lista">${con('Extensão no WhatsApp Web', ligadoPc ? 'Computador ligado' : 'Computador desligado ou sem a extensão aberta', ligadoPc)}${con('Instagram', rd.instagram_usuario ? '@' + rd.instagram_usuario : 'Não conectado', !!rd.instagram_account_id)}${con('Claude', cl?.visto_em ? 'Assinatura conectada' : 'Não conectado', !!cl?.visto_em)}</div>
+      <div class="lista">${con('Extensão no WhatsApp Web', ligadoPc ? 'Computador ligado' : 'Computador desligado ou sem a extensão aberta', ligadoPc)}${con('Instagram', rd.instagram_usuario ? '@' + rd.instagram_usuario : 'Não conectado', !!rd.instagram_account_id)}</div>
       <div><button class="btn pri">Salvar</button></div></div></div>
   </div></form>
   <div style="margin-top:16px">${cartaoHorario(disp)}</div>`;
@@ -727,16 +727,16 @@ TELAS.posts = async (sub) => {
 async function postsIA() {
   const ps = await q(sb.from('posts').select('*').eq('negocio_id', N()).neq('status', 'recusado').order('dia', { ascending: false }).limit(60));
   if ((S.neg.redes || {}).instagram_account_id) noFundo('posts', () => zernio('posts_situacao'));
-  const grupos = [['criando', 'Pedidos pro Claude (ele faz e manda pra aprovar)'], ['aprovar', 'Esperando você aprovar'], ['ajustando', 'Pedido de ajuste (o Claude refaz)'], ['agendado', 'Agendados'], ['publicado', 'Publicados'], ['erro', 'Com erro']];
+  const grupos = [['criando', 'O computador está fazendo (sai pra aprovar)'], ['aprovar', 'Esperando você aprovar'], ['ajustando', 'Pedido de ajuste (o computador refaz)'], ['agendado', 'Agendados'], ['publicado', 'Publicados'], ['erro', 'Com erro']];
   const amanha = new Date(Date.now() + 864e5); const am = new Date(amanha.getTime() - amanha.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   const r = S.neg.redes || {}, usu = r.instagram_usuario || (S.neg.slug || 'seuperfil'), letra = (usu[0] || 'S').toUpperCase();
-  const card = p => { const midias = (Array.isArray(p.midias) ? p.midias : []).map(m => typeof m === 'string' ? m : m?.url).filter(Boolean); const espera = p.status === 'aprovar' || p.status === 'agendado';
+  const card = p => { const midias = (Array.isArray(p.midias) ? p.midias : []).map(m => typeof m === 'string' ? m : m?.url).filter(Boolean); const espera = p.status === 'aprovar' || p.status === 'agendado'; const html = !midias.length && Array.isArray(p.cards) && p.cards.length ? p.cards : null;
     const leg = String(p.legenda || ''), curta = leg.length > 110 ? leg.slice(0, 110).replace(/\s+\S*$/, '') + '...' : '';
     const midia = u => /\.(mp4|mov|webm)(\?|$)/i.test(u) ? `<video src="${esc(u)}" muted loop playsinline autoplay></video>` : `<img src="${esc(u)}" alt="" loading="lazy">`;
     const st = p.tipo === 'stories';
     return `<div class="card post igp ${st ? 'st' : ''}">
       <div class="igp-top">${awAv(r.instagram_foto || '', letra)}<div class="grow"><b>${esc(usu)}</b><small>${st ? 'Stories' : p.tipo === 'carrossel' ? 'Carrossel' : 'Post'} · ${esc(dataBR(p.dia + 'T12:00'))} ${esc(String(p.hora).slice(0, 5))}</small></div></div>
-      <div class="igp-m">${st && midias.length ? `<div class="igp-bars">${midias.map(() => '<i></i>').join('')}</div>` : ''}<div class="igp-trilho" data-igp data-civgrupo>${midias.length ? midias.map(u => `<div class="igp-sl" data-civer role="button" tabindex="0">${midia(u)}</div>`).join('') : '<div class="igp-sl igp-vazio">Sem imagem</div>'}</div>
+      <div class="igp-m">${st && midias.length ? `<div class="igp-bars">${midias.map(() => '<i></i>').join('')}</div>` : ''}<div class="igp-trilho" data-igp data-civgrupo>${midias.length ? midias.map(u => `<div class="igp-sl" data-civer role="button" tabindex="0">${midia(u)}</div>`).join('') : html ? html.map((c, i) => `<div class="igp-sl"><div class="ci-fr" data-cifr="${st ? 1920 : 1350}"><iframe sandbox="allow-same-origin" loading="lazy" srcdoc="${esc(ciDoc(p.css, c, st))}" title="Card ${i + 1}"></iframe></div></div>`).join('') : `<div class="igp-sl igp-vazio">${p.status === 'criando' || p.status === 'ajustando' ? 'O computador está fazendo este post' : 'Sem imagem'}</div>`}</div>
         ${midias.length > 1 ? `<span class="igp-cont">1/${midias.length}</span>` : ''}</div>
       ${!st ? `<div class="igp-acoes"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-9.3-8.6C1 9 3 5 6.6 5c2 0 3.5 1.2 4.4 2.6C11.9 6.2 13.4 5 15.4 5 19 5 21 9 19.3 12.4 17 16.6 12 21 12 21z"/></svg><svg viewBox="0 0 24 24"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12z"/></svg><svg viewBox="0 0 24 24"><path d="M22 3 2 10.5l7.5 3L13 21z"/></svg>${midias.length > 1 ? `<span class="igp-dots">${midias.map((_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('')}</span>` : '<span class="grow"></span>'}<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></div>
       <div class="igp-leg small post-leg"><b>${esc(usu)}</b> ${curta ? `<span class="lc">${esc(curta)}</span><span class="lt" hidden>${esc(leg)}</span> <button type="button" class="lnk mute" data-lermais>mais</button>` : esc(leg)}</div>` : ''}
@@ -746,7 +746,7 @@ async function postsIA() {
       <button class="btn pri" data-paprova="${p.id}">${p.status === 'agendado' ? 'Mudar dia e hora' : 'Aprovar e agendar'}</button>
       <div class="envio" style="margin-top:0"><input id="pa_${p.id}" placeholder="O que mudar?"><button class="btn" data-pajuste="${p.id}">Pedir ajuste</button></div>` : ''}${['criando', 'aprovar', 'ajustando', 'erro'].includes(p.status) && !p.zernio_post_id ? `<button class="btn" data-preprova="${p.id}">Reprovar</button>` : ''}</div></div>`; };
   const corpo = grupos.map(([k, t]) => { const l = ps.filter(p => p.status === k); return l.length ? `<h2>${t} <span class="mute small">${l.length}</span></h2><div class="posts">${l.map(card).join('')}</div>` : ''; }).join('');
-  return corpo || '<div class="card"><div class="vazio">Nenhum post ainda. Quando o Claude do cliente estiver conectado, os posts do dia aparecem aqui pra aprovar.</div></div>';
+  return corpo || '<div class="card"><div class="vazio">Nenhum post ainda. Toda segunda, quarta e sexta o computador do atendimento faz um post e ele aparece aqui pra aprovar.</div></div>';
 }
 /* ───────── Posts do perfil: números de cada post, o melhor do período e a recomendação do Claude (dono, 16/12/2026) ───────── */
 const PP_PER = [['7', '7 dias'], ['30', '30 dias'], ['90', '90 dias'], ['mes', 'Este mês'], ['mesant', 'Mês passado'], ['ano', '12 meses']];
@@ -868,7 +868,28 @@ function ppEscuta(id) {
   ppTempo = setTimeout(() => { if (/\/posts\/perfil/.test(location.hash)) render(); }, 185e3);
 }
 // Carrossel e stories passam com o dedo (igual Instagram): contador, bolinhas e barrinhas acompanham
+// Post feito no computador chega em HTML: vira imagem aqui, quando o dono abre Posts (dono, 17/12/2026)
+let convertendoPosts = false;
+async function postsParaImagem() {
+  if (convertendoPosts || !S.neg) return; convertendoPosts = true; let fez = false;
+  try {
+    const ps = await q(sb.from('posts').select('id,tipo,css,cards,midias').eq('negocio_id', N()).in('status', ['aprovar', 'agendado']).not('cards', 'is', null).order('id', { ascending: false }).limit(20));
+    for (const p of ps) {
+      if (!Array.isArray(p.cards) || !p.cards.length || (p.midias || []).length) continue;
+      const urls = [];
+      for (let i = 0; i < p.cards.length; i++) {
+        const blob = await ciPng(p.css, p.cards[i], p.tipo === 'stories'), cam = `${N()}/posts/auto-${p.id}-${Date.now().toString(36)}-${i + 1}.png`;
+        const { error } = await sb.storage.from('posts').upload(cam, blob, { contentType: 'image/png', upsert: false }); if (error) throw error;
+        urls.push(sb.storage.from('posts').getPublicUrl(cam).data.publicUrl);
+      }
+      await q(sb.from('posts').update({ midias: urls, atualizado_em: new Date().toISOString() }).eq('id', p.id).select('id')); fez = true;
+    }
+  } catch (x) { console.warn('post em imagem:', msgErro(x)); }
+  finally { convertendoPosts = false; }
+  if (fez) { const lista = document.getElementById('posts-lista'); if (lista) { lista.innerHTML = await postsIA(); igpLigar(); } }
+}
 function igpLigar() {
+  document.querySelectorAll('.igp [data-cifr]').forEach(ciEncaixar); void postsParaImagem();
   document.querySelectorAll('[data-igp]').forEach(t => { const n = t.children.length; if (n < 2) return; const post = t.closest('.igp');
     const marca = () => { const k = Math.round(t.scrollLeft / Math.max(t.clientWidth, 1));
       const c = post.querySelector('.igp-cont'); if (c) c.textContent = (k + 1) + '/' + n;
@@ -2045,7 +2066,7 @@ const PARAMS_META = 'utm_source=meta&utm_medium=pago&utm_campaign={{campaign.nam
 function paginaURL() { const d = (S.neg.dominio || '').replace(/^https?:\/\//, '').replace(/\/$/, ''); return d ? `https://${d}/` : `https://layers.voxvisual.com.br/sistemas/p/?n=${encodeURIComponent(S.neg.slug)}`; }
 
 /* Configurações (só admin) */
-const SECOES = [['implantacao', 'Implantação'], ['dados', 'Dados do negócio'], ['etapas', 'Etapas'], ['agenda', 'Agenda'], ['ia', 'Atendente'], ['mensagens', 'Mensagens automáticas'], ['freio', 'Freio contra bloqueio'], ['instagram', 'Instagram'], ['claude', 'Claude do cliente'], ['whatsapp', 'WhatsApp'], ['pagina', 'Página de vendas'], ['equipe', 'Equipe']];
+const SECOES = [['implantacao', 'Implantação'], ['dados', 'Dados do negócio'], ['etapas', 'Etapas'], ['agenda', 'Agenda'], ['ia', 'Atendente'], ['mensagens', 'Mensagens automáticas'], ['freio', 'Freio contra bloqueio'], ['instagram', 'Instagram'], ['whatsapp', 'WhatsApp'], ['pagina', 'Página de vendas'], ['equipe', 'Equipe']];
 TELAS.config = async (sub) => {
   if (!S.admin) return '<div class="aviso">Só o administrador mexe nas configurações.</div>';
   const sec = sub[0] || 'implantacao';
@@ -2057,7 +2078,6 @@ const n = () => S.neg;
 async function salvarNegocio(campos, msg) { const r = await q(sb.from('negocios').update({ ...campos, atualizado_em: new Date().toISOString() }).eq('id', N()).select('*').single()); S.neg = r; document.documentElement.style.setProperty('--marca', r.marca?.cor || '#0a0a0a'); aviso(msg || 'Salvo.'); render(); }
 
 CONFIG.implantacao = async () => {
-  const cl = await rpc('conector_situacao', { _negocio: N() }).catch(() => null);
   const [eq, ins, regras, pcs] = await Promise.all([rpc('equipe_listar', { _negocio: N() }), q(sb.from('instrucoes').select('id').eq('negocio_id', N()).eq('ativo', true)), q(sb.from('mensagens_regras').select('id').eq('negocio_id', N()).eq('ligada', true)), q(sb.from('computadores').select('visto_em').eq('negocio_id', N()).order('visto_em', { ascending: false }).limit(1))]);
   const m = n().marca || {}, s = n().site || {};
   const itens = [
@@ -2067,7 +2087,6 @@ CONFIG.implantacao = async () => {
     ['ia', 'Base da atendente', ins.length >= 3, `${ins.length} instruções (pelo menos 3: serviços, preços, endereço)`],
     ['mensagens', 'Mensagens automáticas', regras.length >= 1, `${regras.length} ligada${regras.length === 1 ? '' : 's'}`],
     ['instagram', 'Instagram conectado', !!(n().redes || {}).instagram_usuario, (n().redes || {}).instagram_usuario ? '@' + n().redes.instagram_usuario : ((n().redes || {}).chave_salva ? 'Chave salva, falta conectar o Instagram no Zernio' : 'Falta a chave do Zernio')],
-    ['claude', 'Claude do cliente ligado', !!cl?.visto_em, cl?.visto_em ? 'Leu o sistema ' + quando(cl.visto_em) : (cl?.tem_link ? 'Link gerado, falta o Claude ler' : 'Falta gerar o link')],
     ['whatsapp', 'Extensão ligada no PC', !!(pcs[0] && Date.now() - new Date(pcs[0].visto_em) < 30 * 60e3), pcs[0] ? 'Visto ' + quando(pcs[0].visto_em) : 'Nunca ligada'],
     ['pagina', 'Página de vendas', !!(s.titulo && (s.servicos || []).length && (n().marca || {}).whatsapp), s.titulo ? (n().dominio || 'No ar no endereço do sistema') : 'Falta título, serviços e WhatsApp']
   ];
@@ -2144,22 +2163,6 @@ CONFIG.instagram = async () => {
       <small class="mute">Abre o login do Facebook do cliente (ele mesmo entra com a senha dele). Use a conta do Facebook que administra a página ligada ao Instagram comercial. Quando terminar, volta pra cá e o sistema confere sozinho.</small>
       <div class="row"><button class="btn sm" type="button" data-zconectar>Conferir de novo</button></div></div>` : ''}
     <form class="form" id="fzernio" style="margin-top:12px"><label class="fld">Chave do Zernio do cliente<input type="password" name="chave" autocomplete="off" placeholder="${r.chave_salva ? 'Já tem uma chave salva. Cole outra pra trocar.' : 'Cole a chave aqui'}" required minlength="20"><small>Fica guardada fechada. Nem você nem o cliente conseguem ler de volta; só o servidor usa.</small></label><div><button class="btn pri">Salvar chave</button></div></form></div>`;
-};
-const TAREFA_POSTS = 'Todo dia: use o conector do sistema. Chame contexto_do_negocio e siga as instruções que vêm nele: refaça primeiro os posts com ajuste pedido, depois faça os posts pedidos, e siga a meta da semana: 3 posts por semana, sempre 1 deles carrossel.';
-const TAREFA_CONCORRENTES = 'Toda segunda-feira: use o conector do sistema. Chame contexto_do_negocio, comece pelos concorrentes_informados (são os perfis que o dono quer acompanhar, siga o motivo dele), complete até 5 perfis reais da mesma cidade e nicho, veja o post que mais engajou de cada um na semana e grave com salvar_concorrentes, com uma ideia de post pra cada.';
-CONFIG.claude = async () => {
-  const st = await rpc('conector_situacao', { _negocio: N() });
-  const link = S.cache.linkConector;
-  return `<div class="card cp"><h2>Claude do cliente</h2><p class="mute small" style="margin-top:0">O Claude do próprio cliente faz os posts do dia, refaz os ajustes e pesquisa os concorrentes. Ele usa a assinatura do cliente.</p>
-    <div class="aviso ${st?.visto_em ? 'g' : ''}">${st?.visto_em ? 'Ligado: o Claude do cliente leu o sistema ' + esc(quando(st.visto_em)) + (st.ultima ? ' (última ação: ' + esc(st.ultima) + ')' : '') : st?.tem_link ? 'Link gerado. O Claude do cliente ainda não leu o sistema.' : 'Ainda não ligado.'}</div>
-    ${link ? `<div class="li" style="padding:10px 0"><code class="grow" style="word-break:break-all;font-size:12px">${esc(link)}</code><button class="btn sm" type="button" data-copiar="${esc(link)}">${ic('copy')}Copiar</button></div><p class="mute small" style="margin:0">Guarde agora: por segurança o link só aparece uma vez.</p>`
-      : `<div class="row" style="margin-top:10px"><button class="btn pri" type="button" data-cgerar="${st?.tem_link ? 'troca' : ''}">${st?.tem_link ? 'Gerar link novo' : 'Gerar o link do conector'}</button></div>`}
-    <ol class="passos" style="margin-top:14px"><li>No Claude do cliente: <b>Configurações &gt; Conectores &gt; Adicionar conector personalizado</b>. Nome: <b>Sistema</b>. Cole o link acima.</li>
-      <li>Ainda no Claude, crie duas <b>tarefas agendadas</b>: uma todo dia às 7h e outra toda segunda às 8h, com os textos abaixo.</li>
-      <li>Rode a tarefa do dia uma vez na mão agora. Na primeira vez o Claude já pesquisa os concorrentes (começando pelos que o cliente colocou em Marketing &gt; Concorrentes) e deixa as ideias prontas. Quando ele ler o sistema, o aviso aqui em cima fica verde.</li></ol>
-    <label class="fld">Tarefa de todo dia<div class="li" style="padding:0"><textarea readonly class="grow" style="min-height:70px">${esc(TAREFA_POSTS)}</textarea><button class="btn sm" type="button" data-copiar="${esc(TAREFA_POSTS)}">${ic('copy')}Copiar</button></div></label>
-    <label class="fld">Tarefa de toda segunda<div class="li" style="padding:0"><textarea readonly class="grow" style="min-height:70px">${esc(TAREFA_CONCORRENTES)}</textarea><button class="btn sm" type="button" data-copiar="${esc(TAREFA_CONCORRENTES)}">${ic('copy')}Copiar</button></div></label></div>
-`;
 };
 CONFIG.whatsapp = async () => {
   const pcs = await q(sb.from('computadores').select('*').eq('negocio_id', N()).order('visto_em', { ascending: false }));
@@ -2476,7 +2479,7 @@ function depois(tela) {
       if (d.hdel !== undefined) { const l = b.closest('.hfxs'); b.closest('.hfx').remove(); if (!l.querySelector('.hfx')) l.innerHTML = '<div class="mute small hfecha" style="padding:6px 0">Fechado</div>'; return; }
       if (d.hcopia !== undefined) { const seg = b.closest('.hdia').querySelector('.hfxs'); const fx = [...seg.querySelectorAll('.hfx')].map(x => faixaHora(x.querySelector('[name=hi]').value, x.querySelector('[name=hf]').value)).join('');
         if (!fx) return aviso('Coloque o horário da segunda primeiro.', true); [2, 3, 4, 5].forEach(dd => { $(`.hdia[data-dia="${dd}"] .hfxs`).innerHTML = fx; }); return aviso('Copiado. Clique em Salvar horário.'); }
-      if (d.paprova) { const id = d.paprova; b.disabled = true; await rpc('post_aprovar', { _id: +id, _dia: $('#pd_' + id).value, _hora: $('#ph_' + id).value, _instagram: $('#pi_' + id).checked, _tiktok: $('#pt_' + id).checked });
+      if (d.paprova) { const id = d.paprova; const ainda = (await q(sb.from('posts').select('midias,cards').eq('id', +id)))[0]; if (ainda && !(ainda.midias || []).length && (ainda.cards || []).length) { void postsParaImagem(); return aviso('Espere um instante: as imagens deste post ainda estão ficando prontas.', true); } b.disabled = true; await rpc('post_aprovar', { _id: +id, _dia: $('#pd_' + id).value, _hora: $('#ph_' + id).value, _instagram: $('#pi_' + id).checked, _tiktok: $('#pt_' + id).checked });
         if ((S.neg.redes || {}).instagram_account_id) { try { await zernio('post_agendar', { id: +id }); aviso('Aprovado e agendado no Instagram.'); } catch (e) { aviso(msgErro(e), true); } }
         else aviso('Aprovado. Sai quando o Instagram estiver conectado em Configurações.'); return render(); }
       if (tela === 'agenda' && Object.keys(d).some(k => k.startsWith('ag')) && (await agClique(b, d)) !== 'nada') return;
@@ -2501,10 +2504,10 @@ function depois(tela) {
       if (d.autotg) { b.disabled = true; await q(sb.from('automacoes').update({ ligada: d.ligar === '1', atualizado_em: new Date().toISOString() }).eq('id', +d.autotg)); await zernio('automacao_salvar', { id: +d.autotg }); aviso(d.ligar === '1' ? 'Ligada.' : 'Pausada.'); return render(); }
       if (d.autodel) { if (!confirm('Apagar essa automação? Ela para de mandar Direct na hora.')) return; b.disabled = true; await zernio('automacao_apagar', { id: +d.autodel }); aviso('Apagada.'); return render(); }
       if (d.igens) { const t = $('#igens_' + d.igens).value.trim(); if (!t) return aviso('Escreva o que a atendente deve saber.', true); await q(sb.from('instrucoes').insert({ negocio_id: N(), texto: t })); await q(sb.from('instagram_entrada').update({ status: 'ignorada' }).eq('id', +d.igens)); aviso('Entrou na base da atendente. Na próxima ela responde sozinha.'); return render(); }
-      if (d.ideia) { const c = await q(sb.from('concorrentes').select('ideia').eq('id', +d.ideia).single()); b.disabled = true; await rpc('post_pedir_ideia', { _negocio: N(), _ideia: c.ideia, _tipo: 'carrossel' }); aviso('Pedido feito. O Claude do cliente faz e manda pra você aprovar em Posts.'); return; }
+      if (d.ideia) { const c = await q(sb.from('concorrentes').select('ideia').eq('id', +d.ideia).single()); b.disabled = true; await rpc('post_pedir_ideia', { _negocio: N(), _ideia: c.ideia, _tipo: 'carrossel' }); aviso('Pedido feito. O computador do atendimento faz e manda pra você aprovar em Posts.'); return; }
       if (d.zligar) { b.disabled = true; try { const r = await zernio('conectar_link', { rede: d.zligar, volta: location.origin + location.pathname + '?zvolta=' + N() }); location.href = r.url; } catch (x) { b.disabled = false; aviso(msgErro(x), true); } return; }
       if (d.zconectar !== undefined) { b.disabled = true; const z = await zernio('conectar'); if (z.ok) await zernio('metricas', { forcar: true }).catch(() => null); S.neg = null; aviso(z.ok ? 'Conectado: @' + z.instagram_usuario : (z.zernio_erro || 'Não achei Instagram nessa conta do Zernio.'), !z.ok); return render(); }
-      if (d.cgerar !== undefined) { if (d.cgerar === 'troca' && !confirm('Gerar um link novo? O link antigo para de funcionar no Claude do cliente.')) return; S.cache.linkConector = await rpc('conector_gerar', { _negocio: N() }); return render(); }
+      if (false && d.cgerar !== undefined) { if (d.cgerar === 'troca' && !confirm('Gerar um link novo? O link antigo para de funcionar no Claude do cliente.')) return; S.cache.linkConector = await rpc('conector_gerar', { _negocio: N() }); return render(); }
       if (d.etadd !== undefined) { const l = $('#letapas'); const r = document.createElement('div'); r.className = 'row'; r.style.marginBottom = '8px'; r.innerHTML = '<input name="et" required placeholder="Nome da etapa"><button type="button" class="btn sm perigo" data-etdel="x">Tirar</button>'; l.appendChild(r); r.querySelector('input').focus(); return; }
       if (d.etdel !== undefined) { b.closest('.row').remove(); return; }
       if (d.etsobe !== undefined) { const r = b.closest('.row'); if (r.previousElementSibling) r.parentNode.insertBefore(r, r.previousElementSibling); return; }
