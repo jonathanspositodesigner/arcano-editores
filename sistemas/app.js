@@ -2107,16 +2107,6 @@ CONFIG.instagram = async () => {
     <form class="form" id="fzernio" style="margin-top:12px"><label class="fld">Chave do Zernio do cliente<input type="password" name="chave" autocomplete="off" placeholder="${r.chave_salva ? 'Já tem uma chave salva. Cole outra pra trocar.' : 'Cole a chave aqui'}" required minlength="20"><small>Fica guardada fechada. Nem você nem o cliente conseguem ler de volta; só o servidor usa.</small></label><div><button class="btn pri">Salvar chave</button></div></form></div>`;
 };
 const TAREFA_POSTS = 'Todo dia: use o conector do sistema. Chame contexto_do_negocio e siga as instruções que vêm nele: refaça primeiro os posts com ajuste pedido, depois faça os posts pedidos, e siga a meta da semana: 3 posts por semana, sempre 1 deles carrossel.';
-// Pedidos do painel na hora, pelo Claude do cliente na nuvem (dono, 17/12/2026: nada depende de PC ou extensão ligada)
-const TAREFA_PEDIDOS = `Você é o Claude deste negócio no Sistema de atendimento. Este disparo vem do próprio sistema quando o dono pede algo no painel. Ninguém está olhando: não pergunte nada aqui.
-Use só o conector do sistema deste negócio:
-1. A mensagem traz {"pedido": N}: chame tarefa_ler com esse pedido. Sem pedido, chame tarefas_pendentes e faça cada um.
-2. Se vier ja_terminado, pare.
-3. Siga as "instrucoes" à risca e responda à "mensagem". Se vierem "imagens", baixe com curl e olhe cada uma antes. Pesquise na web quando as instruções pedirem.
-4. Chame tarefa_responder com o pedido e, em "resposta", o texto INTEIRO no formato pedido (página de vendas: a linha do JSON e o HTML entre ===HTML=== e ===FIM===).
-5. Se voltar ok:false, corrija e mande de novo. Se voltar proxima_etapa, faça e responda com a etapa indicada.
-6. Não conseguiu: tarefa_responder com "erro" explicando em português simples.
-Não poste nada nem mande mensagem pra ninguém.`;
 const TAREFA_CONCORRENTES = 'Toda segunda-feira: use o conector do sistema. Chame contexto_do_negocio, comece pelos concorrentes_informados (são os perfis que o dono quer acompanhar, siga o motivo dele), complete até 5 perfis reais da mesma cidade e nicho, veja o post que mais engajou de cada um na semana e grave com salvar_concorrentes, com uma ideia de post pra cada.';
 CONFIG.claude = async () => {
   const st = await rpc('conector_situacao', { _negocio: N() });
@@ -2129,21 +2119,8 @@ CONFIG.claude = async () => {
       <li>Ainda no Claude, crie duas <b>tarefas agendadas</b>: uma todo dia às 7h e outra toda segunda às 8h, com os textos abaixo.</li>
       <li>Rode a tarefa do dia uma vez na mão agora. Na primeira vez o Claude já pesquisa os concorrentes (começando pelos que o cliente colocou em Marketing &gt; Concorrentes) e deixa as ideias prontas. Quando ele ler o sistema, o aviso aqui em cima fica verde.</li></ol>
     <label class="fld">Tarefa de todo dia<div class="li" style="padding:0"><textarea readonly class="grow" style="min-height:70px">${esc(TAREFA_POSTS)}</textarea><button class="btn sm" type="button" data-copiar="${esc(TAREFA_POSTS)}">${ic('copy')}Copiar</button></div></label>
-    <label class="fld">Tarefa de toda segunda<div class="li" style="padding:0"><textarea readonly class="grow" style="min-height:70px">${esc(TAREFA_CONCORRENTES)}</textarea><button class="btn sm" type="button" data-copiar="${esc(TAREFA_CONCORRENTES)}">${ic('copy')}Copiar</button></div></label></div>
-  ${await cfgNuvem()}`;
+    <label class="fld">Tarefa de toda segunda<div class="li" style="padding:0"><textarea readonly class="grow" style="min-height:70px">${esc(TAREFA_CONCORRENTES)}</textarea><button class="btn sm" type="button" data-copiar="${esc(TAREFA_CONCORRENTES)}">${ic('copy')}Copiar</button></div></label></div>`;
 };
-async function cfgNuvem() {
-  const st = await rpc('claude_nuvem_info', { _negocio: N() }).catch(() => null);
-  return `<div class="card cp"><h2>Pedidos do painel na hora</h2><p class="mute small" style="margin-top:0">Tudo que se pede pro Claude no painel (designer, social media, concorrência, página de vendas, automação, análise) roda no Claude do cliente na nuvem, na hora. Não precisa de computador ligado nem de extensão aberta, e funciona pelo celular.</p>
-    <div class="aviso ${st?.ligado ? 'g' : ''}">${st?.ligado ? 'Ligado' + (st.ultimo_disparo ? '. Último pedido mandado ' + esc(quando(st.ultimo_disparo)) : '') + '.' : 'Ainda não ligado. Enquanto isso, os pedidos esperam o Claude do computador com a extensão.'}</div>
-    <ol class="passos" style="margin-top:14px"><li>No Claude do cliente, com o conector do sistema já adicionado (passo de cima), crie uma <b>tarefa agendada</b> sem horário, com o texto abaixo.</li>
-      <li>Nessa tarefa, ligue o <b>gatilho por API</b> e copie o <b>endereço</b> e o <b>token</b> que aparecem.</li>
-      <li>Cole os dois aqui e salve. O próximo pedido no painel já vai pra nuvem.</li></ol>
-    <label class="fld">Texto da tarefa dos pedidos<div class="li" style="padding:0"><textarea readonly class="grow" style="min-height:90px">${esc(TAREFA_PEDIDOS)}</textarea><button class="btn sm" type="button" data-copiar="${esc(TAREFA_PEDIDOS)}">${ic('copy')}Copiar</button></div></label>
-    <form class="form" id="fnuvem" style="margin-top:10px"><label class="fld">Endereço do gatilho<input name="url" autocomplete="off" placeholder="https://api.anthropic.com/v1/claude_code/routines/trig_.../fire"></label>
-      <label class="fld">Token<input type="password" name="token" autocomplete="off" placeholder="${st?.ligado ? 'Já tem um salvo. Cole outro pra trocar.' : 'sk-ant-...'}"><small>Fica guardado fechado; só o servidor usa.</small></label>
-      <div class="row"><button class="btn pri">Salvar</button>${st?.ligado ? '<button class="btn" type="button" data-nuvemoff>Desligar</button>' : ''}</div></form></div>`;
-}
 CONFIG.whatsapp = async () => {
   const pcs = await q(sb.from('computadores').select('*').eq('negocio_id', N()).order('visto_em', { ascending: false }));
   return `<div class="card"><div class="ch"><h2>Extensão no PC</h2></div><div class="lista">${pcs.map(p => { const ok = Date.now() - new Date(p.visto_em) < 30 * 60e3; return `<div class="li"><span class="pill ${ok ? 'g' : 'r'}">${ok ? 'ligada' : 'desligada'}</span><div class="grow">${esc(p.pc)}${p.versao ? ' · versão ' + esc(p.versao) : ''}</div><span class="mute small">${esc(quando(p.visto_em))}</span></div>`; }).join('') || '<div class="vazio">A extensão ainda não foi ligada em nenhum PC deste negócio.</div>'}</div>
@@ -2553,9 +2530,6 @@ function depois(tela) {
     await salvarNegocio({ ia }); });
   form('#ffreio', async f => { const l = { ...(n().limites || {}) }; ['por_hora', 'por_contato_seguidas', 'atraso_inicial_ms', 'espera_min_ms', 'espera_max_ms', 'auto_por_hora', 'auto_por_dia', 'auto_espaco_min_s', 'auto_espaco_max_s'].forEach(k => { l[k] = +f[k].value || 0; });
     await salvarNegocio({ limites: l }); });
-  form('#fnuvem', async f => { try { await rpc('claude_nuvem_salvar', { _negocio: N(), _fire_url: f.url.value.trim(), _token: f.token.value.trim() }); aviso('Salvo: os pedidos do painel agora vão pro Claude na nuvem.'); render(); }
-    catch (x) { const m = msgErro(x); aviso(/url_invalida/.test(m) ? 'Esse endereço não é o do gatilho (tem que começar com https://api.anthropic.com/v1/claude_code/routines/trig_ e terminar em /fire).' : /token_invalido/.test(m) ? 'Esse token não parece certo (começa com sk-ant-).' : m, true); } });
-  const nOff = document.querySelector('[data-nuvemoff]'); if (nOff) nOff.onclick = async () => { if (!confirm('Desligar? Os pedidos voltam a esperar o computador com a extensão.')) return; await rpc('claude_nuvem_salvar', { _negocio: N(), _fire_url: '', _token: '' }); render(); };
   form('#fzernio', async f => { await rpc('zernio_salvar_chave', { _negocio: N(), _chave: f.chave.value.trim() }); await salvarNegocio({ redes: { ...(n().redes || {}), chave_salva: true } }, 'Chave salva.');
     try { const z = await zernio('conectar'); if (z.ok) await zernio('metricas', { forcar: true }).catch(() => null); S.neg = null; aviso(z.ok ? 'Conectado: @' + z.instagram_usuario : (z.zernio_erro || 'Chave salva, mas não achei Instagram nessa conta do Zernio.'), !z.ok); } catch (e) { aviso(msgErro(e), true); } render(); });
   form('#fpag', async f => { const s = { ...(n().site || {}) }; ['titulo', 'sub', 'cta', 'msg', 'endereco', 'fim', 'nota', 'total_avaliacoes'].forEach(k => { s[k] = f[k].value.trim(); });
