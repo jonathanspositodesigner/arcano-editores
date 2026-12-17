@@ -108,12 +108,12 @@ let renderN = 0;
 /* ───────── barra "a atendente está trabalhando" (vale em qualquer tela; o trabalho roda no PC da atendente, não na página) ───────── */
 const BT = { neg: null, canal: null, peds: new Map(), conc: null, relogio: null, media: {}, etapaDesde: 0, etapaVista: null };
 const BT_ETAPA = { fila: 8, internet: 35, instagram: 65, analise: 85 };
-const BT_ESPERA = { designer: 240, social: 70, concorrencia: 90, analise_posts: 120, automacao: 90, conc_perguntas: 60 };
+const BT_ESPERA = { designer: 240, pagina: 300, social: 70, concorrencia: 90, analise_posts: 120, automacao: 90, conc_perguntas: 60 };
 function btNome(p) {
-  if (p.tipo === 'chat') return { designer: 'Designer criando o post', concorrencia: 'Analista de concorrência trabalhando' }[p.contexto?.agente] || 'Social media trabalhando';
+  if (p.tipo === 'chat') return { designer: 'Designer criando o post', concorrencia: 'Analista de concorrência trabalhando', pagina: 'Especialista montando a página de vendas' }[p.contexto?.agente] || 'Social media trabalhando';
   return { conc_pesquisa: 'Pesquisando os concorrentes', conc_perguntas: 'Preparando as perguntas dos concorrentes', analise_posts: 'Analisando os posts do perfil', automacao: 'Montando a automação' }[p.tipo] || 'A atendente está trabalhando';
 }
-function btTela(p) { return p.tipo === 'chat' ? ({ designer: 'posts', concorrencia: 'concorrentes' }[p.contexto?.agente] || 'instagram') : p.tipo.startsWith('conc_') ? 'concorrentes' : p.tipo === 'analise_posts' ? 'posts/perfil' : 'automacao'; }
+function btTela(p) { return p.tipo === 'chat' ? ({ designer: 'posts', concorrencia: 'concorrentes', pagina: 'pagina' }[p.contexto?.agente] || 'instagram') : p.tipo.startsWith('conc_') ? 'concorrentes' : p.tipo === 'analise_posts' ? 'posts/perfil' : 'automacao'; }
 // Porcentagem que anda sempre devagar (nunca parece travada), pelo tempo que cada coisa costuma levar nos últimos pedidos
 const btChaveM = p => p.tipo === 'chat' ? 'chat:' + (p.contexto?.agente || '') : p.tipo;
 const btCurva = (t, esp) => 1 - Math.exp(-2.2 * t / Math.max(esp, 5));
@@ -1893,7 +1893,7 @@ function pvDesenharBarra() {
   const total = PV.versoes.length;
   sel.innerHTML = PV.versoes.length ? PV.versoes.map((v, i) => `<option value="${v.id}" ${v.id === PV.atual ? 'selected' : ''}>Versão ${total - i}${v.titulo ? ' · ' + esc(v.titulo) : ''}${v.publicada ? ' (no ar)' : ''} · ${dt(v)}</option>`).join('') : '<option>Página de hoje (modelo simples)</option>';
   sel.disabled = !PV.versoes.length;
-  const bn = document.querySelector('.pv-bar [data-pvnova]'); if (bn) bn.innerHTML = `${ic('plus')}${PV.versoes.length ? 'Criar nova página' : 'Criar minha página'}`;
+  const bn = document.querySelector('.pv-bar [data-pvnova]'); if (bn) bn.innerHTML = `${ic('plus')}Criar nova página`;
   const v = PV.versoes.find(x => x.id === PV.atual);
   est.innerHTML = !v ? `<a class="btn sm" href="${esc(paginaURL())}" target="_blank" rel="noopener">Abrir a página no ar</a>`
     : v.publicada ? `<span class="pill g">No ar</span> <a class="btn sm" href="${esc(paginaURL())}" target="_blank" rel="noopener">Abrir</a>`
