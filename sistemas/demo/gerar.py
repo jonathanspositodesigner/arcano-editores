@@ -94,22 +94,24 @@ def card(i, n, titulo, texto, fundo=None, claro=False):
             f'<div style="position:absolute;left:80px;bottom:80px;font-size:26px;opacity:.7">{html.escape(M.get("instagram", ""))}</div>'
             + ('<div style="position:absolute;right:80px;bottom:72px;font-size:30px;font-weight:600">arrasta &#8594;</div>' if i == 0 and n > 1 else '') + '</div>')
 def montar_post(p):
+    if p.get('html'): return p['html']  # cards desenhados de verdade (formato do designer do sistema)
     cs = p['cards']; return [card(i, len(cs), c[0], c[1]) for i, c in enumerate(cs)]
+def css_post(p): return p.get('css') or doc_css()
 dz = cfg.get('designer_chat')
 lista_posts = ([dict(cfg['designer_chat']['post'], status='aprovar', dia=1)] if dz else []) + cfg.get('posts', [])
 id_post_chat = None
 for k, p in enumerate(lista_posts):
     lin('posts', id=nid() + 13000, dia=dia(p.get('dia', k + 1)), tipo=p.get('tipo', 'carrossel' if len(p['cards']) > 1 else 'arte'), titulo=p['titulo'], legenda=p['legenda'],
-        midias=[], cards=montar_post(p), css=doc_css(), hora=p.get('hora', '18:00') + ':00', redes={'instagram': True, 'tiktok': False}, status=p.get('status', 'aprovar'),
+        midias=[], cards=montar_post(p), css=css_post(p), hora=p.get('hora', '18:00') + ':00', redes={'instagram': True, 'tiktok': False}, status=p.get('status', 'aprovar'),
         ajuste=None, zernio_post_id=None, erro=None, criado_em=quando(-1), atualizado_em=quando(-1), vaga=None, trabalhando_em=None, tentativas=0)
     if dz and k == 0: id_post_chat = T['posts'][-1]['id']
 if dz:
     pd = dz['post']
     lin('chats_ia', id=501, agente='designer', titulo=dz['pedido'][:60], criado_em=quando(-1), atualizado_em=quando(-1), instagram=None, referencias=None, pagina_versao=None, mensagens=[
         {'de': 'eu', 'em': quando(-1, '14:02'), 'texto': dz['pedido'], 'anexos': []},
-        {'de': 'ia', 'em': quando(-1, '14:03'), 'texto': dz['resposta_plano'], 'plano': {'tipo': 'carrossel', 'titulo': pd['titulo'], 'legenda': pd['legenda'], 'cards': [{'titulo': 'Card %d' % (i + 1), 'texto': c[0] + ': ' + c[1]} for i, c in enumerate(pd['cards'])]}},
+        {'de': 'ia', 'em': quando(-1, '14:03'), 'texto': dz['resposta_plano'], 'plano': {'tipo': pd.get('tipo', 'carrossel'), 'titulo': pd['titulo'], 'legenda': pd['legenda'], 'cards': [{'titulo': 'Card %d' % (i + 1), 'texto': c[0] + ': ' + c[1]} for i, c in enumerate(pd['cards'])]}},
         {'de': 'eu', 'em': quando(-1, '14:05'), 'texto': 'ROTEIRO APROVADO', 'mostrar': 'Roteiro aprovado. Pode criar.', 'anexos': []},
-        {'de': 'ia', 'em': quando(-1, '14:09'), 'texto': dz['resposta_post'], 'post': {'tipo': 'carrossel', 'titulo': pd['titulo'], 'legenda': pd['legenda'], 'css': doc_css(), 'cards': montar_post(pd), 'salvo': id_post_chat}},
+        {'de': 'ia', 'em': quando(-1, '14:09'), 'texto': dz['resposta_post'], 'post': {'tipo': pd.get('tipo', 'carrossel'), 'titulo': pd['titulo'], 'legenda': pd['legenda'], 'css': css_post(pd), 'cards': montar_post(pd), 'salvo': id_post_chat}},
     ])
 if cfg.get('pagina_html'):
     lin('paginas_venda', id=601, titulo='Primeira página', html=cfg['pagina_html'], origem='ia', publicada=True, criado_em=quando(-2))
@@ -136,6 +138,45 @@ for e in cfg.get('instagram_entrada', []):
 for a in cfg.get('automacoes', []):
     lin('automacoes', id=nid() + 15000, nome=a['nome'], gatilho='comment', post_plataforma=None, onde='Todos os posts', palavras=a['palavras'], respostas_publicas=a.get('publicas', ['Te mandei no Direct!']),
         mensagem_dm=a['mensagem'], botao_texto=a.get('botao', 'Quero agendar'), botao_link='#', so_seguidores=True, fluxo=None, ligada=True, sincronizar=False, zernio_id='demo', disparos=a.get('disparos', 37), conversas=a.get('conversas', 21), erro=None, atualizado_em=quando(-3), cliques=a.get('cliques', 12))
+# Fluxos do WhatsApp (automação): árvore do editor do painel + o formato do motor da extensão (igual ao fxCompilar do app.js)
+def fx_compilar(arv):
+    blocos, lig = [{'id': 'g', 'tipo': 'gatilho'}], []
+    def liga(de, para, saida='padrao'):
+        if de and para: lig.append({'de': de, 'para': para, 'saida': saida})
+    def lista(l, depois):
+        prox = depois
+        for p in reversed(l): prox = item(p, prox)
+        return prox
+    def item(p, depois):
+        i, t = p['id'], p['tipo']
+        if t == 'texto': blocos.append({'id': i, 'tipo': 'texto', 'dados': {'texto': p['texto']}}); liga(i, depois); return i
+        if t == 'esperar': blocos.append({'id': i, 'tipo': 'esperar', 'minutos': p.get('min', 1)}); liga(i, depois); return i
+        if t == 'mover': blocos.append({'id': i, 'tipo': 'moverColuna', 'dados': {'etapa': p['etapa']}}); liga(i, depois); return i
+        if t == 'humano': blocos.append({'id': i, 'tipo': 'passarHumano', 'dados': {}}); return i
+        if t == 'fim': blocos.append({'id': i, 'tipo': 'encerrar'}); return i
+        if t == 'pergunta':
+            qr = i + '_r'
+            txt = p['texto'] + ('\n\n' + '\n'.join(f"{k + 1}. {o['rotulo']}" for k, o in enumerate(p['opcoes'])) if p.get('numerar', True) and p['opcoes'] else '')
+            blocos.append({'id': i, 'tipo': 'texto', 'dados': {'texto': txt}})
+            blocos.append({'id': qr, 'tipo': 'quandoResponder', 'opcoes': [{'numero': k + 1, 'palavras': [o['rotulo']] + o.get('palavras', []), 'saida': 'o%d' % k} for k, o in enumerate(p['opcoes'])]})
+            liga(i, qr)
+            for k, o in enumerate(p['opcoes']): liga(qr, lista(o['passos'], depois), 'o%d' % k)
+            liga(qr, lista(p.get('senao', []), depois), 'outro')
+            return i
+        return depois
+    liga('g', lista(arv['passos'], None))
+    return {'gatilho': {'tipo': arv['gatilho']['tipo'], 'palavras': arv['gatilho'].get('palavras', [])}, 'blocos': blocos, 'ligacoes': lig}
+def fx_ids(l, pre):
+    for k, p in enumerate(l):
+        p.setdefault('id', f'{pre}{k}')
+        if p['tipo'] == 'pergunta':
+            p.setdefault('numerar', True); p.setdefault('senao', [])
+            for j, o in enumerate(p['opcoes']): o.setdefault('palavras', []); fx_ids(o['passos'], f"{p['id']}o{j}_")
+            fx_ids(p['senao'], p['id'] + 's_')
+for k, f in enumerate(cfg.get('fluxos', [])):
+    arv = {'gatilho': f['gatilho'], 'passos': f['passos']}; fx_ids(arv['passos'], 'f%dp' % k)
+    lin('fluxos', id='fx%d' % (k + 1), nome=f['nome'], ativo=f.get('ativo', True), prioridade=k, desenho={**fx_compilar(arv), 'arvore': arv},
+        disparos=f.get('disparos', 64), terminaram=f.get('terminaram', 41), passaram=f.get('passaram', 12), criado_em=quando(-10), atualizado_em=quando(-3))
 for l in [['Bio do Instagram', 'instagram', 'bio'], ['Link nos stories', 'instagram', 'stories'], ['Perfil no Google', 'google', 'perfil'], ['QR code impresso', 'qrcode', 'impresso']]:
     lin('links', id=nid() + 16000, nome=l[0], source=l[1], medium=l[2], campaign='', criado_em=quando(-30))
 
@@ -172,7 +213,7 @@ dados['respostas'].setdefault('analise_posts', {'v': 2, 'resumo': ap.get('resumo
   'ideias': ap.get('ideias', [{'tipo': 'carrossel', 'ideia': 'Os 3 erros mais comuns de quem cuida da pele em casa'}, {'tipo': 'arte', 'ideia': 'Convite pra avaliação gratuita da semana'}, {'tipo': 'stories', 'ideia': 'Bastidores de um atendimento'}])})
 dados['respostas'].setdefault('automacao', {'nome': 'Direct de agendamento', 'gatilho': 'comment', 'post': None, 'palavras': ['AGENDA'], 'mensagem_dm': 'Oi {{first_name}}! Toca no botão e escolhe o melhor horário pelo WhatsApp.', 'botao_texto': 'Ver horários', 'botao_link': '#', 'respostas_publicas': ['Te mandei no Direct!', 'Corre no Direct!', 'Já te mandei!'], 'so_seguidores': True, 'explicacao': 'Quem comentar AGENDA recebe o link do WhatsApp no Direct.'})
 if dz:  # o designer da demo responde com o mesmo post de exemplo
-    dados['respostas'].setdefault('designer', {'texto': dz['resposta_post'], 'post': {'tipo': 'carrossel', 'titulo': dz['post']['titulo'], 'legenda': dz['post']['legenda'], 'css': doc_css(), 'cards': montar_post(dz['post'])}})
+    dados['respostas'].setdefault('designer', {'texto': dz['resposta_post'], 'post': {'tipo': dz['post'].get('tipo', 'carrossel'), 'titulo': dz['post']['titulo'], 'legenda': dz['post']['legenda'], 'css': css_post(dz['post']), 'cards': montar_post(dz['post'])}})
 cfg_sem_pagina = {k: v for k, v in cfg.items() if k != 'pagina_arquivo'}
 open(saida, 'w', encoding='utf-8').write('window.DEMO_DADOS = ' + json.dumps(dados, ensure_ascii=False) + ';\n/* dados pro "Criar cliente" do painel: */\nwindow.DEMO_CFG = /*__CFG_INICIO__*/' + json.dumps(cfg_sem_pagina, ensure_ascii=False).replace('*/', '*\\/') + '/*__CFG_FIM__*/;\n')
 print('ok', saida, sum(len(v) for v in T.values()), 'linhas')
