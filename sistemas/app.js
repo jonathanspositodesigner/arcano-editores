@@ -193,6 +193,7 @@ function extensaoResponde(ms = 4000) {
   });
 }
 async function semPC() {
+  if (window.__DEMO__) return null; // demonstração: mostra tudo funcionando, no celular também
   if (ehCelular()) return MSG_CELULAR;
   const rel = setTimeout(() => aviso('Conferindo se a extensão está aberta...'), 700);
   const aberta = await extensaoResponde(); clearTimeout(rel); document.querySelectorAll('.toast').forEach(x => { if (/Conferindo se a extensão/.test(x.textContent)) x.remove(); });
@@ -321,7 +322,7 @@ function telaNegocios() {
   <div class="pg" style="max-width:820px;margin:0 auto">
     ${S.admin ? `<div id="criar-area"><div class="card cp mute">Carregando...</div></div>` : ''}
     <div class="card"><div class="ch"><h2>${S.admin ? 'Clientes' : 'Negócios'}</h2><span class="mute small">${S.negs.length}</span></div>
-    <div class="lista">${lis || `<div class="vazio">${S.admin ? 'Nenhum cliente ainda. Crie o primeiro acima.' : 'Sua conta ainda não está em nenhum negócio. Peça o convite pra quem cuida do sistema.'}</div>`}</div></div>
+    <div class="lista">${lis || `<div class="vazio">${S.admin ? 'Nenhum cliente ainda. Crie o primeiro acima.' : 'Sua conta ainda não está em nenhum negócio. Peça o acesso pra quem instalou o sistema.'}</div>`}</div></div>
   </div></section></div>`;
 }
 function cfgDaDemo(txt) {
@@ -338,21 +339,22 @@ async function criarDaDemo(c, dig = {}) {
   const marca = { ...c.marca }; delete marca.oNeg; delete marca.doNeg;
   if (!marca.endereco && site.endereco) marca.endereco = site.endereco;
   if (dig.nome) { marca.nome = dig.nome; if (!dig.sigla) marca.sigla = ini(dig.nome); }
-  const agenda = typeof dig.agenda === 'boolean' ? dig.agenda : !!c.agenda;
+  const agenda = typeof dig.agenda === 'boolean' ? dig.agenda : (c.agenda ?? !!(c.agenda_itens || []).length);
   let slug = dig.slug || slugDe(marca.nome), id = null;
   for (let i = 0; i < 4 && !id; i++) {
-    try { id = await rpc('negocio_criar', { _slug: i ? slug + '-' + (i + 1) : slug, _nome: marca.nome, _dono: null, _config: { marca, etapas: c.etapas, etapaCliente: c.etapaCliente, agenda, site } }); }
+    try { id = await rpc('negocio_criar', { _slug: i ? slug + '-' + (i + 1) : slug, _nome: marca.nome, _dono: null, _config: { marca, etapas: c.etapas, etapaCliente: c.etapaCliente || c.etapa_cliente, agenda, site } }); }
     catch (e) { if (!/duplicate|unique/i.test(String(e.message))) throw e; }
   }
   if (!id) throw Object.assign(new Error('Já existe um cliente com esse nome.'), { amigavel: true });
-  const ins = [];
+  const ins = (Array.isArray(c.instrucoes) ? c.instrucoes : []).map(t => String(t).trim()).filter(Boolean); // demonstração nova (cfg.json): já traz o que a atendente sabe
   (site.servicos || []).forEach(x => { const [n, d] = Array.isArray(x) ? x : String(x).split('|'); ins.push(`Serviço: ${String(n).trim()}${d ? ' – ' + String(d).trim() : ''}`); });
   (site.faq || []).forEach(x => { const [p2, r] = Array.isArray(x) ? x : String(x).split('|'); if (r) ins.push(`Se perguntarem "${String(p2).trim()}": ${String(r).trim()}`); });
   if (marca.endereco) ins.push('Endereço: ' + marca.endereco);
   if (marca.horario) ins.push('Horário de atendimento: ' + marca.horario);
   if (ins.length) await q(sb.from('instrucoes').insert(ins.map(texto => ({ negocio_id: id, texto }))));
   if (typeof c.pagina_html === 'string' && /<html[\s>]/i.test(c.pagina_html)) await q(sb.from('paginas_venda').insert({ negocio_id: id, titulo: 'Página da demonstração', html: c.pagina_html, origem: 'demo', publicada: true })).catch(x => aviso('A página da demonstração não entrou: ' + msgErro(x), true));
-  if (c.anivTexto) await q(sb.from('mensagens_regras').insert({ negocio_id: id, nome: 'Aniversário', gatilho: 'aniversario', dias: 0, hora: '09:00', texto: String(c.anivTexto).replace(/\{nome\}/g, '{primeiro_nome}') }));
+  if (Array.isArray(c.mensagens) && c.mensagens.length) await q(sb.from('mensagens_regras').insert(c.mensagens.map(r => ({ negocio_id: id, nome: r.nome, gatilho: r.gatilho, dias: r.dias || 0, hora: r.hora || '09:00', texto: r.texto })))).catch(x => aviso('As mensagens automáticas não entraram: ' + msgErro(x), true));
+  else if (c.anivTexto) await q(sb.from('mensagens_regras').insert({ negocio_id: id, nome: 'Aniversário', gatilho: 'aniversario', dias: 0, hora: '09:00', texto: String(c.anivTexto).replace(/\{nome\}/g, '{primeiro_nome}') }));
   return { id, dominio };
 }
 // ── Criar cliente sem colar nada: demonstrações prontas do CRM e montagem pelo Instagram (Claude na nuvem) ──
@@ -863,7 +865,7 @@ function ppEscuta(id) {
 // Post feito no computador chega em HTML: vira imagem aqui, quando o dono abre Posts (dono, 17/12/2026)
 let convertendoPosts = false;
 async function postsParaImagem() {
-  if (convertendoPosts || !S.neg) return; convertendoPosts = true; let fez = false;
+  if (window.__DEMO__ || convertendoPosts || !S.neg) return; // demonstração: o post fica no HTML convertendoPosts = true; let fez = false;
   try {
     const ps = await q(sb.from('posts').select('id,tipo,css,cards,midias').eq('negocio_id', N()).in('status', ['aprovar', 'agendado']).not('cards', 'is', null).order('id', { ascending: false }).limit(20));
     for (const p of ps) {
@@ -1809,6 +1811,10 @@ async function ciSalvarPost(ag, k, b) {
   const e = CI_EST[ag]; if (!e?.chat || e.salvando) return;
   const fresco = (await q(sb.from('chats_ia').select('mensagens').eq('id', e.chat.id)))[0]; if (fresco) e.chat.mensagens = fresco.mensagens;
   const m = e.chat.mensagens[k], p = m?.post; if (!p || p.salvo || (p.salvando && Date.now() - p.salvando < 5 * 60e3)) return;
+  if (window.__DEMO__) { // demonstração: o post entra em Posts como HTML, sem virar imagem
+    const id = (await q(sb.from('posts').insert({ negocio_id: N(), dia: hojeISO(), tipo: p.tipo, titulo: String(p.titulo || 'Post').slice(0, 120), legenda: p.legenda || '', midias: [], cards: p.cards, css: p.css, status: 'aprovar', hora: '18:00', redes: { instagram: true, tiktok: false } }).select('id').single())).id;
+    p.salvo = id; await ciGravarMsgs(ag).catch(() => null); ciDesenhar(ag); aviso('O post está em "Posts para aprovar".'); return;
+  }
   e.salvando = true; p.salvando = Date.now(); delete p.erroSalvar; await ciGravarMsgs(ag).catch(() => null); ciDesenhar(ag);
   try {
     const urls = [];
@@ -2471,7 +2477,7 @@ function depois(tela) {
       if (d.hdel !== undefined) { const l = b.closest('.hfxs'); b.closest('.hfx').remove(); if (!l.querySelector('.hfx')) l.innerHTML = '<div class="mute small hfecha" style="padding:6px 0">Fechado</div>'; return; }
       if (d.hcopia !== undefined) { const seg = b.closest('.hdia').querySelector('.hfxs'); const fx = [...seg.querySelectorAll('.hfx')].map(x => faixaHora(x.querySelector('[name=hi]').value, x.querySelector('[name=hf]').value)).join('');
         if (!fx) return aviso('Coloque o horário da segunda primeiro.', true); [2, 3, 4, 5].forEach(dd => { $(`.hdia[data-dia="${dd}"] .hfxs`).innerHTML = fx; }); return aviso('Copiado. Clique em Salvar horário.'); }
-      if (d.paprova) { const id = d.paprova; const ainda = (await q(sb.from('posts').select('midias,cards').eq('id', +id)))[0]; if (ainda && !(ainda.midias || []).length && (ainda.cards || []).length) { void postsParaImagem(); return aviso('Espere um instante: as imagens deste post ainda estão ficando prontas.', true); } b.disabled = true; await rpc('post_aprovar', { _id: +id, _dia: $('#pd_' + id).value, _hora: $('#ph_' + id).value, _instagram: $('#pi_' + id).checked, _tiktok: $('#pt_' + id).checked });
+      if (d.paprova) { const id = d.paprova; const ainda = (await q(sb.from('posts').select('midias,cards').eq('id', +id)))[0]; if (!window.__DEMO__ && ainda && !(ainda.midias || []).length && (ainda.cards || []).length) { void postsParaImagem(); return aviso('Espere um instante: as imagens deste post ainda estão ficando prontas.', true); } b.disabled = true; await rpc('post_aprovar', { _id: +id, _dia: $('#pd_' + id).value, _hora: $('#ph_' + id).value, _instagram: $('#pi_' + id).checked, _tiktok: $('#pt_' + id).checked });
         if ((S.neg.redes || {}).instagram_account_id) { try { await zernio('post_agendar', { id: +id }); aviso('Aprovado e agendado no Instagram.'); } catch (e) { aviso(msgErro(e), true); } }
         else aviso('Aprovado. Sai quando o Instagram estiver conectado em Configurações.'); return render(); }
       if (tela === 'agenda' && Object.keys(d).some(k => k.startsWith('ag')) && (await agClique(b, d)) !== 'nada') return;

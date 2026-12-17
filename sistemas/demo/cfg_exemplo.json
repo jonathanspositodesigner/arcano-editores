@@ -1,0 +1,94 @@
+{
+  "slug": "clinica-bella-pele",
+  "marca": {"nome": "Clínica Bella Pele", "sub": "Estética facial e corporal", "sigla": "BP", "cor": "#8f5a6e", "nicho": "clínica de estética",
+            "cidade": "Montes Claros", "horario": "Segunda a sexta, das 9h às 18h", "endereco": "Rua das Acácias, 120 - Centro, Montes Claros - MG",
+            "whatsapp": "(38) 99999-0000", "instagram": "@clinicabellapele"},
+  "fontes": ["Playfair Display", "Inter"],
+  "etapas": [["novo","Novo contato"],["avaliacao","Avaliação marcada"],["orcamento","Orçamento enviado"],["fechado","Pacote fechado"],["tratamento","Em tratamento"],["voltar","Hora de voltar"]],
+  "etapa_cliente": "fechado",
+  "dias_atende": [1,2,3,4,5], "abre": "09:00", "fecha": "18:00", "duracao": 60,
+  "seguidores": 3480,
+  "site": {"titulo": "Estética facial e corporal em Montes Claros", "sub": "Cuidado com calma, avaliação primeiro e tratamento feito pra sua pele.", "cta": "Agendar uma avaliação",
+           "servicos": [["Limpeza de pele", "Pele renovada e sem cravos"], ["Design de sobrancelhas", "Com ou sem henna"], ["Drenagem linfática", "Menos inchaço, mais leveza"], ["Peeling", "Manchas e textura"]],
+           "passos": ["Chame no WhatsApp", "Agende sua avaliação", "Comece seu tratamento"], "faq": [["Atende sábado?", "De segunda a sexta, com horário marcado."]], "msg": "Oi! Vim pela página e quero agendar uma avaliação.", "selos": ["Avaliação antes de tratar", "Ambiente reservado"], "avaliacoes": []},
+  "clientes": [
+    {"nome": "Mariana Souza", "telefone": "5538900002101", "etapa": "novo", "interesse": "Limpeza de pele", "dias": 0, "hora": "09:12", "historico": ["Primeiro contato pelo WhatsApp", "A atendente explicou a limpeza de pele e ofereceu horários", "Pediu pra ver horário de quinta"]},
+    {"nome": "Juliana Ferreira", "telefone": "5538900002102", "etapa": "avaliacao", "interesse": "Manchas no rosto", "dias": 0, "hora": "08:40", "historico": ["Chegou pela bio do Instagram", "Avaliação marcada pela atendente pra hoje às 14h"], "origem": {"source": "instagram", "medium": "bio"}},
+    {"nome": "Camila Rocha", "instagram": "camila.rocha", "canal": "Instagram", "etapa": "novo", "interesse": "Design de sobrancelhas", "dias": 0, "hora": "10:05", "historico": ["Comentou EU QUERO no post de sobrancelhas", "Recebeu o link no Direct e chamou no WhatsApp"]},
+    {"nome": "Patrícia Lima", "telefone": "5538900002104", "etapa": "orcamento", "interesse": "Pacote de drenagem (10 sessões)", "dias": 1, "historico": ["Fez avaliação", "Orçamento do pacote enviado pela atendente"]},
+    {"nome": "Fernanda Alves", "telefone": "5538900002105", "etapa": "fechado", "interesse": "Pacote de peeling (4 sessões)", "dias": 2, "historico": ["Fechou o pacote de peeling", "Primeira sessão marcada"]},
+    {"nome": "Beatriz Martins", "telefone": "5538900002106", "etapa": "tratamento", "interesse": "Drenagem linfática", "dias": 3, "nascimento": "1994-TODAY", "historico": ["Sessão 4 de 10 feita", "Lembrete da próxima sessão enviado"]},
+    {"nome": "Larissa Gomes", "telefone": "5538900002107", "etapa": "tratamento", "interesse": "Limpeza de pele", "dias": 5, "historico": ["Sessão feita", "Mensagem de cuidados pós-limpeza enviada"]},
+    {"nome": "Renata Oliveira", "telefone": "5538900002108", "etapa": "voltar", "interesse": "Manutenção da limpeza de pele", "dias": 40, "historico": ["Última limpeza há 40 dias", "A atendente mandou a mensagem de hora de voltar"]},
+    {"nome": "Aline Castro", "telefone": "5538900002109", "etapa": "avaliacao", "interesse": "Peeling", "dias": 1, "historico": ["Chegou pelo Google", "Avaliação marcada pra amanhã às 10h"], "origem": {"source": "google", "medium": "perfil"}}
+  ],
+  "agenda_itens": [
+    {"dia": 0, "hora": "09:00", "titulo": "Drenagem linfática", "cliente": "Beatriz Martins", "tipo": "a", "status": "confirmado"},
+    {"dia": 0, "hora": "11:00", "titulo": "Limpeza de pele", "cliente": "Larissa Gomes", "tipo": "p", "status": "confirmado"},
+    {"dia": 0, "hora": "14:00", "titulo": "Avaliação de manchas", "cliente": "Juliana Ferreira", "tipo": "c"},
+    {"dia": 0, "hora": "16:00", "titulo": "Peeling (sessão 1)", "cliente": "Fernanda Alves", "tipo": "a"},
+    {"dia": 1, "hora": "10:00", "titulo": "Avaliação de peeling", "cliente": "Aline Castro", "tipo": "c"},
+    {"dia": 2, "hora": "15:00", "titulo": "Drenagem linfática", "cliente": "Beatriz Martins", "tipo": "a"}
+  ],
+  "perguntas": [
+    {"cliente": "Mariana Souza", "pergunta": "Ela perguntou se pode fazer limpeza de pele estando grávida. O que eu respondo?", "motivo": "Saúde: prefiro que você responda", "hora": "09:20"},
+    {"cliente": "Patrícia Lima", "pergunta": "Ela pediu desconto pra pagar o pacote de drenagem à vista. Posso dar quanto?", "motivo": "Pedido de desconto", "hora": "10:30"}
+  ],
+  "instrucoes": [
+    "Limpeza de pele: R$ 150. Dura cerca de 1h30.",
+    "Design de sobrancelhas: R$ 45 (com henna R$ 55).",
+    "Drenagem linfática: R$ 90 a sessão; pacote de 10 sessões R$ 800.",
+    "Peeling e tratamento de manchas: só depois da avaliação, que é gratuita.",
+    "Atendimento de segunda a sexta, das 9h às 18h, só com horário marcado.",
+    "Endereço: Rua das Acácias, 120 - Centro, Montes Claros. Tem estacionamento na rua.",
+    "Pagamento: Pix, dinheiro e cartão (crédito em até 3x sem juros nos pacotes).",
+    "Reclamação, desconto, cancelamento ou pedido pra falar com uma pessoa: chamar a dona.",
+    "Gravidez, alergia ou problema de pele: não orientar, chamar a dona.",
+    "Falar de um jeito simpático e direto, sem prometer resultado."
+  ],
+  "aprendeu": [{"pergunta": "Vocês fazem limpeza de pele masculina?", "resposta": "Sim, mesmo preço e mesmo cuidado.", "dias": 2}, {"pergunta": "Pode levar acompanhante?", "resposta": "Pode, tem uma salinha de espera.", "dias": 4}],
+  "mensagens": [
+    {"nome": "Aniversário", "gatilho": "aniversario", "texto": "{primeiro_nome}, feliz aniversário! Que seu novo ciclo venha cheio de cuidado e autoestima. Um beijo da {negocio}."},
+    {"nome": "Lembrete da véspera", "gatilho": "vespera", "dias": 1, "hora": "18:00", "texto": "Oi, {primeiro_nome}! Passando pra lembrar do seu horário amanhã às {hora}. Te espero!"},
+    {"nome": "Hora de voltar", "gatilho": "retorno", "dias": 30, "texto": "Oi, {primeiro_nome}! Já faz um mês da sua última sessão. Que tal marcar a manutenção?"}
+  ],
+  "designer_chat": {
+    "pedido": "Cria um carrossel explicando os cuidados depois da limpeza de pele",
+    "resposta_plano": "Montei o roteiro com 5 cards: um gancho forte, os 3 cuidados que mais fazem diferença e um convite pra agendar. Se estiver bom, toque em Aprovar roteiro.",
+    "resposta_post": "Pronto! Segui a cor da marca e a letra elegante do seu perfil. O post já está em Posts pra você aprovar.",
+    "post": {"titulo": "Cuidados depois da limpeza de pele", "legenda": "Fez limpeza de pele? Esses 3 cuidados fazem o resultado durar muito mais. Salva pra não esquecer e agenda a sua pelo WhatsApp.",
+             "cards": [["Sua limpeza de pele dura mais com isso", "3 cuidados simples pros próximos dias"], ["1. Protetor solar", "Todos os dias, mesmo em casa"], ["2. Nada de maquiagem por 24h", "A pele ainda está se recuperando"], ["3. Hidrate a pele", "Com o hidratante que a gente indicou"], ["Bora agendar a sua?", "Chama no WhatsApp e escolha o melhor horário"]]}
+  },
+  "posts": [
+    {"titulo": "Drenagem linfática: pra quem é", "tipo": "arte", "dia": 3, "legenda": "Pernas pesadas e inchadas no fim do dia? A drenagem ajuda. Chama no WhatsApp pra saber mais.", "cards": [["Pernas pesadas no fim do dia?", "A drenagem linfática ajuda a desinchar e trazer leveza"]]},
+    {"titulo": "Mitos da sobrancelha", "dia": 5, "legenda": "Henna estraga os fios? Arrasta pro lado e descobre.", "cards": [["3 mitos sobre sobrancelha", "Arrasta pro lado"], ["Henna estraga os fios?", "Não. Ela só tinge a pele e os fios"], ["Tirar em casa não tem problema?", "Tira o desenho do lugar e atrasa o crescimento"], ["Fala com a gente", "Agende seu design pelo WhatsApp"]]}
+  ],
+  "posts_perfil": [
+    {"legenda": "Antes e depois da limpeza de pele", "tipo": "reels"}, {"legenda": "3 erros que mancham a pele no verão", "tipo": "carrossel"}, {"legenda": "Um dia na clínica", "tipo": "reels"},
+    {"legenda": "Design de sobrancelhas com henna", "tipo": "reels"}, {"legenda": "Drenagem: quantas sessões preciso?", "tipo": "carrossel"}, {"legenda": "Nosso espaço", "tipo": "foto"}
+  ],
+  "instagram_entrada": [
+    {"tipo": "comentario", "autor": "camila.rocha", "texto": "EU QUERO", "resposta": "Te mandei no Direct!", "hora": "09:58"},
+    {"tipo": "dm", "autor": "jessica.mendes", "nome": "Jéssica Mendes", "texto": "Oi! Quanto custa a limpeza de pele?", "resposta": "Oi, Jéssica! A limpeza de pele é R$ 150 e dura cerca de 1h30. Quer que eu veja um horário pra você? É só me chamar no WhatsApp: (38) 99999-0000", "hora": "11:20"},
+    {"tipo": "comentario", "autor": "dani_s", "texto": "Faz no sábado?", "resposta": "Atendemos de segunda a sexta, com horário marcado. Te chamei no Direct!", "hora": "13:05"}
+  ],
+  "automacoes": [{"nome": "Agenda de limpeza de pele", "palavras": ["EU QUERO", "AGENDA"], "mensagem": "Oi {{first_name}}! Que bom que você quer cuidar da pele. Toca no botão e escolhe o melhor horário pelo WhatsApp.", "botao": "Ver horários", "disparos": 48, "conversas": 26, "cliques": 19}],
+  "concorrentes": [
+    {"perfil": "esteticavidaplena", "nome": "Estética Vida Plena", "seguidores": 12400, "por_semana": 1, "fazendo": "Posta vídeos de limpeza de pele e resultados de tratamento.", "funciona": "O vídeo da extração de cravos teve 48 mil visualizações.", "ideia": "Vídeo curto da sua limpeza de pele em duas partes, pedindo comentário pra liberar a parte 2", "achados": ["Clínica de estética na mesma cidade"]},
+    {"perfil": "sobrancelhasdaju", "nome": "Ju Sobrancelhas", "seguidores": 8900, "por_semana": 2, "fazendo": "Mostra design de sobrancelhas e brincadeiras do dia a dia.", "funciona": "O vídeo bem-humorado sobre tirar a sobrancelha em casa teve 21 mil visualizações.", "ideia": "Vídeo divertido sobre o erro de tirar a sobrancelha sozinha, terminando com o seu design"},
+    {"perfil": "clinicaderma.bem", "nome": "Clínica Derma Bem", "seguidores": 15200, "por_semana": 1, "fazendo": "Divulga peeling e tratamento de manchas com antes e depois.", "funciona": "O carrossel de cuidados com manchas foi o mais salvo do mês.", "ideia": "Carrossel explicando por que a mancha volta e como o peeling ajuda"},
+    {"perfil": "espacoleveza", "nome": "Espaço Leveza", "seguidores": 5100, "por_semana": 0.5, "fazendo": "Fala de drenagem e massagem relaxante como um tempo de cuidado.", "funciona": "O post do pacote de drenagem teve muitos comentários perguntando preço.", "ideia": "Post do seu pacote de drenagem mostrando o que muda depois de 10 sessões"}
+  ],
+  "analise_concorrentes": {
+    "resumo": "Vi 4 perfis da cidade. Os maiores números estão nos vídeos de limpeza de pele e de sobrancelha. Nenhum passa de 2 posts por semana: dá pra aparecer mais que eles.",
+    "comuns": ["Vídeo é o que mais dá certo: em todos os perfis o post mais visto é um vídeo", "Mostram o procedimento sendo feito ou o resultado", "Postam pouco: de 0,5 a 2 posts por semana"],
+    "falta": ["Ninguém explica os cuidados depois do procedimento", "Ninguém mostra o pacote de drenagem com clareza"],
+    "fazer": ["Grave um vídeo curto da limpeza de pele, com autorização da cliente", "Poste um carrossel de cuidados pós-limpeza (já está em Posts pra aprovar)", "Divulgue o pacote de drenagem com o preço"]
+  },
+  "respostas": {
+    "social": {"texto": "Olhei seus últimos 30 dias: os vídeos de limpeza de pele foram os mais vistos e os carrosséis os mais salvos. Sugiro manter 1 vídeo e 1 carrossel por semana e postar perto das 19h, que é quando seu público mais interage."},
+    "concorrencia": {"texto": "Pelo que vi dos seus concorrentes, o espaço que ninguém ocupa é explicar os cuidados depois do procedimento. Comece por aí: é rápido de gravar e gera muito salvamento."},
+    "pagina": {"texto": "Na demonstração eu mostro a página já pronta. No seu sistema, eu crio uma versão nova com a sua identidade e ela aparece aqui do lado pra você comparar."}
+  },
+  "pagina_arquivo": "pagina_exemplo.html"
+}
