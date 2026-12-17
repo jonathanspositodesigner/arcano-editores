@@ -37,7 +37,7 @@ const ERROS = {
   convite_de_outro_email: 'Esse convite é de outro e-mail. Entre com o e-mail que recebeu o convite.', etapa_desconhecida: 'Etapa não existe.',
   'Invalid login credentials': 'E-mail ou senha errados.', ja_tem_conta: 'Esse e-mail já tem conta. Use "Entrar".', email_invalido: 'Confira o e-mail.', senha_curta: 'A senha precisa ter pelo menos 6 caracteres.', muitos_cadastros: 'Muitos cadastros agora. Tente de novo daqui a pouco.', 'User already registered': 'Esse e-mail já tem conta. Use "Entrar".',
   so_admin: 'Só o administrador pode fazer isso.', login_de_admin: 'Esse login é de administrador; troque pela conta dele.', nao_e_deste_negocio: 'Essa pessoa não é deste negócio.',
-  'duplicate key': 'Já existe um igual.', 'Cannot coerce the result to a single JSON object': 'Só o administrador pode mudar isso.', 'Database error saving new user': 'O cadastro é só por convite. Peça o link pra quem cuida do sistema.'
+  'duplicate key': 'Já existe um igual.', 'Cannot coerce the result to a single JSON object': 'Só o administrador pode mudar isso.', 'Database error saving new user': 'O acesso é criado por quem instalou o sistema pra você.', login_so_pelo_administrador: 'O acesso é criado por quem instalou o sistema pra você.'
 };
 const msgErro = e => { if (e?.amigavel) return e.message; const t = String(e?.message || e || ''); for (const k in ERROS) if (t.includes(k)) return ERROS[k];
   if (/password/i.test(t) && /6/.test(t)) return 'A senha precisa ter pelo menos 6 caracteres.';
@@ -68,7 +68,6 @@ async function copiar(t) { try { await navigator.clipboard.writeText(t); aviso('
 /* ───────── estado ───────── */
 const S = { user: null, negs: [], admin: false, neg: null, papel: null, abertos: new Set(), cache: {} };
 const params = new URLSearchParams(location.search);
-const CONVITE = params.get('convite'), EMAIL_CONVITE = params.get('email');
 
 function rota() { return (location.hash || '#/').slice(2).split('?')[0].split('/'); }
 function vai(h) { if (location.hash === h) render(); else location.hash = h; }
@@ -91,7 +90,6 @@ async function iniciar() {
 }
 async function carregarConta() {
   if (!S.user) { S.negs = []; S.admin = false; return; }
-  if (CONVITE) { try { await rpc('convite_aceitar', { _codigo: CONVITE }); history.replaceState(null, '', location.pathname + location.hash); } catch (e) { if (!String(e.message).includes('convite_invalido')) aviso(msgErro(e), true); } }
   try { S.negs = await rpc('meus_negocios') || []; S.admin = !!(await rpc('eh_admin')); }
   catch (e) { S.negs = []; S.admin = false; aviso(msgErro(e), true); }
 }
@@ -292,29 +290,23 @@ document.addEventListener('click', ev => {
 });
 
 /* ───────── login ───────── */
-let modoLogin = CONVITE ? 'criar' : 'entrar';
+// Login só com e-mail e senha criados pelo administrador (dono, 17/12/2026): sem cadastro e sem convite
 function telaLogin() {
-  const criar = modoLogin === 'criar';
-  return `<div class="login"><div class="card"><h1>${criar ? 'Criar sua conta' : 'Entrar'}</h1>
-  <p>${criar ? (CONVITE ? 'Você recebeu um convite. Crie a senha que vai usar pra entrar.' : 'Crie sua conta.') : 'Sistema de atendimento e marketing.'}</p>
+  return `<div class="login"><div class="card"><h1>Entrar</h1>
+  <p>Sistema de atendimento e marketing.</p>
   <form class="form" id="flogin">
-    ${criar ? '<label class="fld">Seu nome<input name="nome" autocomplete="name" required></label>' : ''}
-    <label class="fld">E-mail<input type="email" name="email" autocomplete="email" required value="${esc(EMAIL_CONVITE || '')}"></label>
-    <label class="fld">Senha<input type="password" name="senha" autocomplete="${criar ? 'new-password' : 'current-password'}" minlength="6" required></label>
-    <button class="btn pri">${criar ? 'Criar conta e entrar' : 'Entrar'}</button>
+    <label class="fld">E-mail<input type="email" name="email" autocomplete="email" required></label>
+    <label class="fld">Senha<input type="password" name="senha" autocomplete="current-password" minlength="6" required></label>
+    <button class="btn pri">Entrar</button>
   </form>
-  <button class="btn" data-modo>${criar ? 'Já tenho conta: entrar' : 'Tenho um convite: criar conta'}</button>
+  <p class="mute small" style="margin:12px 0 0">Seu acesso é criado por quem instalou o sistema pra você.</p>
   </div></div>`;
 }
 function ligarLogin() {
-  $('[data-modo]').onclick = () => { modoLogin = modoLogin === 'criar' ? 'entrar' : 'criar'; render(); };
   $('#flogin').onsubmit = async ev => {
     ev.preventDefault(); const f = new FormData(ev.target), b = ev.target.querySelector('button'); b.disabled = true;
     const email = String(f.get('email')).trim(), senha = String(f.get('senha'));
     try {
-      if (modoLogin === 'criar') {
-        await rpc('login_criar', { _email: email, _senha: senha, _nome: String(f.get('nome') || '').trim(), _convite: CONVITE || null });
-      }
       const { error } = await sb.auth.signInWithPassword({ email, password: senha });
       if (error) throw error;
     } catch (e) { aviso(msgErro(e), true); b.disabled = false; }
