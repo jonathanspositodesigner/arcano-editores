@@ -1932,6 +1932,62 @@ fn arcano_controle(
     p.write_text(p.read_text(encoding="utf-8") + '\n[target.\'cfg(any(windows, target_os = "macos"))\'.dependencies]\nwry = "0.57"\n', encoding="utf-8")
 
 
+
+def todos_os_discos(r):
+    """Programa de PC (imagem, 21/12/2026, dono): o canal do painel só aceitava caminho do disco do sistema (C:\\),
+    porque o original guarda UMA pasta raiz. Quem tem a pasta do plugin, o kit do cliente ou as fotos em outro disco
+    (H: do Google Drive, D:, E:) recebia "automation path rejected: absolute paths must be inside the automation root"
+    e o carrossel não andava. Agora, quando a raiz é um disco inteiro (o nosso arcano_controle põe C:\\), caminho
+    absoluto de OUTRO disco abre aquele disco do mesmo jeito (mesma trava de sempre: só dentro dele, sem ".."),
+    na hora em que é pedido (disco que não existe ou não abre continua recusado)."""
+    w = "crates/automation/src/workspace.rs"
+    for qual in ("read", "write"):
+        troca(r, w, f"        let relative = request_path(path, self.{qual}.as_ref())?;\n        let root = self.{qual}.as_ref().ok_or_else(",
+              f"        let (relative, raiz_arcano) = arcano_raiz(path, self.{qual}.as_ref())?;\n        let root = raiz_arcano.as_ref().ok_or_else(", todas=True)
+    troca(r, w, "fn open_root(path: Option<&Path>, authority: &str) -> Result<Option<RootCapability>, AutomationError> {",
+          """/// Arcano: a raiz é um disco inteiro (`C:\\\\`)? Então caminho absoluto de outro disco (`H:\\\\...`) usa aquele disco.
+fn arcano_raiz(raw: &str, base: Option<&RootCapability>) -> Result<(PathBuf, Option<RootCapability>), AutomationError> {
+    let path = Path::new(raw);
+    if let Some(b) = base
+        && path.is_absolute()
+        && path_beneath_root(path, &b.configured_path).is_none()
+        && path_beneath_root(path, &b.path).is_none()
+        && arcano_e_disco(&b.configured_path)
+        && let Some(Component::Prefix(p)) = path.components().next()
+        && let Prefix::Disk(l) | Prefix::VerbatimDisk(l) = p.kind()
+        && let Some(r) = arcano_disco((l as char).to_ascii_uppercase())
+    {
+        return Ok((request_path(raw, Some(&r))?, Some(r)));
+    }
+    Ok((request_path(raw, base)?, base.cloned()))
+}
+
+/// `C:\\\\` (só a letra e a barra), nada mais.
+fn arcano_e_disco(root: &Path) -> bool {
+    let mut c = root.components();
+    matches!(c.next(), Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_)))
+        && matches!(c.next(), Some(Component::RootDir))
+        && c.next().is_none()
+}
+
+/// Abre o disco na 1ª vez que é pedido e guarda (só o que abriu: pendrive colocado depois também vale).
+fn arcano_disco(letra: char) -> Option<RootCapability> {
+    static DISCOS: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<char, RootCapability>>> = std::sync::OnceLock::new();
+    if !letra.is_ascii_alphabetic() {
+        return None;
+    }
+    let discos = DISCOS.get_or_init(Default::default);
+    if let Some(r) = discos.lock().ok()?.get(&letra) {
+        return Some(r.clone());
+    }
+    let r = open_root(Some(Path::new(&format!("{letra}:\\\\"))), "read").ok().flatten()?;
+    discos.lock().ok()?.insert(letra, r.clone());
+    Some(r)
+}
+
+fn open_root(path: Option<&Path>, authority: &str) -> Result<Option<RootCapability>, AutomationError> {""")
+
+
 def procurar_atualizacao(r, app):
     """Programa de PC: Ajuda ▸ Procurar atualização confere na hora o build publicado (o atualizador do
     Arcano, arquivos/atualizador_arcano.rs, mostra "Atualizar agora", "já está na mais nova" ou o erro,
@@ -2196,6 +2252,7 @@ def desktop(app, raiz):
     else:
         icones.gerar("imagem", pathlib.Path(raiz) / "assets/app-icon", "photocraft", "ai.storyteller.photocraft")
         painel_pc_imagem(raiz)
+        todos_os_discos(raiz)
         procurar_atualizacao(raiz, "photocraft")
         # Sem o atualizador do programa original (quem atualiza somos nós).
         troca(raiz, "apps/photocraft/src/services.rs", "        check_updates: Some(crate::updates::service()),", "        check_updates: None,")
