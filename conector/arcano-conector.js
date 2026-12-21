@@ -578,9 +578,13 @@ function janelaArquivos(a) {
       // pequena (árvore); truque do OpenFileDialog sem conferir o arquivo e devolvendo a pasta. Saída em UTF-8: sem isso
       // o PowerShell devolvia acento estragado ("TEMPOR�RIOS") e a pasta "não existia".
       const utf8 = '[Console]::OutputEncoding=[Text.Encoding]::UTF8;';
+      // 21/12/2026 (dono, bravo: "abre atrás do Photoshop"): o dono da janela agora é uma janelinha FORA da tela,
+      // sempre por cima (TopMost), MOSTRADA e ativada antes do ShowDialog. Antes ela nem era mostrada e o Windows
+      // jogava a janela de escolher atrás do Photoshop (o conector roda escondido, sem direito de vir pra frente).
+      const dono = "Add-Type -AssemblyName System.Drawing;$f=New-Object System.Windows.Forms.Form -Property @{TopMost=$true;ShowInTaskbar=$false;FormBorderStyle='None';StartPosition='Manual';Location=(New-Object System.Drawing.Point(-32000,-32000));Size=(New-Object System.Drawing.Size(1,1))};$f.Show();$f.Activate();$f.BringToFront();";
       const ps = soPasta
-        ? `${utf8}Add-Type -AssemblyName System.Windows.Forms;$d=New-Object System.Windows.Forms.OpenFileDialog;$d.Title='${t}';$d.ValidateNames=$false;$d.CheckFileExists=$false;$d.CheckPathExists=$true;$d.FileName='Selecionar esta pasta';$d.Filter='Pastas|*.selecionar-pasta';if($d.ShowDialog((New-Object System.Windows.Forms.Form -Property @{TopMost=$true}))-eq 'OK'){Split-Path -Parent $d.FileName}`
-        : `${utf8}Add-Type -AssemblyName System.Windows.Forms;$d=New-Object System.Windows.Forms.OpenFileDialog;$d.Multiselect=$${multi ? 'true' : 'false'};$d.Title='${t}';$d.Filter='${filtro}';if($d.ShowDialog((New-Object System.Windows.Forms.Form -Property @{TopMost=$true}))-eq 'OK'){$d.FileNames -join [char]10}`;
+        ? `${utf8}Add-Type -AssemblyName System.Windows.Forms;${dono}$d=New-Object System.Windows.Forms.OpenFileDialog;$d.Title='${t}';$d.ValidateNames=$false;$d.CheckFileExists=$false;$d.CheckPathExists=$true;$d.FileName='Selecionar esta pasta';$d.Filter='Pastas|*.selecionar-pasta';$r=$d.ShowDialog($f);$f.Close();if($r -eq 'OK'){Split-Path -Parent $d.FileName}`
+        : `${utf8}Add-Type -AssemblyName System.Windows.Forms;${dono}$d=New-Object System.Windows.Forms.OpenFileDialog;$d.Multiselect=$${multi ? 'true' : 'false'};$d.Title='${t}';$d.Filter='${filtro}';$r=$d.ShowDialog($f);$f.Close();if($r -eq 'OK'){$d.FileNames -join [char]10}`;
       lista = cp.execFileSync('powershell', ['-NoProfile', '-STA', '-Command', ps], { encoding: 'utf8', windowsHide: true }).split(/\r?\n/);
     } else if (process.platform === 'darwin') {
       const tipo = soPasta ? 'choose folder' : 'choose file' + (multi ? ' with multiple selections allowed' : '');
@@ -589,7 +593,9 @@ function janelaArquivos(a) {
       lista = cp.execFileSync('osascript', ['-e', script], { encoding: 'utf8' }).split('\n');
     }
   } catch (e) { lista = []; } // cancelou
-  lista = lista.map((x) => x.trim()).filter(Boolean);
+  // 21/12/2026: algum programa do PC (leitor de miniatura de JPEG) escrevia "Marker : e0  14" na saída do PowerShell e
+  // isso virava "arquivo escolhido" ("Não anexei: Marker : e0 14"). Só vale linha que é arquivo/pasta que existe.
+  lista = lista.map((x) => x.trim()).filter((x) => { try { return !!x && fs.existsSync(x); } catch (e) { return false; } });
   lista.forEach(liberarLeitura);
   return { err: 0, data: lista };
 }
