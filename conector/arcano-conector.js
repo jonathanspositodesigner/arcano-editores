@@ -29,7 +29,7 @@ const path = require('path');
 const crypto = require('crypto');
 const cp = require('child_process');
 
-const VERSAO = '0.4.9';
+const VERSAO = '0.5.0';
 const PORTAS = [47821, 47822, 47823, 47824, 47825];
 const ORIGENS = [
   'https://layers.voxvisual.com.br',
@@ -911,7 +911,7 @@ function regraCodex(args) {
     if (['--json', '--skip-git-repo-check', '-', 'resume'].includes(a)) continue;
     if (a === '--sandbox') { exigir(args[++i] === 'read-only', 'codex sandbox'); continue; }
     if (a === '-m') { exigir(/^[\w.\-]{1,60}$/.test(args[++i] || ''), 'codex -m'); continue; }
-    if (a === '-c') { exigir(/^(model_reasoning_effort=(minimal|low|medium|high|xhigh)|mcp_servers\.arcano_(motion|design)\.(enabled|required)=true)$/.test(args[++i] || ''), 'codex -c'); continue; }
+    if (a === '-c') { exigir(/^(model_reasoning_effort=(minimal|low|medium|high|xhigh)|approval_policy=never|mcp_servers\.arcano_(motion|design)\.(enabled|required)=true)$/.test(args[++i] || ''), 'codex -c'); continue; }
     if (a === '--image') { String(args[++i] || '').split(',').forEach((f) => exigir(emPastaArcano(f), 'codex imagem')); continue; }
     if (args[i - 1] === 'resume' && /^[\w-]{6,80}$/.test(a)) continue;
     exigir(false, 'codex ' + a);
@@ -1454,4 +1454,4 @@ if (require.main === module) {
   verificarClaudeCode().then((s) => log('Claude Code:', JSON.stringify(s))).catch(() => {});
 }
 
-module.exports = { origemPermitida, processarRPC, VERSAO, PORTAS };
+module.exports = { origemPermitida, processarRPC, VERSAO, PORTAS, regraCodex };
