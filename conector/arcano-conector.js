@@ -567,7 +567,16 @@ function opHash(c) {
 }
 
 // ─── Janela de escolher arquivos (o que a pessoa escolher fica liberado para leitura) ───
-function janelaArquivos(a) {
+// 21/12/2026 (dono, bravo: "travou tudo e perdi meu projeto" no Arcano Layers Imagem): a janela rodava com
+// execFileSync, então o conector INTEIRO ficava parado enquanto ela estava aberta (e ela abria atrás): o painel e
+// o programa, que falam com o editor pelo conector, travavam junto. Agora o programa da janela roda sem segurar o
+// conector (execFile), e o resto continua respondendo.
+function rodarJanela(cmd, args) {
+  return new Promise((ok) => {
+    cp.execFile(cmd, args, { encoding: 'utf8', windowsHide: true, maxBuffer: 8 * 1024 * 1024 }, (e, saida) => ok(e ? '' : String(saida || '')));
+  });
+}
+async function janelaArquivos(a) {
   const [multi, soPasta, titulo, , exts] = a || [];
   let lista = [];
   try {
@@ -585,12 +594,12 @@ function janelaArquivos(a) {
       const ps = soPasta
         ? `${utf8}Add-Type -AssemblyName System.Windows.Forms;${dono}$d=New-Object System.Windows.Forms.OpenFileDialog;$d.Title='${t}';$d.ValidateNames=$false;$d.CheckFileExists=$false;$d.CheckPathExists=$true;$d.FileName='Selecionar esta pasta';$d.Filter='Pastas|*.selecionar-pasta';$r=$d.ShowDialog($f);$f.Close();if($r -eq 'OK'){Split-Path -Parent $d.FileName}`
         : `${utf8}Add-Type -AssemblyName System.Windows.Forms;${dono}$d=New-Object System.Windows.Forms.OpenFileDialog;$d.Multiselect=$${multi ? 'true' : 'false'};$d.Title='${t}';$d.Filter='${filtro}';$r=$d.ShowDialog($f);$f.Close();if($r -eq 'OK'){$d.FileNames -join [char]10}`;
-      lista = cp.execFileSync('powershell', ['-NoProfile', '-STA', '-Command', ps], { encoding: 'utf8', windowsHide: true }).split(/\r?\n/);
+      lista = (await rodarJanela('powershell', ['-NoProfile', '-STA', '-Command', ps])).split(/\r?\n/);
     } else if (process.platform === 'darwin') {
       const tipo = soPasta ? 'choose folder' : 'choose file' + (multi ? ' with multiple selections allowed' : '');
       const t = JSON.stringify(String(titulo || 'Escolher arquivos'));
       const script = `set r to ${tipo} with prompt ${t}\nset s to ""\nrepeat with f in (r as list)\nset s to s & POSIX path of f & linefeed\nend repeat\nreturn s`;
-      lista = cp.execFileSync('osascript', ['-e', script], { encoding: 'utf8' }).split('\n');
+      lista = (await rodarJanela('osascript', ['-e', script])).split('\n');
     }
   } catch (e) { lista = []; } // cancelou
   // 21/12/2026: algum programa do PC (leitor de miniatura de JPEG) escrevia "Marker : e0  14" na saída do PowerShell e
@@ -1253,7 +1262,10 @@ async function tratarPlugin(url, json, texto) {
     case '/plugin/path': sync(() => opCaminho(c)); return true;
     case '/plugin/zlib': sync(() => opZlib(c)); return true;
     case '/plugin/hash': sync(() => opHash(c)); return true;
-    case '/plugin/escolher': sync(() => janelaArquivos(c.a)); return true;
+    case '/plugin/escolher': {
+      janelaArquivos(c.a).then((v) => json(200, { ok: true, v: cod(v) }), (e) => json(200, { ok: false, e: erroJSON(e) }));
+      return true;
+    }
     case '/plugin/maquina': sync(idMaquina); return true;
     case '/plugin/mostrar': sync(() => mostrarNaPasta(c.caminho)); return true;
     case '/plugin/dns': {
