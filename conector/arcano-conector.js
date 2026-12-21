@@ -1252,7 +1252,9 @@ case '/plugin/fontes': await tentar(() => opFontes(c)); return true;
 }
 
 // Rotas /plugin/* (POST, corpo JSON). Devolve true se tratou.
+let ultimoPedidoPlugin = 0;   // último pedido de um painel (atualização sozinha só com tudo parado)
 async function tratarPlugin(url, json, texto) {
+  ultimoPedidoPlugin = Date.now();
   let c;
   try { c = texto ? JSON.parse(texto) : {}; } catch (e) { json(400, { ok: false, e: { message: 'JSON inválido' } }); return true; }
   const sync = (fn) => { try { json(200, { ok: true, v: cod(fn()) }); } catch (e) { json(200, { ok: false, e: erroJSON(e) }); } };
@@ -1431,6 +1433,10 @@ async function atualizarSozinho() {
     const nova = await textoDoSite(SITE_DOWNLOADS + '/ArcanoConector-' + (WIN ? 'Win' : 'Mac') + '.versao?t=' + Date.now());
     if (!/^\d+\.\d+\.\d+$/.test(nova) || !versaoMaior(nova, VERSAO)) return;
     if (procsPlugin.size > 0) { log('Atualização ' + nova + ' disponível: espero o painel terminar o que está rodando'); setTimeout(atualizarSozinho, 10 * 60000); return; }
+    // 21/12/2026 (dono: "travou tudo"): a atualização reinicia o conector e um painel aberto (Photoshop novo, Arcano
+    // Layers) perde o que vive aqui dentro (servidor das ferramentas da IA, janelas, arquivos liberados) e trava em
+    // "Conectando as ferramentas". Só atualiza com nenhum painel falando com o conector há 15 min.
+    if (Date.now() - ultimoPedidoPlugin < 15 * 60000) { log('Atualização ' + nova + ' disponível: espero o painel ficar parado'); setTimeout(atualizarSozinho, 10 * 60000); return; }
     atualizando = true;
     log('Atualizando o Arcano Conector de ' + VERSAO + ' para ' + nova);
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'arcano-conector-atualiza-'));
