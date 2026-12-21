@@ -1,6 +1,6 @@
 (function () {
 var am = {};
-am.v = '1.6.8';
+am.v = '1.6.9';
 function esc(_0) {
 _0 = String(_0);
 var _1 = '"', _2, _3, _4, _5;
