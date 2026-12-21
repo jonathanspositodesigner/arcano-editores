@@ -1,6 +1,6 @@
 ﻿(function () {
 var am = {};
-am.v = '1.5.69';
+am.v = '1.6.8';
 function cTID(_0) { return charIDToTypeID(_0); }
 function sTID(_1) { return stringIDToTypeID(_1); }
 function esc(_2) {
@@ -376,679 +376,889 @@ return _4p;
 function semExtensao(_4s) { return String(_4s || '').replace(/\.[^.]+$/, ''); }
 function nomeSeguro(_4t) { return String(_4t || 'arte').replace(/[\\\/:*?"<>|\r\n]+/g, '_').replace(/^\s+|\s+$/g, '').slice(0, 80) || 'arte'; }
 function carimbo() { var _4u = new Date(), _4v = function (_4w) { return (_4w < 10 ? '0' : '') + _4w; }; return _4u.getFullYear() + _4v(_4u.getMonth() + 1) + _4v(_4u.getDate()) + '-' + _4v(_4u.getHours()) + _4v(_4u.getMinutes()) + _4v(_4u.getSeconds()); }
-function pastaPara(_4x, _4y, _4z) {
-var _50 = null, _51;
-try { _50 = _4x.fullName.parent.fsName + '/Arcano Design'; } catch (e) { _50 = null; }
-if (!_50) { _50 = _4y || (Folder.myDocuments.fsName + '/Arcano Design'); }
-_51 = new Folder(_50 + (_4z ? '/' + _4z : ''));
-if (!_51.exists) { _51.create(); }
-return _51;
+function criarPasta(_4x) { if (!_4x || _4x.exists) { return; } criarPasta(_4x.parent); _4x.create(); }
+function pastaPara(_4y, _4z, _50, _51) {
+var _52 = null, _53;
+if (!_51 && am._pastaPlugin) { _51 = true; _4z = am._pastaPlugin; }
+if (_51 && _4z) {
+_52 = _4z;
+try { if (_4y.fullName) { _52 += '/' + nomeSeguro(semExtensao(_4y.name)).slice(0, 40); } } catch (e0) {}
 }
-function arquivoLivre(_52, _53, _54) {
-var _55 = new File(_52.fsName + '/' + _53 + '.' + _54), _56 = 1;
-while (_55.exists) { _56++; _55 = new File(_52.fsName + '/' + _53 + ' (' + _56 + ').' + _54); }
-return _55;
+if (!_52) { try { _52 = _4y.fullName.parent.fsName + '/Arcano Design'; } catch (e) { _52 = null; } }
+if (!_52) { _52 = _4z || (Folder.myDocuments.fsName + '/Arcano Design'); }
+_53 = new Folder(_52 + (_50 ? '/' + _50 : ''));
+criarPasta(_53);
+return _53;
 }
-am.exportar = function (_57, _58, _59, _5a) {
-var _5b = docAtivo(), _5c = /^(png|psd)$/i.test(_57) ? String(_57).toLowerCase() : 'jpg';
-var _5d = pastaPara(_5b, _5a, 'Exportados'), _5e = arquivoLivre(_5d, nomeSeguro(_58 || semExtensao(_5b.name)), _5c), _5f = null, _5g, _5h;
-if (_5c === 'psd') {
-var _5i = new PhotoshopSaveOptions(); _5i.layers = true; _5i.embedColorProfile = true;
-_5b.saveAs(_5e, _5i, true, Extension.LOWERCASE);
-return { arquivo: _5e.fsName, formato: 'psd', largura: Math.round(px(_5b.width)), altura: Math.round(px(_5b.height)) };
+function arquivoLivre(_54, _55, _56) {
+var _57 = new File(_54.fsName + '/' + _55 + '.' + _56), _58 = 1;
+while (_57.exists) { _58++; _57 = new File(_54.fsName + '/' + _55 + ' (' + _58 + ').' + _56); }
+return _57;
+}
+am.exportar = function (_59, _5a, _5b, _5c, _5d) {
+var _5e = docAtivo(), _5f = /^(png|psd)$/i.test(_59) ? String(_59).toLowerCase() : 'jpg';
+var _5g = pastaPara(_5e, _5c, 'Exportados', _5d), _5h = arquivoLivre(_5g, nomeSeguro(_5a || semExtensao(_5e.name)), _5f), _5i = null, _5j, _5k;
+if (_5f === 'psd') {
+var _5l = new PhotoshopSaveOptions(); _5l.layers = true; _5l.embedColorProfile = true;
+_5e.saveAs(_5h, _5l, true, Extension.LOWERCASE);
+return { arquivo: _5h.fsName, formato: 'psd', largura: Math.round(px(_5e.width)), altura: Math.round(px(_5e.height)) };
 }
 try {
-_5f = copiaAchatada(_5b, '__arcano_exportar');
-if (_5c === 'jpg') { try { _5f.flatten(); } catch (eF) {} }
-paraRGB8(_5f);
-if (Number(_59) > 0 && Math.abs(Number(_59) - px(_5f.width)) >= 1) {
-var _5j = Number(_59) / px(_5f.width);
-_5f.resizeImage(new UnitValue(Math.round(Number(_59)), 'px'), new UnitValue(Math.max(1, Math.round(px(_5f.height) * _5j)), 'px'), undefined, ResampleMethod.BICUBIC);
+_5i = copiaAchatada(_5e, '__arcano_exportar');
+if (_5f === 'jpg') { try { _5i.flatten(); } catch (eF) {} }
+paraRGB8(_5i);
+if (Number(_5b) > 0 && Math.abs(Number(_5b) - px(_5i.width)) >= 1) {
+var _5m = Number(_5b) / px(_5i.width);
+_5i.resizeImage(new UnitValue(Math.round(Number(_5b)), 'px'), new UnitValue(Math.max(1, Math.round(px(_5i.height) * _5m)), 'px'), undefined, ResampleMethod.BICUBIC);
 }
-_5g = Math.round(px(_5f.width)); _5h = Math.round(px(_5f.height));
-if (_5c === 'jpg') { salvarJPG(_5f, _5e.fsName, 11); } else { salvarPNG(_5f, _5e.fsName); }
+_5j = Math.round(px(_5i.width)); _5k = Math.round(px(_5i.height));
+if (_5f === 'jpg') { salvarJPG(_5i, _5h.fsName, 11); } else { salvarPNG(_5i, _5h.fsName); }
 } finally {
-if (_5f) { fechar(_5f); }
-ativar(_5b);
+if (_5i) { fechar(_5i); }
+ativar(_5e);
 }
-return { arquivo: _5e.fsName, formato: _5c, largura: _5g, altura: _5h };
+return { arquivo: _5h.fsName, formato: _5f, largura: _5j, altura: _5k };
 };
-am.salvar = function (_5k, _5l) {
-var _5m = docAtivo(), _5n = caminhoDoc(_5m);
-if (_5n && /\.(psd|psb)$/i.test(_5n)) { _5m.save(); return { arquivo: _5n, salvo: true }; }
-var _5o = new Folder(_5l || (Folder.myDocuments.fsName + '/Arcano Design'));
-if (!_5o.exists) { _5o.create(); }
-var _5p = arquivoLivre(_5o, nomeSeguro(_5k || semExtensao(_5m.name)), 'psd'), _5q = new PhotoshopSaveOptions();
-_5q.layers = true; _5q.embedColorProfile = true;
-_5m.saveAs(_5p, _5q, false, Extension.LOWERCASE);
-return { arquivo: _5p.fsName, salvo: true, novo: true };
+am.salvar = function (_5n, _5o) {
+var _5p = docAtivo(), _5q = caminhoDoc(_5p);
+if (_5q && /\.(psd|psb)$/i.test(_5q)) { _5p.save(); return { arquivo: _5q, salvo: true }; }
+var _5r = new Folder(_5o || (Folder.myDocuments.fsName + '/Arcano Design'));
+if (!_5r.exists) { _5r.create(); }
+var _5s = arquivoLivre(_5r, nomeSeguro(_5n || semExtensao(_5p.name)), 'psd'), _5t = new PhotoshopSaveOptions();
+_5t.layers = true; _5t.embedColorProfile = true;
+_5p.saveAs(_5s, _5t, false, Extension.LOWERCASE);
+return { arquivo: _5s.fsName, salvo: true, novo: true };
 };
 function listaFontes() {
-var _5r = $.global.__amFontesCache;
-if (_5r && (new Date().getTime()) - _5r.em < 300000) { return _5r; }
-var _5s = {}, _5t = [], _5u = {}, _5v, _5w, _5x, _5y;
+var _5u = $.global.__amFontesCache;
+if (_5u && (new Date().getTime()) - _5u.em < 300000) { return _5u; }
+var _5v = {}, _5w = [], _5x = {}, _5y, _5z, _60, _61;
 try {
-var _5z = new ActionReference();
-_5z.putProperty(sTID('property'), sTID('fontList'));
-_5z.putEnumerated(sTID('application'), sTID('ordinal'), sTID('targetEnum'));
-var _60 = executeActionGet(_5z).getObjectValue(sTID('fontList'));
-var _61 = _60.getList(sTID('fontFamilyName')), _62 = _60.getList(sTID('fontStyleName')), _63 = _60.getList(sTID('fontPostScriptName'));
-_5y = _63.count;
-for (_5v = 0; _5v < _5y; _5v++) {
-_5x = String(_61.getString(_5v)); var _64 = String(_63.getString(_5v)), _65 = String(_62.getString(_5v));
-if (!_5s[_5x]) { _5s[_5x] = []; _5t.push(_5x); }
-_5s[_5x].push(_65 + ' = ' + _64);
-if (_64) { _5u[_64] = true; }
+var _62 = new ActionReference();
+_62.putProperty(sTID('property'), sTID('fontList'));
+_62.putEnumerated(sTID('application'), sTID('ordinal'), sTID('targetEnum'));
+var _63 = executeActionGet(_62).getObjectValue(sTID('fontList'));
+var _64 = _63.getList(sTID('fontFamilyName')), _65 = _63.getList(sTID('fontStyleName')), _66 = _63.getList(sTID('fontPostScriptName'));
+_61 = _66.count;
+for (_5y = 0; _5y < _61; _5y++) {
+_60 = String(_64.getString(_5y)); var _67 = String(_66.getString(_5y)), _68 = String(_65.getString(_5y));
+if (!_5v[_60]) { _5v[_60] = []; _5w.push(_60); }
+_5v[_60].push(_68 + ' = ' + _67);
+if (_67) { _5x[_67] = true; }
 }
-if (_5y > 0) { _5t.sort(); _5r = { em: new Date().getTime(), fams: _5s, nomes: _5t, ps: _5u }; $.global.__amFontesCache = _5r; return _5r; }
-} catch (eAM) { _5s = {}; _5t = []; _5u = {}; }
-_5y = app.fonts.length;
-for (_5v = 0; _5v < _5y; _5v++) {
-_5w = app.fonts[_5v];
-try { _5x = String(_5w.family); } catch (e) { continue; }
-if (!_5s[_5x]) { _5s[_5x] = []; _5t.push(_5x); }
-var _66 = '', _67 = '';
-try { _66 = String(_5w.postScriptName); _67 = String(_5w.style); } catch (e2) {}
-_5s[_5x].push(_67 + ' = ' + _66);
-if (_66) { _5u[_66] = true; }
+if (_61 > 0) { _5w.sort(); _5u = { em: new Date().getTime(), fams: _5v, nomes: _5w, ps: _5x }; $.global.__amFontesCache = _5u; return _5u; }
+} catch (eAM) { _5v = {}; _5w = []; _5x = {}; }
+_61 = app.fonts.length;
+for (_5y = 0; _5y < _61; _5y++) {
+_5z = app.fonts[_5y];
+try { _60 = String(_5z.family); } catch (e) { continue; }
+if (!_5v[_60]) { _5v[_60] = []; _5w.push(_60); }
+var _69 = '', _6a = '';
+try { _69 = String(_5z.postScriptName); _6a = String(_5z.style); } catch (e2) {}
+_5v[_60].push(_6a + ' = ' + _69);
+if (_69) { _5x[_69] = true; }
 }
-_5t.sort();
-_5r = { em: new Date().getTime(), fams: _5s, nomes: _5t, ps: _5u };
-$.global.__amFontesCache = _5r;
-return _5r;
+_5w.sort();
+_5u = { em: new Date().getTime(), fams: _5v, nomes: _5w, ps: _5x };
+$.global.__amFontesCache = _5u;
+return _5u;
 }
-function fontesDoDocumento(_68) {
-var _69 = todas(_68), _6a = {}, _6b = [], _6c;
-for (_6c = 0; _6c < _69.length && _6c < 300; _6c++) {
-if (tipoCamada(_69[_6c]) !== 'texto') { continue; }
-try { var _6d = _69[_6c].textItem.font; if (_6d && !_6a[_6d]) { _6a[_6d] = true; _6b.push(_6d); } } catch (e) {}
+function fontesDoDocumento(_6b) {
+var _6c = todas(_6b), _6d = {}, _6e = [], _6f;
+for (_6f = 0; _6f < _6c.length && _6f < 300; _6f++) {
+if (tipoCamada(_6c[_6f]) !== 'texto') { continue; }
+try { var _6g = _6c[_6f].textItem.font; if (_6g && !_6d[_6g]) { _6d[_6g] = true; _6e.push(_6g); } } catch (e) {}
 }
-return _6b;
+return _6e;
 }
-am.fontes = function (_6e) {
-var _6f = listaFontes(), _6g = _6e ? String(_6e).toLowerCase() : '', _6h = {}, _6i, _6j = null;
-if (!_6g) { _6h.total = _6f.nomes.length; _6h.familias = _6f.nomes; }
+am.fontes = function (_6h) {
+var _6i = listaFontes(), _6j = _6h ? String(_6h).toLowerCase() : '', _6k = {}, _6l, _6m = null;
+if (!_6j) { _6k.total = _6i.nomes.length; _6k.familias = _6i.nomes; }
 else {
-_6h.busca = _6e; _6h.familias = [];
-for (_6i = 0; _6i < _6f.nomes.length; _6i++) { if (_6f.nomes[_6i].toLowerCase().indexOf(_6g) >= 0) { _6h.familias.push({ familia: _6f.nomes[_6i], estilos: _6f.fams[_6f.nomes[_6i]] }); } }
+_6k.busca = _6h; _6k.familias = [];
+for (_6l = 0; _6l < _6i.nomes.length; _6l++) { if (_6i.nomes[_6l].toLowerCase().indexOf(_6j) >= 0) { _6k.familias.push({ familia: _6i.nomes[_6l], estilos: _6i.fams[_6i.nomes[_6l]] }); } }
 }
-try { _6j = app.activeDocument; } catch (e) { _6j = null; }
-if (_6j && !_6g) {
-var _6k = fontesDoDocumento(_6j), _6l = [];
-for (_6i = 0; _6i < _6k.length; _6i++) { if (!_6f.ps[_6k[_6i]]) { _6l.push(_6k[_6i]); } }
-_6h.documento = { usadas: _6k, faltando: _6l };
+try { _6m = app.activeDocument; } catch (e) { _6m = null; }
+if (_6m && !_6j) {
+var _6n = fontesDoDocumento(_6m), _6o = [];
+for (_6l = 0; _6l < _6n.length; _6l++) { if (!_6i.ps[_6n[_6l]]) { _6o.push(_6n[_6l]); } }
+_6k.documento = { usadas: _6n, faltando: _6o };
 }
-return _6h;
+return _6k;
 };
-am.trocarTexto = function (_6m, _6n, _6o) {
-_6o = _6o || {};
-var _6p = docAtivo(), _6q = camada(_6m, _6p);
-if (tipoCamada(_6q) !== 'texto') { throw new Error('A camada "' + _6q.name + '" não é de texto (é ' + tipoCamada(_6q) + ').'); }
-if (_6o.fonte) {
-var _6r = listaFontes();
-if (!_6r.ps[_6o.fonte]) { throw new Error('A fonte "' + _6o.fonte + '" não está instalada (use o nome PostScript que o ps_fontes mostra).'); }
+am.trocarTexto = function (_6p, _6q, _6r) {
+_6r = _6r || {};
+var _6s = docAtivo(), _6t = camada(_6p, _6s);
+if (tipoCamada(_6t) !== 'texto') { throw new Error('A camada "' + _6t.name + '" não é de texto (é ' + tipoCamada(_6t) + ').'); }
+if (_6r.fonte) {
+var _6u = listaFontes();
+if (!_6u.ps[_6r.fonte]) { throw new Error('A fonte "' + _6r.fonte + '" não está instalada (use o nome PostScript que o ps_fontes mostra).'); }
 }
-var _6s = _6o.cor ? am.cor(_6o.cor) : null, _6t = textoAM(_6q);
-if (_6t.estilos > 1 && !_6o.estiloUnico) {
-throw new Error('A camada "' + _6q.name + '" tem ' + _6t.estilos + ' estilos misturados (cores/fontes/tamanhos). Trocar o texto deixaria tudo com o estilo do primeiro caractere. Separe em camadas com ps_run_jsx, ou chame de novo com estilo_unico true se ficar com um estilo só.');
+var _6v = _6r.cor ? am.cor(_6r.cor) : null, _6w = textoAM(_6t);
+if (_6w.estilos > 1 && !_6r.estiloUnico) {
+throw new Error('A camada "' + _6t.name + '" tem ' + _6w.estilos + ' estilos misturados (cores/fontes/tamanhos). Trocar o texto deixaria tudo com o estilo do primeiro caractere. Separe em camadas com ps_run_jsx, ou chame de novo com estilo_unico true se ficar com um estilo só.');
 }
-return historico('texto "' + _6q.name + '"', function () {
-var _6u = _6q.textItem;
-_6u.contents = String(_6n).replace(/\r\n|\n/g, '\r');
-if (_6o.fonte) { _6u.font = _6o.fonte; }
-if (_6o.tamanho > 0) { _6u.size = new UnitValue(Number(_6o.tamanho) / _6t.escala, 'pt'); }
-if (_6s) { _6u.color = _6s; }
-if (_6o.caixaAlta) { try { _6u.capitalization = TextCase.ALLCAPS; } catch (e) {} }
-var _6v = caixa(_6q), _6w = infoTexto(_6q);
-return { id: idDe(_6q), nome: _6q.name, texto: _6w.conteudo, fonte: _6w.fonte, tamanho: _6w.tamanho, cor: _6w.cor, caixa: { x: Math.round(_6v.x), y: Math.round(_6v.y), l: Math.round(_6v.l), a: Math.round(_6v.a) } };
+return historico('texto "' + _6t.name + '"', function () {
+var _6x = _6t.textItem;
+_6x.contents = String(_6q).replace(/\r\n|\n/g, '\r');
+if (_6r.fonte) { _6x.font = _6r.fonte; }
+if (_6r.tamanho > 0) { _6x.size = new UnitValue(Number(_6r.tamanho) / _6w.escala, 'pt'); }
+if (_6v) { _6x.color = _6v; }
+if (_6r.caixaAlta) { try { _6x.capitalization = TextCase.ALLCAPS; } catch (e) {} }
+var _6y = caixa(_6t), _6z = infoTexto(_6t);
+return { id: idDe(_6t), nome: _6t.name, texto: _6z.conteudo, fonte: _6z.fonte, tamanho: _6z.tamanho, cor: _6z.cor, caixa: { x: Math.round(_6y.x), y: Math.round(_6y.y), l: Math.round(_6y.l), a: Math.round(_6y.a) } };
 });
 };
-function colocarArquivo(_6x) {
-var _6y = new File(_6x);
-if (!_6y.exists) { throw new Error('Arquivo não encontrado: ' + _6x); }
-var _6z = new ActionDescriptor();
-_6z.putPath(cTID('null'), _6y);
-_6z.putEnumerated(cTID('FTcs'), cTID('QCSt'), cTID('Qcsa'));
-var _70 = new ActionDescriptor();
-_70.putUnitDouble(cTID('Hrzn'), cTID('#Pxl'), 0); _70.putUnitDouble(cTID('Vrtc'), cTID('#Pxl'), 0);
-_6z.putObject(cTID('Ofst'), cTID('Ofst'), _70);
-executeAction(cTID('Plc '), _6z, DialogModes.NO);
+function colocarArquivo(_70) {
+var _71 = new File(_70);
+if (!_71.exists) { throw new Error('Arquivo não encontrado: ' + _70); }
+var _72 = new ActionDescriptor();
+_72.putPath(cTID('null'), _71);
+_72.putEnumerated(cTID('FTcs'), cTID('QCSt'), cTID('Qcsa'));
+var _73 = new ActionDescriptor();
+_73.putUnitDouble(cTID('Hrzn'), cTID('#Pxl'), 0); _73.putUnitDouble(cTID('Vrtc'), cTID('#Pxl'), 0);
+_72.putObject(cTID('Ofst'), cTID('Ofst'), _73);
+executeAction(cTID('Plc '), _72, DialogModes.NO);
 return app.activeDocument.activeLayer;
 }
-function mascararNaCaixa(_71, _72, _73) {
-selecionar(_72);
-_71.selection.select([[_73.x, _73.y], [_73.x2, _73.y], [_73.x2, _73.y2], [_73.x, _73.y2]]);
+function mascararNaCaixa(_74, _75, _76) {
+selecionar(_75);
+_74.selection.select([[_76.x, _76.y], [_76.x2, _76.y], [_76.x2, _76.y2], [_76.x, _76.y2]]);
 try {
-var _74 = new ActionDescriptor(), _75 = new ActionReference();
-_74.putClass(cTID('Nw  '), cTID('Chnl'));
-_75.putEnumerated(cTID('Chnl'), cTID('Chnl'), cTID('Msk '));
-_74.putReference(cTID('At  '), _75);
-_74.putEnumerated(cTID('Usng'), cTID('UsrM'), cTID('RvlS'));
-executeAction(cTID('Mk  '), _74, DialogModes.NO);
-} finally { try { _71.selection.deselect(); } catch (e) {} }
+var _77 = new ActionDescriptor(), _78 = new ActionReference();
+_77.putClass(cTID('Nw  '), cTID('Chnl'));
+_78.putEnumerated(cTID('Chnl'), cTID('Chnl'), cTID('Msk '));
+_77.putReference(cTID('At  '), _78);
+_77.putEnumerated(cTID('Usng'), cTID('UsrM'), cTID('RvlS'));
+executeAction(cTID('Mk  '), _77, DialogModes.NO);
+} finally { try { _74.selection.deselect(); } catch (e) {} }
 }
-function nomeDoArquivo(_76) { return semExtensao(decodeURI(new File(_76).name)); }
-function colocar(_77, _78, _79, _7a, _7b, _7c) {
-var _7d, _7e, _7f = px(_77.width), _7g = px(_77.height);
-if (_7a === 'conteudo') {
-if (!_79 || tipoCamada(_79) !== 'smart') { throw new Error('O modo "conteudo" só funciona numa camada Smart Object.'); }
-selecionar(_79);
-var _7h = new ActionDescriptor();
-_7h.putPath(cTID('null'), new File(_78));
-executeAction(sTID('placedLayerReplaceContents'), _7h, DialogModes.NO);
-_7e = _77.activeLayer;
-_7d = caixa(_7e);
-return { camada: _7e.name, id: idDe(_7e), modo: _7a, caixa: { x: Math.round(_7d.x), y: Math.round(_7d.y), l: Math.round(_7d.l), a: Math.round(_7d.a) } };
+function nomeDoArquivo(_79) { return semExtensao(decodeURI(new File(_79).name)); }
+function colocar(_7a, _7b, _7c, _7d, _7e, _7f) {
+var _7g, _7h, _7i = px(_7a.width), _7j = px(_7a.height);
+if (_7d === 'conteudo') {
+if (!_7c || tipoCamada(_7c) !== 'smart') { throw new Error('O modo "conteudo" só funciona numa camada Smart Object.'); }
+selecionar(_7c);
+var _7k = new ActionDescriptor();
+_7k.putPath(cTID('null'), new File(_7b));
+executeAction(sTID('placedLayerReplaceContents'), _7k, DialogModes.NO);
+_7h = _7a.activeLayer;
+_7g = caixa(_7h);
+return { camada: _7h.name, id: idDe(_7h), modo: _7d, caixa: { x: Math.round(_7g.x), y: Math.round(_7g.y), l: Math.round(_7g.l), a: Math.round(_7g.a) } };
 }
-if (_79 && _7a === 'recorte') {
-var _7i = false; try { _7i = _79.isBackgroundLayer; } catch (eB) {}
-if (_7i || _79.typename === 'LayerSet') { throw new Error('Não dá para recortar dentro de "' + _79.name + '" (é ' + (_7i ? 'o Fundo travado' : 'um grupo') + '). Use o modo "substituir" ou mire a forma/foto da moldura.'); }
+if (_7c && _7d === 'recorte') {
+var _7l = false; try { _7l = _7c.isBackgroundLayer; } catch (eB) {}
+if (_7l || _7c.typename === 'LayerSet') { throw new Error('Não dá para recortar dentro de "' + _7c.name + '" (é ' + (_7l ? 'o Fundo travado' : 'um grupo') + '). Use o modo "substituir" ou mire a forma/foto da moldura.'); }
 }
-if (_79 && _7a !== 'novo') {
-_7d = caixaNaTela(_79, _77);
-if (!_7d) { throw new Error('A camada alvo "' + _79.name + '" está vazia ou fora da tela.'); }
-selecionar(_79);
+if (_7c && _7d !== 'novo') {
+_7g = caixaNaTela(_7c, _7a);
+if (!_7g) { throw new Error('A camada alvo "' + _7c.name + '" está vazia ou fora da tela.'); }
+selecionar(_7c);
 } else {
-_7d = { x: 0, y: 0, x2: _7f, y2: _7g, l: _7f, a: _7g };
-try { selecionar(_77.layers[0]); } catch (e0) {}
+_7g = { x: 0, y: 0, x2: _7i, y2: _7j, l: _7i, a: _7j };
+try { selecionar(_7a.layers[0]); } catch (e0) {}
 }
-_7e = colocarArquivo(_78);
-if (_79 && _7a !== 'novo') { try { _7e.move(_79, ElementPlacement.PLACEBEFORE); } catch (eM) {} }
-else { try { _7e.move(_77, ElementPlacement.PLACEATBEGINNING); } catch (eM2) {} }
-encaixar(_7e, _7d.x, _7d.y, _7d.l, _7d.a, _7b === 'caber' ? 'caber' : 'cobrir');
-if (_7a === 'recorte' && _79) { _7e.grouped = true; }
+_7h = colocarArquivo(_7b);
+if (_7c && _7d !== 'novo') { try { _7h.move(_7c, ElementPlacement.PLACEBEFORE); } catch (eM) {} }
+else { try { _7h.move(_7a, ElementPlacement.PLACEATBEGINNING); } catch (eM2) {} }
+encaixar(_7h, _7g.x, _7g.y, _7g.l, _7g.a, _7e === 'caber' ? 'caber' : 'cobrir');
+if (_7d === 'recorte' && _7c) { _7h.grouped = true; }
 else {
-var _7j = false; try { _7j = _79 && _79.typename === 'ArtLayer' && _79.grouped; } catch (eR) {}
-if (_7j && _7a !== 'novo') { try { _7e.grouped = true; } catch (eG) {} }
-if (_79 && _7a !== 'novo' && _7b !== 'caber') { try { mascararNaCaixa(_77, _7e, _7d); } catch (eK) {} }
+var _7m = false; try { _7m = _7c && _7c.typename === 'ArtLayer' && _7c.grouped; } catch (eR) {}
+if (_7m && _7d !== 'novo') { try { _7h.grouped = true; } catch (eG) {} }
+if (_7c && _7d !== 'novo' && _7e !== 'caber') { try { mascararNaCaixa(_7a, _7h, _7g); } catch (eK) {} }
 }
-if (_7a === 'substituir' && _79) { try { _79.visible = false; } catch (eV) {} }
-_7e.name = _7c || ('Arcano · ' + nomeDoArquivo(_78));
-var _7k = caixa(_7e);
-return { camada: _7e.name, id: idDe(_7e), modo: _7a, original: _79 ? _79.name : null, originalDesligada: _7a === 'substituir' && !!_79, caixa: { x: Math.round(_7k.x), y: Math.round(_7k.y), l: Math.round(_7k.l), a: Math.round(_7k.a) } };
+if (_7d === 'substituir' && _7c) { try { _7c.visible = false; } catch (eV) {} }
+_7h.name = _7f || ('Arcano · ' + nomeDoArquivo(_7b));
+var _7n = caixa(_7h);
+return { camada: _7h.name, id: idDe(_7h), modo: _7d, original: _7c ? _7c.name : null, originalDesligada: _7d === 'substituir' && !!_7c, caixa: { x: Math.round(_7n.x), y: Math.round(_7n.y), l: Math.round(_7n.l), a: Math.round(_7n.a) } };
 }
-am.colocarImagem = function (_7l, _7m, _7n, _7o, _7p) {
-var _7q = docAtivo();
-_7n = /^(substituir|acima|recorte|conteudo|novo)$/.test(_7n) ? _7n : 'substituir';
-var _7r = _7m ? camada(_7m, _7q) : null;
-if (!_7r && (_7n === 'conteudo' || _7n === 'recorte')) { throw new Error('Diga qual camada (id ou nome) para o modo "' + _7n + '".'); }
-return historico('imagem ' + nomeDoArquivo(_7l), function () { return colocar(_7q, _7l, _7r, _7r ? _7n : 'novo', _7o, _7p); });
+am.colocarImagem = function (_7o, _7p, _7q, _7r, _7s) {
+var _7t = docAtivo();
+_7q = /^(substituir|acima|recorte|conteudo|novo)$/.test(_7q) ? _7q : 'substituir';
+var _7u = _7p ? camada(_7p, _7t) : null;
+if (!_7u && (_7q === 'conteudo' || _7q === 'recorte')) { throw new Error('Diga qual camada (id ou nome) para o modo "' + _7q + '".'); }
+return historico('imagem ' + nomeDoArquivo(_7o), function () { return colocar(_7t, _7o, _7u, _7u ? _7q : 'novo', _7r, _7s); });
 };
-am.abrirArquivo = function (_7s) {
-var _7t = new File(_7s);
-if (!_7t.exists) { throw new Error('Arquivo não encontrado: ' + _7s); }
-var _7u = app.open(_7t), _7v = { documento: _7u.name, id: idDe(_7u), largura: Math.round(px(_7u.width)), altura: Math.round(px(_7u.height)), camadas: 0 };
-try { _7v.camadas = todas(_7u).length; } catch (e) {}
+am.abrirArquivo = function (_7v) {
+var _7w = new File(_7v);
+if (!_7w.exists) { throw new Error('Arquivo não encontrado: ' + _7v); }
+var _7x = app.open(_7w), _7y = { documento: _7x.name, id: idDe(_7x), largura: Math.round(px(_7x.width)), altura: Math.round(px(_7x.height)), camadas: 0 };
+try { _7y.camadas = todas(_7x).length; } catch (e) {}
 try {
-var _7w = listaFontes(), _7x = fontesDoDocumento(_7u), _7y = [], _7z;
-for (_7z = 0; _7z < _7x.length; _7z++) { if (!_7w.ps[_7x[_7z]]) { _7y.push(_7x[_7z]); } }
-_7v.fontesFaltando = _7y;
+var _7z = listaFontes(), _80 = fontesDoDocumento(_7x), _81 = [], _82;
+for (_82 = 0; _82 < _80.length; _82++) { if (!_7z.ps[_80[_82]]) { _81.push(_80[_82]); } }
+_7y.fontesFaltando = _81;
 } catch (e2) {}
-return _7v;
+return _7y;
 };
-function infoIA(_80, _81) {
-var _82 = { comp: _80.name, compId: idDe(_80), largura: Math.round(px(_80.width)), altura: Math.round(px(_80.height)), tempo: 0, duracao: 0, projeto: caminhoDoc(_80), camada: null };
-if (_81) {
-var _83 = null;
-try { _83 = caixaNaTela(_81, _80); } catch (e) {}
-_82.camada = { indice: idDe(_81), nome: _81.name, tipo: tipoCamada(_81), temFonte: temImagem(_81) && !!_83, arquivo: null, largura: _83 ? _83.l : 0, altura: _83 ? _83.a : 0 };
+function infoIA(_83, _84) {
+var _85 = { comp: _83.name, compId: idDe(_83), largura: Math.round(px(_83.width)), altura: Math.round(px(_83.height)), tempo: 0, duracao: 0, projeto: caminhoDoc(_83), camada: null };
+if (_84) {
+var _86 = null;
+try { _86 = caixaNaTela(_84, _83); } catch (e) {}
+_85.camada = { indice: idDe(_84), nome: _84.name, tipo: tipoCamada(_84), temFonte: temImagem(_84) && !!_86, arquivo: null, largura: _86 ? _86.l : 0, altura: _86 ? _86.a : 0 };
 }
-return _82;
+return _85;
 }
 am.camadaIA = function () {
-var _84 = docAtivo(), _85 = null;
-try { _85 = _84.activeLayer; } catch (e) { _85 = null; }
-return infoIA(_84, _85);
+var _87 = docAtivo(), _88 = null;
+try { _88 = _87.activeLayer; } catch (e) { _88 = null; }
+return infoIA(_87, _88);
 };
-am.camadaIAAlvo = function (_86, _87) {
-var _88 = _86 ? docPorId(_86) : docAtivo(), _89 = null;
-if (_87 !== undefined && _87 !== null && _87 !== '') { _89 = camada(_87, _88); }
-else { try { _89 = _88.activeLayer; } catch (e) { _89 = null; } }
-return infoIA(_88, _89);
+am.camadaIAAlvo = function (_89, _8a) {
+var _8b = _89 ? docPorId(_89) : docAtivo(), _8c = null;
+if (_8a !== undefined && _8a !== null && _8a !== '') { _8c = camada(_8a, _8b); }
+else { try { _8c = _8b.activeLayer; } catch (e) { _8c = null; } }
+return infoIA(_8b, _8c);
 };
-am.exportarImagemIA = function (_8a, _8b, _8c, _8d) {
-var _8e = docPorId(_8a), _8f = null, _8g = null, _8h = new File(_8d), _8i, _8j;
-try { _8f = app.activeDocument; } catch (e0) {}
-if (_8h.exists) { _8h.remove(); }
+am.exportarImagemIA = function (_8d, _8e, _8f, _8g) {
+var _8h = docPorId(_8d), _8i = null, _8j = null, _8k = new File(_8g), _8l, _8m;
+try { _8i = app.activeDocument; } catch (e0) {}
+if (_8k.exists) { _8k.remove(); }
 try {
-if (_8c === 'frame') { _8g = copiaAchatada(_8e, '__arcano_ia'); }
+if (_8f === 'frame') { _8j = copiaAchatada(_8h, '__arcano_ia'); }
 else {
-var _8k = camada(_8b, _8e);
-if (!temImagem(_8k)) { throw new Error('A camada "' + _8k.name + '" não tem imagem própria (texto ou ajuste). Use origem "documento".'); }
-_8g = copiaDaCamada(_8e, _8k).doc;
+var _8n = camada(_8e, _8h);
+if (!temImagem(_8n)) { throw new Error('A camada "' + _8n.name + '" não tem imagem própria (texto ou ajuste). Use origem "documento".'); }
+_8j = copiaDaCamada(_8h, _8n).doc;
 }
-paraRGB8(_8g); reduzir(_8g, 2560); salvarPNG(_8g, _8d);
-_8i = Math.round(px(_8g.width)); _8j = Math.round(px(_8g.height));
+paraRGB8(_8j); reduzir(_8j, 2560); salvarPNG(_8j, _8g);
+_8l = Math.round(px(_8j.width)); _8m = Math.round(px(_8j.height));
 } finally {
-if (_8g) { fechar(_8g); }
-try { ativar(_8f || _8e); } catch (e1) {}
+if (_8j) { fechar(_8j); }
+try { ativar(_8i || _8h); } catch (e1) {}
 }
-return { tmpId: null, largura: _8i, altura: _8j };
+return { tmpId: null, largura: _8l, altura: _8m };
 };
 am.removerTempIA = function () { return true; };
-function definirPincelDeImagem(_8l, _8m) {
-var _8n = null; try { _8n = app.activeDocument; } catch (e0) {}
-var _8o = app.open(_8l), _8p = new SolidColor(), _8q = new SolidColor();
-_8p.rgb.red = 0; _8p.rgb.green = 0; _8p.rgb.blue = 0; _8q.rgb.red = 255; _8q.rgb.green = 255; _8q.rgb.blue = 255;
+function definirPincelDeImagem(_8o, _8p) {
+var _8q = null; try { _8q = app.activeDocument; } catch (e0) {}
+var _8r = app.open(_8o), _8s = new SolidColor(), _8t = new SolidColor();
+_8s.rgb.red = 0; _8s.rgb.green = 0; _8s.rgb.blue = 0; _8t.rgb.red = 255; _8t.rgb.green = 255; _8t.rgb.blue = 255;
 try {
-if (_8o.mode !== DocumentMode.RGB) { _8o.changeMode(ChangeMode.RGB); }
-var _8r = Math.max(px(_8o.width), px(_8o.height));
-if (_8r > 2500) { _8o.resizeImage(UnitValue(px(_8o.width) * 2500 / _8r, 'px'), UnitValue(px(_8o.height) * 2500 / _8r, 'px'), null, ResampleMethod.BICUBIC); }
-var _8s = _8o.activeLayer;
-if (!_8s.isBackgroundLayer) {
-_8o.activeLayer = _8s;
+if (_8r.mode !== DocumentMode.RGB) { _8r.changeMode(ChangeMode.RGB); }
+var _8u = Math.max(px(_8r.width), px(_8r.height));
+if (_8u > 2500) { _8r.resizeImage(UnitValue(px(_8r.width) * 2500 / _8u, 'px'), UnitValue(px(_8r.height) * 2500 / _8u, 'px'), null, ResampleMethod.BICUBIC); }
+var _8v = _8r.activeLayer;
+if (!_8v.isBackgroundLayer) {
+_8r.activeLayer = _8v;
 selecionarTransparencia();
-var _8t = _8o.artLayers.add();
-_8o.selection.fill(_8p);
-_8o.selection.deselect();
-_8s.visible = false;
-var _8u = _8o.artLayers.add();
-_8u.move(_8t, ElementPlacement.PLACEAFTER);
-_8o.activeLayer = _8u; _8o.selection.selectAll(); _8o.selection.fill(_8q); _8o.selection.deselect();
-_8s.remove();
+var _8w = _8r.artLayers.add();
+_8r.selection.fill(_8s);
+_8r.selection.deselect();
+_8v.visible = false;
+var _8x = _8r.artLayers.add();
+_8x.move(_8w, ElementPlacement.PLACEAFTER);
+_8r.activeLayer = _8x; _8r.selection.selectAll(); _8r.selection.fill(_8t); _8r.selection.deselect();
+_8v.remove();
 }
-_8o.flatten();
-_8o.selection.selectAll();
-var _8v = new ActionDescriptor(), _8w = new ActionReference(), _8x = new ActionReference();
-_8w.putClass(cTID('Brsh')); _8v.putReference(cTID('null'), _8w);
-_8v.putString(cTID('Nm  '), _8m);
-_8x.putProperty(cTID('Prpr'), sTID('selection')); _8x.putEnumerated(cTID('Dcmn'), cTID('Ordn'), cTID('Trgt'));
-_8v.putReference(cTID('Usng'), _8x);
-executeAction(cTID('Mk  '), _8v, DialogModes.NO);
+_8r.flatten();
+_8r.selection.selectAll();
+var _8y = new ActionDescriptor(), _8z = new ActionReference(), _90 = new ActionReference();
+_8z.putClass(cTID('Brsh')); _8y.putReference(cTID('null'), _8z);
+_8y.putString(cTID('Nm  '), _8p);
+_90.putProperty(cTID('Prpr'), sTID('selection')); _90.putEnumerated(cTID('Dcmn'), cTID('Ordn'), cTID('Trgt'));
+_8y.putReference(cTID('Usng'), _90);
+executeAction(cTID('Mk  '), _8y, DialogModes.NO);
 } finally {
-try { _8o.close(SaveOptions.DONOTSAVECHANGES); } catch (eC) {}
-try { if (_8n) { app.activeDocument = _8n; } } catch (eA) {}
+try { _8r.close(SaveOptions.DONOTSAVECHANGES); } catch (eC) {}
+try { if (_8q) { app.activeDocument = _8q; } } catch (eA) {}
 }
-return { tipo: 'pincel', nome: _8m };
+return { tipo: 'pincel', nome: _8p };
 }
-am.usarBibliotecaPS = function (_8y, _8z, _90) {
-var _91 = new File(_8y);
-if (!_91.exists) { throw new Error('Arquivo não encontrado: ' + _8y); }
-var _92 = String((/\.([a-z0-9]+)$/i.exec(_8y) || ['', ''])[1]).toLowerCase();
-if (/^(abr|pat|asl|grd|atn|aco|csh)$/.test(_92)) { app.load(_91); return { tipo: 'preset', ext: _92 }; }
-if (_90 && /^(png|jpe?g|webp|psd)$/.test(_92)) { return definirPincelDeImagem(_91, _8z || nomeDoArquivo(_8y)); }
-var _93 = null;
-try { _93 = app.activeDocument; } catch (e) { _93 = null; }
-if (!_93) { var _94 = app.open(_91); return { tipo: 'aberto', documento: _94.name }; }
-return historico('biblioteca ' + _8z, function () {
-var _95 = colocar(_93, _8y, null, 'novo', 'caber', _8z || nomeDoArquivo(_8y));
-_95.tipo = 'colocado';
-return _95;
+am.usarBibliotecaPS = function (_91, _92, _93) {
+var _94 = new File(_91);
+if (!_94.exists) { throw new Error('Arquivo não encontrado: ' + _91); }
+var _95 = String((/\.([a-z0-9]+)$/i.exec(_91) || ['', ''])[1]).toLowerCase();
+if (/^(abr|pat|asl|grd|atn|aco|csh)$/.test(_95)) { app.load(_94); return { tipo: 'preset', ext: _95 }; }
+if (_93 && /^(png|jpe?g|webp|psd)$/.test(_95)) { return definirPincelDeImagem(_94, _92 || nomeDoArquivo(_91)); }
+var _96 = null;
+try { _96 = app.activeDocument; } catch (e) { _96 = null; }
+if (!_96) { var _97 = app.open(_94); return { tipo: 'aberto', documento: _97.name }; }
+return historico('biblioteca ' + _92, function () {
+var _98 = colocar(_96, _91, null, 'novo', 'caber', _92 || nomeDoArquivo(_91));
+_98.tipo = 'colocado';
+return _98;
 });
 };
 function selecionarTransparencia() {
-var _96 = new ActionDescriptor(), _97 = new ActionReference(), _98 = new ActionReference();
-_97.putProperty(cTID('Chnl'), cTID('fsel')); _96.putReference(cTID('null'), _97);
-_98.putEnumerated(cTID('Chnl'), cTID('Chnl'), cTID('Trsp')); _96.putReference(cTID('T   '), _98);
-executeAction(cTID('setd'), _96, DialogModes.NO);
+var _99 = new ActionDescriptor(), _9a = new ActionReference(), _9b = new ActionReference();
+_9a.putProperty(cTID('Chnl'), cTID('fsel')); _99.putReference(cTID('null'), _9a);
+_9b.putEnumerated(cTID('Chnl'), cTID('Chnl'), cTID('Trsp')); _99.putReference(cTID('T   '), _9b);
+executeAction(cTID('setd'), _99, DialogModes.NO);
 }
-am.exportarParaUpscale = function (_99, _9a, _9b, _9c) {
-var _9d = docPorId(_99), _9e = null, _9f = null, _9g = new File(_9b), _9h, _9i, _9j, _9k = false;
-try { _9e = app.activeDocument; } catch (e0) {}
-if (_9g.exists) { _9g.remove(); }
+am.exportarParaUpscale = function (_9c, _9d, _9e, _9f) {
+var _9g = docPorId(_9c), _9h = null, _9i = null, _9j = new File(_9e), _9k, _9l, _9m, _9n = false;
+try { _9h = app.activeDocument; } catch (e0) {}
+if (_9j.exists) { _9j.remove(); }
 try {
-_9j = camada(_9a, _9d);
-if (!temImagem(_9j)) { throw new Error('A camada "' + _9j.name + '" não tem imagem (texto ou ajuste). Selecione a foto ou imagem.'); }
-_9f = copiaDaCamada(_9d, _9j).doc;
+_9m = camada(_9d, _9g);
+if (!temImagem(_9m)) { throw new Error('A camada "' + _9m.name + '" não tem imagem (texto ou ajuste). Selecione a foto ou imagem.'); }
+_9i = copiaDaCamada(_9g, _9m).doc;
 try {
 selecionarTransparencia();
-var _9l = _9f.selection.bounds, _9m = px(_9f.width), _9n = px(_9f.height);
-_9k = !(_9f.selection.solid && px(_9l[0]) <= 0 && px(_9l[1]) <= 0 && px(_9l[2]) >= _9m && px(_9l[3]) >= _9n);
-} catch (eT) { _9k = false; }
-try { _9f.selection.deselect(); } catch (eD) {}
-if (_9c === 'site') { _9c = Math.max(px(_9f.width), px(_9f.height)) > 2000 ? 1536 : 0; }
-paraRGB8(_9f); if (_9c !== 0) { reduzir(_9f, _9c || 1024); }
-try { _9f.flatten(); } catch (eF) {}
-salvarJPG(_9f, _9b, 11);
-_9h = Math.round(px(_9f.width)); _9i = Math.round(px(_9f.height));
+var _9o = _9i.selection.bounds, _9p = px(_9i.width), _9q = px(_9i.height);
+_9n = !(_9i.selection.solid && px(_9o[0]) <= 0 && px(_9o[1]) <= 0 && px(_9o[2]) >= _9p && px(_9o[3]) >= _9q);
+} catch (eT) { _9n = false; }
+try { _9i.selection.deselect(); } catch (eD) {}
+if (_9f === 'site') { _9f = Math.max(px(_9i.width), px(_9i.height)) > 2000 ? 1536 : 0; }
+paraRGB8(_9i); if (_9f !== 0) { reduzir(_9i, _9f || 1024); }
+try { _9i.flatten(); } catch (eF) {}
+salvarJPG(_9i, _9e, 11);
+_9k = Math.round(px(_9i.width)); _9l = Math.round(px(_9i.height));
 } finally {
-if (_9f) { fechar(_9f); }
-try { ativar(_9e || _9d); } catch (e1) {}
+if (_9i) { fechar(_9i); }
+try { ativar(_9h || _9g); } catch (e1) {}
 }
-return { largura: _9h, altura: _9i, camada: _9j.name, id: idDe(_9j), transparente: _9k };
+return { largura: _9k, altura: _9l, camada: _9m.name, id: idDe(_9m), transparente: _9n };
 };
-am.colocarResultadoIA = function (_9o, _9p, _9q, _9r) {
-var _9s = docPorId(_9o), _9t = camada(_9p, _9s);
-ativar(_9s);
-return historico(_9r, function () { return colocar(_9s, _9q, _9t, 'substituir', 'caber', _9r); });
+am.colocarResultadoIA = function (_9r, _9s, _9t, _9u) {
+var _9v = docPorId(_9r), _9w = camada(_9s, _9v);
+ativar(_9v);
+return historico(_9u, function () { return colocar(_9v, _9t, _9w, 'substituir', 'caber', _9u); });
 };
-am.colocarUpscale = function (_9u, _9v, _9w, _9x, _9y) {
-var _9z = docPorId(_9u), _a0 = camada(_9v, _9z);
-ativar(_9z);
+am.colocarUpscale = function (_9x, _9y, _9z, _a0, _a1) {
+var _a2 = docPorId(_9x), _a3 = camada(_9y, _a2);
+ativar(_a2);
 return historico('Upscale Arcano', function () {
-var _a1 = colocar(_9z, _9w, _a0, 'substituir', 'cobrir', _9x), _a2 = camada(_a1.id, _9z);
-_a1.mascara = 'caixa';
-if (_9y) {
+var _a4 = colocar(_a2, _9z, _a3, 'substituir', 'cobrir', _a0), _a5 = camada(_a4.id, _a2);
+_a4.mascara = 'caixa';
+if (_a1) {
 try {
-selecionar(_a2);
+selecionar(_a5);
 try {
-var _a3 = new ActionDescriptor(), _a4 = new ActionReference();
-_a4.putEnumerated(cTID('Chnl'), cTID('Chnl'), cTID('Msk ')); _a3.putReference(cTID('null'), _a4);
-executeAction(cTID('Dlt '), _a3, DialogModes.NO);
+var _a6 = new ActionDescriptor(), _a7 = new ActionReference();
+_a7.putEnumerated(cTID('Chnl'), cTID('Chnl'), cTID('Msk ')); _a6.putReference(cTID('null'), _a7);
+executeAction(cTID('Dlt '), _a6, DialogModes.NO);
 } catch (eSem) {}
-selecionar(_a0); selecionarTransparencia(); selecionar(_a2);
-var _a5 = new ActionDescriptor(), _a6 = new ActionReference();
-_a5.putClass(cTID('Nw  '), cTID('Chnl'));
-_a6.putEnumerated(cTID('Chnl'), cTID('Chnl'), cTID('Msk '));
-_a5.putReference(cTID('At  '), _a6);
-_a5.putEnumerated(cTID('Usng'), cTID('UsrM'), cTID('RvlS'));
-executeAction(cTID('Mk  '), _a5, DialogModes.NO);
-_a1.mascara = 'recorte';
-} catch (eM) { _a1.mascara = 'caixa'; }
-try { _9z.selection.deselect(); } catch (eDs) {}
-try { selecionar(_a2); } catch (eS) {}
+selecionar(_a3); selecionarTransparencia(); selecionar(_a5);
+var _a8 = new ActionDescriptor(), _a9 = new ActionReference();
+_a8.putClass(cTID('Nw  '), cTID('Chnl'));
+_a9.putEnumerated(cTID('Chnl'), cTID('Chnl'), cTID('Msk '));
+_a8.putReference(cTID('At  '), _a9);
+_a8.putEnumerated(cTID('Usng'), cTID('UsrM'), cTID('RvlS'));
+executeAction(cTID('Mk  '), _a8, DialogModes.NO);
+_a4.mascara = 'recorte';
+} catch (eM) { _a4.mascara = 'caixa'; }
+try { _a2.selection.deselect(); } catch (eDs) {}
+try { selecionar(_a5); } catch (eS) {}
 }
-return _a1;
+return _a4;
 });
 };
-am.importarImagemIA = function (_a7, _a8, _a9, _aa, _ab) {
-var _ac = docPorId(_a7), _ad = null;
-ativar(_ac);
-if (_a8 !== null && _a8 !== undefined && _a8 !== '') { try { _ad = camada(_a8, _ac); } catch (e) { _ad = null; } }
-if (!_ad && _a9) { try { _ad = camada(_a9, _ac); } catch (e2) { _ad = null; } }
-var _ae = historico('imagem da IA', function () {
-return _ad ? colocar(_ac, _aa, _ad, 'acima', 'cobrir', _ab) : colocar(_ac, _aa, null, 'novo', 'caber', _ab);
+am.importarImagemIA = function (_aa, _ab, _ac, _ad, _ae) {
+var _af = docPorId(_aa), _ag = null;
+ativar(_af);
+if (_ab !== null && _ab !== undefined && _ab !== '') { try { _ag = camada(_ab, _af); } catch (e) { _ag = null; } }
+if (!_ag && _ac) { try { _ag = camada(_ac, _af); } catch (e2) { _ag = null; } }
+var _ah = historico('imagem da IA', function () {
+return _ag ? colocar(_af, _ad, _ag, 'acima', 'cobrir', _ae) : colocar(_af, _ad, null, 'novo', 'caber', _ae);
 });
-var _af = caixa(_ac.activeLayer);
-return { camada: _ae.camada, id: _ae.id, indice: _ae.id, comp: _ac.name, largura: Math.round(_af.l), altura: Math.round(_af.a), original: _ad ? _ad.name : null };
+var _ai = caixa(_af.activeLayer);
+return { camada: _ah.camada, id: _ah.id, indice: _ah.id, comp: _af.name, largura: Math.round(_ai.l), altura: Math.round(_ai.a), original: _ag ? _ag.name : null };
 };
-am.importarWeb = function (_ag, _ah, _ai) {
-if (!_ai) { return {}; }
-if (/\.(mp4|mov|webm|m4v|avi)$/i.test(_ag)) { throw new Error('Vídeo não vai para o documento do Photoshop: só imagens.'); }
-var _aj = docAtivo();
+am.importarWeb = function (_aj, _ak, _al) {
+if (!_al) { return {}; }
+if (/\.(mp4|mov|webm|m4v|avi)$/i.test(_aj)) { throw new Error('Vídeo não vai para o documento do Photoshop: só imagens.'); }
+var _am = docAtivo();
 return historico('imagem da internet', function () {
-var _ak = px(_aj.width), _al = px(_aj.height);
-try { selecionar(_aj.layers[0]); } catch (e0) {}
-var _am = colocarArquivo(_ag);
-try { _am.move(_aj, ElementPlacement.PLACEATBEGINNING); } catch (eM) {}
-encaixar(_am, _ak * 0.1, _al * 0.1, _ak * 0.8, _al * 0.8, 'caber');
-_am.name = 'Web · ' + nomeDoArquivo(_ag);
-var _an = caixa(_am);
-return { camada: _am.name, id: idDe(_am), documento: _aj.name, caixa: { x: Math.round(_an.x), y: Math.round(_an.y), l: Math.round(_an.l), a: Math.round(_an.a) } };
+var _an = px(_am.width), _ao = px(_am.height);
+try { selecionar(_am.layers[0]); } catch (e0) {}
+var _ap = colocarArquivo(_aj);
+try { _ap.move(_am, ElementPlacement.PLACEATBEGINNING); } catch (eM) {}
+encaixar(_ap, _an * 0.1, _ao * 0.1, _an * 0.8, _ao * 0.8, 'caber');
+_ap.name = 'Web · ' + nomeDoArquivo(_aj);
+var _aq = caixa(_ap);
+return { camada: _ap.name, id: idDe(_ap), documento: _am.name, caixa: { x: Math.round(_aq.x), y: Math.round(_aq.y), l: Math.round(_aq.l), a: Math.round(_aq.a) } };
 });
 };
-am.exportarParaSeparar = function (_ao, _ap, _aq) {
-var _ar = docPorId(_ao), _as = null, _at = null, _au = new File(_aq), _av, _aw, _ax, _ay, _az;
-try { _as = app.activeDocument; } catch (e0) {}
-if (_au.exists) { _au.remove(); }
+am.exportarParaSeparar = function (_ar, _as, _at) {
+var _au = docPorId(_ar), _av = null, _aw = null, _ax = new File(_at), _ay, _az, _b0, _b1, _b2;
+try { _av = app.activeDocument; } catch (e0) {}
+if (_ax.exists) { _ax.remove(); }
 try {
-_av = camada(_ap, _ar);
-if (!temImagem(_av)) { throw new Error('A camada "' + _av.name + '" não tem imagem própria (texto ou ajuste). Selecione uma foto, arte, smart object ou grupo.'); }
-_aw = copiaDaCamada(_ar, _av);
-_at = _aw.doc;
-paraRGB8(_at); reduzir(_at, 2560);
-_ax = px(_at.width); _ay = px(_at.height);
-if (_ax * _ay < 262144) {
-_az = Math.sqrt(262144 / (_ax * _ay)) * 1.02;
-_at.resizeImage(new UnitValue(Math.ceil(_ax * _az), 'px'), new UnitValue(Math.ceil(_ay * _az), 'px'), undefined, ResampleMethod.BICUBIC);
+_ay = camada(_as, _au);
+if (!temImagem(_ay)) { throw new Error('A camada "' + _ay.name + '" não tem imagem própria (texto ou ajuste). Selecione uma foto, arte, smart object ou grupo.'); }
+_az = copiaDaCamada(_au, _ay);
+_aw = _az.doc;
+paraRGB8(_aw); reduzir(_aw, 2560);
+_b0 = px(_aw.width); _b1 = px(_aw.height);
+if (_b0 * _b1 < 262144) {
+_b2 = Math.sqrt(262144 / (_b0 * _b1)) * 1.02;
+_aw.resizeImage(new UnitValue(Math.ceil(_b0 * _b2), 'px'), new UnitValue(Math.ceil(_b1 * _b2), 'px'), undefined, ResampleMethod.BICUBIC);
 }
-salvarPNG(_at, _aq);
-_ax = Math.round(px(_at.width)); _ay = Math.round(px(_at.height));
+salvarPNG(_aw, _at);
+_b0 = Math.round(px(_aw.width)); _b1 = Math.round(px(_aw.height));
 } finally {
-if (_at) { fechar(_at); }
-try { ativar(_as || _ar); } catch (e1) {}
+if (_aw) { fechar(_aw); }
+try { ativar(_av || _au); } catch (e1) {}
 }
-return { largura: _ax, altura: _ay, camada: _av.name, id: idDe(_av), documento: _ar.name, documentoId: idDe(_ar), projeto: caminhoDoc(_ar), caixa: { x: _aw.caixa.x, y: _aw.caixa.y, l: _aw.caixa.l, a: _aw.caixa.a } };
+return { largura: _b0, altura: _b1, camada: _ay.name, id: idDe(_ay), documento: _au.name, documentoId: idDe(_au), projeto: caminhoDoc(_au), caixa: { x: _az.caixa.x, y: _az.caixa.y, l: _az.caixa.l, a: _az.caixa.a } };
 };
-am.montarCamadas = function (_b0, _b1, _b2, _b3) {
-var _b4 = docPorId(_b0);
-ativar(_b4);
-var _b5 = null;
-if (_b1 !== null && _b1 !== undefined && _b1 !== '') { try { _b5 = camada('id:' + _b1, _b4); } catch (eC) { _b5 = null; } }
+am.montarCamadas = function (_b3, _b4, _b5, _b6) {
+var _b7 = docPorId(_b3);
+ativar(_b7);
+var _b8 = null;
+if (_b4 !== null && _b4 !== undefined && _b4 !== '') { try { _b8 = camada('id:' + _b4, _b7); } catch (eC) { _b8 = null; } }
 return historico('separar em camadas', function () {
-var _b6, _b7, _b8, _b9, _ba = [];
-if (_b5) { selecionar(_b5); } else { try { selecionar(_b4.layers[0]); } catch (eT) {} }
-_b6 = _b4.layerSets.add();
-_b6.name = String(_b3 || 'Camadas').slice(0, 100);
-if (_b5) { try { _b6.move(_b5, ElementPlacement.PLACEBEFORE); } catch (eG) {} }
-else { try { _b6.move(_b4, ElementPlacement.PLACEATBEGINNING); } catch (eG2) {} }
-for (_b7 = 0; _b7 < _b2.length; _b7++) {
-_b8 = _b2[_b7];
-try { selecionar(_b6.layers.length ? _b6.layers[0] : _b6); } catch (eS) {}
-_b9 = colocarArquivo(_b8.arquivo);
-if (_b6.layers.length && idDe(_b6.layers[0]) !== idDe(_b9)) { try { _b9.move(_b6.layers[0], ElementPlacement.PLACEBEFORE); } catch (eM) {} }
-else if (!_b6.layers.length || idDe(_b9.parent) !== idDe(_b6)) { try { _b9.move(_b6, ElementPlacement.INSIDE); } catch (eM2) { try { _b9.move(_b6, ElementPlacement.PLACEATBEGINNING); } catch (eM3) {} } }
-caixaExata(_b9, Number(_b8.x), Number(_b8.y), Number(_b8.w), Number(_b8.h));
-_b9.name = String(_b8.nome || ('Camada ' + (_b7 + 1))).slice(0, 100);
-_ba.push({ id: idDe(_b9), nome: _b9.name });
+var _b9, _ba, _bb, _bc, _bd = [];
+if (_b8) { selecionar(_b8); } else { try { selecionar(_b7.layers[0]); } catch (eT) {} }
+_b9 = _b7.layerSets.add();
+_b9.name = String(_b6 || 'Camadas').slice(0, 100);
+if (_b8) { try { _b9.move(_b8, ElementPlacement.PLACEBEFORE); } catch (eG) {} }
+else { try { _b9.move(_b7, ElementPlacement.PLACEATBEGINNING); } catch (eG2) {} }
+for (_ba = 0; _ba < _b5.length; _ba++) {
+_bb = _b5[_ba];
+try { selecionar(_b9.layers.length ? _b9.layers[0] : _b9); } catch (eS) {}
+_bc = colocarArquivo(_bb.arquivo);
+if (_b9.layers.length && idDe(_b9.layers[0]) !== idDe(_bc)) { try { _bc.move(_b9.layers[0], ElementPlacement.PLACEBEFORE); } catch (eM) {} }
+else if (!_b9.layers.length || idDe(_bc.parent) !== idDe(_b9)) { try { _bc.move(_b9, ElementPlacement.INSIDE); } catch (eM2) { try { _bc.move(_b9, ElementPlacement.PLACEATBEGINNING); } catch (eM3) {} } }
+caixaExata(_bc, Number(_bb.x), Number(_bb.y), Number(_bb.w), Number(_bb.h));
+_bc.name = String(_bb.nome || ('Camada ' + (_ba + 1))).slice(0, 100);
+_bd.push({ id: idDe(_bc), nome: _bc.name });
 }
-if (_b5) { try { _b5.visible = false; } catch (eV) {} }
-_ba.reverse();
-return { grupo: _b6.name, grupoId: idDe(_b6), documento: _b4.name, original: _b5 ? _b5.name : null, originalId: _b5 ? idDe(_b5) : null, camadas: _ba };
+if (_b8) { try { _b8.visible = false; } catch (eV) {} }
+_bd.reverse();
+return { grupo: _b9.name, grupoId: idDe(_b9), documento: _b7.name, original: _b8 ? _b8.name : null, originalId: _b8 ? idDe(_b8) : null, camadas: _bd };
 });
 };
 am.projetoAtual = function () {
-var _bb = null;
-try { _bb = app.activeDocument; } catch (e) { _bb = null; }
-return { projeto: _bb ? caminhoDoc(_bb) : null, documento: _bb ? _bb.name : null };
+var _be = null;
+try { _be = app.activeDocument; } catch (e) { _be = null; }
+return { projeto: _be ? caminhoDoc(_be) : null, documento: _be ? _be.name : null };
 };
 am.projectInfo = function () {
-var _bc = [], _bd, _be = null;
-for (_bd = 0; _bd < app.documents.length; _bd++) { _bc.push(app.documents[_bd].name); }
-try { _be = app.activeDocument.name; } catch (e) {}
-return { versao: app.version, idioma: (function () { try { return app.locale; } catch (e2) { return '?'; } })(), documentos: _bc, ativo: _be };
+var _bf = [], _bg, _bh = null;
+for (_bg = 0; _bg < app.documents.length; _bg++) { _bf.push(app.documents[_bg].name); }
+try { _bh = app.activeDocument.name; } catch (e) {}
+return { versao: app.version, idioma: (function () { try { return app.locale; } catch (e2) { return '?'; } })(), documentos: _bf, ativo: _bh };
 };
-am.testeEscrita = function (_bf) {
-var _bg = new File(_bf);
-if (!_bg.open('w')) { throw new Error('O Photoshop bloqueou a gravação de arquivos'); }
-_bg.write('ok');
-_bg.close();
-_bg.remove();
+am.testeEscrita = function (_bi) {
+var _bj = new File(_bi);
+if (!_bj.open('w')) { throw new Error('O Photoshop bloqueou a gravação de arquivos'); }
+_bj.write('ok');
+_bj.close();
+_bj.remove();
 return 'OK';
 };
 var SEM_AMBIENTE = { projetoAtual: true, projectInfo: true, testeEscrita: true, pastaDocumentos: true };
 var avisosDesenho = [];
-function avisar(_bh) { var _bi; for (_bi = 0; _bi < avisosDesenho.length; _bi++) { if (avisosDesenho[_bi] === _bh) { return; } } avisosDesenho.push(_bh); }
-am.avisos = function () { var _bj = avisosDesenho; avisosDesenho = []; return _bj; };
-function rgbDe(_bk) { var _bl = am.cor(_bk); return { r: _bl.rgb.red, g: _bl.rgb.green, b: _bl.rgb.blue, c: _bl }; }
-function ptDe(_bm, _bn) { var _bo = 72; try { _bo = _bm.resolution; } catch (e) {} return Number(_bn) * 72 / (_bo || 72); }
-function noTopo(_bp, _bq) {
-if (!_bq) { return _bp; }
-if (_bq.typename === 'Document') { try { _bp.move(_bq, ElementPlacement.PLACEATBEGINNING); } catch (e0) {} return _bp; }
-try { _bp.move(_bq, ElementPlacement.PLACEATBEGINNING); return _bp; } catch (e1) {}
-try { _bp.move(_bq, ElementPlacement.INSIDE); } catch (e2) {}
-return _bp;
+function avisar(_bk) { var _bl; for (_bl = 0; _bl < avisosDesenho.length; _bl++) { if (avisosDesenho[_bl] === _bk) { return; } } avisosDesenho.push(_bk); }
+am.avisos = function () { var _bm = avisosDesenho; avisosDesenho = []; return _bm; };
+function rgbDe(_bn) { var _bo = am.cor(_bn); return { r: _bo.rgb.red, g: _bo.rgb.green, b: _bo.rgb.blue, c: _bo }; }
+function ptDe(_bp, _bq) { var _br = 72; try { _br = _bp.resolution; } catch (e) {} return Number(_bq) * 72 / (_br || 72); }
+function noTopo(_bs, _bt) {
+if (!_bt) { return _bs; }
+if (_bt.typename === 'Document') { try { _bs.move(_bt, ElementPlacement.PLACEATBEGINNING); } catch (e0) {} return _bs; }
+try { _bs.move(_bt, ElementPlacement.PLACEATBEGINNING); return _bs; } catch (e1) {}
+try { _bs.move(_bt, ElementPlacement.INSIDE); } catch (e2) {}
+return _bs;
 }
-function nomear(_br, _bs, _bt) { if (_bs) { _br.name = String(_bs); } if (_bt !== undefined && _bt !== null) { _br.opacity = Number(_bt); } return _br; }
-function ptsRet(_bu, _bv, _bw, _bx) { return [[_bu, _bv], [_bu + _bw, _bv], [_bu + _bw, _bv + _bx], [_bu, _bv + _bx]]; }
-function ptsRetRedondo(_by, _bz, _c0, _c1, _c2) {
-_c2 = Math.max(0, Math.min(Number(_c2) || 0, _c0 / 2, _c1 / 2));
-if (!_c2) { return ptsRet(_by, _bz, _c0, _c1); }
-var _c3 = [], _c4 = 8, _c5 = [[_by + _c0 - _c2, _bz + _c2, -Math.PI / 2], [_by + _c0 - _c2, _bz + _c1 - _c2, 0], [_by + _c2, _bz + _c1 - _c2, Math.PI / 2], [_by + _c2, _bz + _c2, Math.PI]], _c6, _c7, _c8;
-for (_c6 = 0; _c6 < 4; _c6++) { for (_c7 = 0; _c7 <= _c4; _c7++) { _c8 = _c5[_c6][2] + (Math.PI / 2) * _c7 / _c4; _c3.push([_c5[_c6][0] + _c2 * Math.cos(_c8), _c5[_c6][1] + _c2 * Math.sin(_c8)]); } }
-return _c3;
+function nomear(_bu, _bv, _bw) { if (_bv) { _bu.name = String(_bv); } if (_bw !== undefined && _bw !== null) { _bu.opacity = Number(_bw); } return _bu; }
+function ptsRet(_bx, _by, _bz, _c0) { return [[_bx, _by], [_bx + _bz, _by], [_bx + _bz, _by + _c0], [_bx, _by + _c0]]; }
+function ptsRetRedondo(_c1, _c2, _c3, _c4, _c5) {
+_c5 = Math.max(0, Math.min(Number(_c5) || 0, _c3 / 2, _c4 / 2));
+if (!_c5) { return ptsRet(_c1, _c2, _c3, _c4); }
+var _c6 = [], _c7 = 8, _c8 = [[_c1 + _c3 - _c5, _c2 + _c5, -Math.PI / 2], [_c1 + _c3 - _c5, _c2 + _c4 - _c5, 0], [_c1 + _c5, _c2 + _c4 - _c5, Math.PI / 2], [_c1 + _c5, _c2 + _c5, Math.PI]], _c9, _ca, _cb;
+for (_c9 = 0; _c9 < 4; _c9++) { for (_ca = 0; _ca <= _c7; _ca++) { _cb = _c8[_c9][2] + (Math.PI / 2) * _ca / _c7; _c6.push([_c8[_c9][0] + _c5 * Math.cos(_cb), _c8[_c9][1] + _c5 * Math.sin(_cb)]); } }
+return _c6;
 }
-function ptsElipse(_c9, _ca, _cb, _cc) { var _cd = [], _ce = 72, _cf, _cg; for (_cf = 0; _cf < _ce; _cf++) { _cg = 2 * Math.PI * _cf / _ce; _cd.push([_c9 + _cb / 2 + (_cb / 2) * Math.cos(_cg), _ca + _cc / 2 + (_cc / 2) * Math.sin(_cg)]); } return _cd; }
-function grupoDe(_ch) { return _ch || docAtivo(); }
-function camadaPixel(_ci, _cj) {
-var _ck = docAtivo(), _cl;
-_cl = (_ci && _ci.typename === 'LayerSet') ? _ci.artLayers.add() : _ck.artLayers.add();
-_cl.name = _cj || 'Forma';
-return noTopo(_cl, _ci);
+function ptsElipse(_cc, _cd, _ce, _cf) { var _cg = [], _ch = 72, _ci, _cj; for (_ci = 0; _ci < _ch; _ci++) { _cj = 2 * Math.PI * _ci / _ch; _cg.push([_cc + _ce / 2 + (_ce / 2) * Math.cos(_cj), _cd + _cf / 2 + (_cf / 2) * Math.sin(_cj)]); } return _cg; }
+function grupoDe(_ck) { return _ck || docAtivo(); }
+function camadaPixel(_cl, _cm) {
+var _cn = docAtivo(), _co;
+_co = (_cl && _cl.typename === 'LayerSet') ? _cl.artLayers.add() : _cn.artLayers.add();
+_co.name = _cm || 'Forma';
+return noTopo(_co, _cl);
 }
-am.arteNova = function (_cm, _cn, _co, _cp) {
-var _cq = app.documents.add(new UnitValue(Number(_cn), 'px'), new UnitValue(Number(_co), 'px'), 72, String(_cm || 'Arte Arcano'), NewDocumentMode.RGB, DocumentFill.WHITE);
-if (_cp) { try { _cq.selection.selectAll(); _cq.selection.fill(am.cor(_cp)); _cq.selection.deselect(); } catch (e) {} }
-return _cq;
+am.arteNova = function (_cp, _cq, _cr, _cs) {
+var _ct = app.documents.add(new UnitValue(Number(_cq), 'px'), new UnitValue(Number(_cr), 'px'), 72, String(_cp || 'Arte Arcano'), NewDocumentMode.RGB, DocumentFill.WHITE);
+if (_cs) { try { _ct.selection.selectAll(); _ct.selection.fill(am.cor(_cs)); _ct.selection.deselect(); } catch (e) {} }
+return _ct;
 };
-am.grupo = function (_cr, _cs) {
-var _ct = docAtivo(), _cu = (_cs && _cs.typename === 'LayerSet') ? _cs.layerSets.add() : _ct.layerSets.add();
-_cu.name = String(_cr || 'Grupo');
-return noTopo(_cu, _cs);
+am.grupo = function (_cu, _cv) {
+var _cw = docAtivo(), _cx = (_cv && _cv.typename === 'LayerSet') ? _cv.layerSets.add() : _cw.layerSets.add();
+_cx.name = String(_cu || 'Grupo');
+return noTopo(_cx, _cv);
 };
-am.carrossel = function (_cv, _cw, _cx, _cy, _cz) {
-_cw = Math.max(1, Math.min(20, Number(_cw) || 1)); _cx = Number(_cx) || 1080; _cy = Number(_cy) || 1350;
-var _d0 = am.arteNova(_cv || 'Carrossel', _cx * _cw, _cy, _cz), _d1 = [], _d2, _d3;
-for (_d2 = _cw; _d2 >= 1; _d2--) { _d3 = _d0.layerSets.add(); _d3.name = 'Slide ' + (_d2 < 10 ? '0' : '') + _d2; }
-for (_d2 = 0; _d2 < _d0.layerSets.length; _d2++) { _d1.push(idDe(_d0.layerSets[_d2])); }
-$.global.__amCarrossel = { doc: idDe(_d0), n: _cw, w: _cx, h: _cy };
-return { documento: _d0.name, slides: _cw, largura: _cx, altura: _cy, grupos: _d1 };
+am.carrossel = function (_cy, _cz, _d0, _d1, _d2) {
+_cz = Math.max(1, Math.min(20, Number(_cz) || 1)); _d0 = Number(_d0) || 1080; _d1 = Number(_d1) || 1350;
+var _d3 = am.arteNova(_cy || 'Carrossel', _d0 * _cz, _d1, _d2), _d4 = [], _d5, _d6;
+for (_d5 = _cz; _d5 >= 1; _d5--) { _d6 = _d3.layerSets.add(); _d6.name = 'Slide ' + (_d5 < 10 ? '0' : '') + _d5; }
+for (_d5 = 0; _d5 < _d3.layerSets.length; _d5++) { _d4.push(idDe(_d3.layerSets[_d5])); }
+$.global.__amCarrossel = { doc: idDe(_d3), n: _cz, w: _d0, h: _d1 };
+return { documento: _d3.name, slides: _cz, largura: _d0, altura: _d1, grupos: _d4 };
 };
 function infoCarrossel() {
-var _d4 = $.global.__amCarrossel;
-if (!_d4) {
+var _d7 = $.global.__amCarrossel;
+if (!_d7) {
 try {
-var _d5 = app.activeDocument, _d6 = 0, _d7;
-for (_d7 = 0; _d7 < _d5.layerSets.length; _d7++) { if (/^Slide \d+$/.test(_d5.layerSets[_d7].name)) { _d6++; } }
-if (_d6 > 0) {
-var _d8 = Number(_d5.height.as('px')), _d9 = Math.round(Number(_d5.width.as('px')) / _d6);
-_d4 = $.global.__amCarrossel = { doc: idDe(_d5), n: _d6, w: _d9, h: _d8 };
+var _d8 = app.activeDocument, _d9 = 0, _da;
+for (_da = 0; _da < _d8.layerSets.length; _da++) { if (/^Slide \d+$/.test(_d8.layerSets[_da].name)) { _d9++; } }
+if (_d9 > 0) {
+var _db = Number(_d8.height.as('px')), _dc = Math.round(Number(_d8.width.as('px')) / _d9);
+_d7 = $.global.__amCarrossel = { doc: idDe(_d8), n: _d9, w: _dc, h: _db };
 }
 } catch (eC) {}
 }
-if (!_d4) { throw new Error('Nenhum carrossel criado nesta sessão: use __am.carrossel(nome, n, largura, altura) primeiro (ou ative o documento do carrossel).'); }
-return _d4;
+if (!_d7) { throw new Error('Nenhum carrossel criado nesta sessão: use __am.carrossel(nome, n, largura, altura) primeiro (ou ative o documento do carrossel).'); }
+return _d7;
 }
-am.slide = function (_da) {
-var _db = infoCarrossel(), _dc = docPorId(_db.doc), _dd = 'Slide ' + (_da + 1 < 10 ? '0' : '') + (_da + 1), _de;
-for (_de = 0; _de < _dc.layerSets.length; _de++) { if (_dc.layerSets[_de].name === _dd) { return _dc.layerSets[_de]; } }
-throw new Error('Não achei o grupo "' + _dd + '".');
+am.slide = function (_dd) {
+var _de = infoCarrossel(), _df = docPorId(_de.doc), _dg = 'Slide ' + (_dd + 1 < 10 ? '0' : '') + (_dd + 1), _dh;
+for (_dh = 0; _dh < _df.layerSets.length; _dh++) { if (_df.layerSets[_dh].name === _dg) { return _df.layerSets[_dh]; } }
+throw new Error('Não achei o grupo "' + _dg + '".');
 };
-am.slideX = function (_df) { return infoCarrossel().w * _df; };
-function formaVetor(_dg, _dh, _di, _dj, _dk, _dl, _dm, _dn) {
-var _do = rgbDe(_dl), _dp = new ActionDescriptor(), _dq = new ActionReference(), _dr = new ActionDescriptor(), _ds = new ActionDescriptor(), _dt = new ActionDescriptor(), _du = new ActionDescriptor();
-_dq.putClass(sTID('contentLayer')); _dp.putReference(cTID('null'), _dq);
-_dt.putDouble(cTID('Rd  '), _do.r); _dt.putDouble(cTID('Grn '), _do.g); _dt.putDouble(cTID('Bl  '), _do.b);
-_ds.putObject(cTID('Clr '), cTID('RGBC'), _dt);
-_dr.putObject(cTID('Type'), sTID('solidColorLayer'), _ds);
-if (_dn) { _du.putInteger(sTID('unitValueQuadVersion'), 1); }
-_du.putUnitDouble(cTID('Top '), cTID('#Pxl'), _di); _du.putUnitDouble(cTID('Left'), cTID('#Pxl'), _dh);
-_du.putUnitDouble(cTID('Btom'), cTID('#Pxl'), _di + _dk); _du.putUnitDouble(cTID('Rght'), cTID('#Pxl'), _dh + _dj);
-if (_dg !== 'elipse' && _dm > 0 && _dn) {
-_du.putUnitDouble(sTID('topRight'), cTID('#Pxl'), _dm); _du.putUnitDouble(sTID('topLeft'), cTID('#Pxl'), _dm);
-_du.putUnitDouble(sTID('bottomLeft'), cTID('#Pxl'), _dm); _du.putUnitDouble(sTID('bottomRight'), cTID('#Pxl'), _dm);
+am.slideX = function (_di) { return infoCarrossel().w * _di; };
+function formaVetor(_dj, _dk, _dl, _dm, _dn, _do, _dp, _dq) {
+var _dr = rgbDe(_do), _ds = new ActionDescriptor(), _dt = new ActionReference(), _du = new ActionDescriptor(), _dv = new ActionDescriptor(), _dw = new ActionDescriptor(), _dx = new ActionDescriptor();
+_dt.putClass(sTID('contentLayer')); _ds.putReference(cTID('null'), _dt);
+_dw.putDouble(cTID('Rd  '), _dr.r); _dw.putDouble(cTID('Grn '), _dr.g); _dw.putDouble(cTID('Bl  '), _dr.b);
+_dv.putObject(cTID('Clr '), cTID('RGBC'), _dw);
+_du.putObject(cTID('Type'), sTID('solidColorLayer'), _dv);
+if (_dq) { _dx.putInteger(sTID('unitValueQuadVersion'), 1); }
+_dx.putUnitDouble(cTID('Top '), cTID('#Pxl'), _dl); _dx.putUnitDouble(cTID('Left'), cTID('#Pxl'), _dk);
+_dx.putUnitDouble(cTID('Btom'), cTID('#Pxl'), _dl + _dn); _dx.putUnitDouble(cTID('Rght'), cTID('#Pxl'), _dk + _dm);
+if (_dj !== 'elipse' && _dp > 0 && _dq) {
+_dx.putUnitDouble(sTID('topRight'), cTID('#Pxl'), _dp); _dx.putUnitDouble(sTID('topLeft'), cTID('#Pxl'), _dp);
+_dx.putUnitDouble(sTID('bottomLeft'), cTID('#Pxl'), _dp); _dx.putUnitDouble(sTID('bottomRight'), cTID('#Pxl'), _dp);
 }
-_dr.putObject(cTID('Shp '), _dg === 'elipse' ? cTID('Elps') : cTID('Rctn'), _du);
-_dp.putObject(cTID('Usng'), sTID('contentLayer'), _dr);
-executeAction(cTID('Mk  '), _dp, DialogModes.NO);
+_du.putObject(cTID('Shp '), _dj === 'elipse' ? cTID('Elps') : cTID('Rctn'), _dx);
+_ds.putObject(cTID('Usng'), sTID('contentLayer'), _du);
+executeAction(cTID('Mk  '), _ds, DialogModes.NO);
 return app.activeDocument.activeLayer;
 }
-am.forma = function (_dv, _dw, _dx, _dy, _dz, _e0, _e1, _e2) {
-_e2 = _e2 || {}; _dx = Number(_dx); _dy = Number(_dy); _dz = Number(_dz); _e0 = Number(_e0);
-var _e3 = docAtivo(), _e4 = Number(_e2.raio) || 0, _e5 = null;
-try { if (_dv) { selecionar(_dv.typename === 'LayerSet' && _dv.layers.length ? _dv.layers[0] : _dv); } } catch (e0) {}
-try { _e5 = formaVetor(_dw, _dx, _dy, _dz, _e0, _e1, _e4, true); } catch (e1) {
-try { _e5 = formaVetor(_dw, _dx, _dy, _dz, _e0, _e1, 0, false); if (_e4 > 0) { avisar('Este Photoshop não aceitou canto arredondado em forma vetorial: o canto saiu reto.'); } } catch (e2) { _e5 = null; }
+am.forma = function (_dy, _dz, _e0, _e1, _e2, _e3, _e4, _e5) {
+_e5 = _e5 || {}; _e0 = Number(_e0); _e1 = Number(_e1); _e2 = Number(_e2); _e3 = Number(_e3);
+var _e6 = docAtivo(), _e7 = Number(_e5.raio) || 0, _e8 = null;
+try { if (_dy) { selecionar(_dy.typename === 'LayerSet' && _dy.layers.length ? _dy.layers[0] : _dy); } } catch (e0) {}
+try { _e8 = formaVetor(_dz, _e0, _e1, _e2, _e3, _e4, _e7, true); } catch (e1) {
+try { _e8 = formaVetor(_dz, _e0, _e1, _e2, _e3, _e4, 0, false); if (_e7 > 0) { avisar('Este Photoshop não aceitou canto arredondado em forma vetorial: o canto saiu reto.'); } } catch (e2) { _e8 = null; }
 }
-if (!_e5) {
-_e5 = camadaPixel(_dv, _e2.nome || 'Forma');
-_e3.selection.select(_dw === 'elipse' ? ptsElipse(_dx, _dy, _dz, _e0) : ptsRetRedondo(_dx, _dy, _dz, _e0, _e4));
-_e3.selection.fill(am.cor(_e1)); _e3.selection.deselect();
+if (!_e8) {
+_e8 = camadaPixel(_dy, _e5.nome || 'Forma');
+_e6.selection.select(_dz === 'elipse' ? ptsElipse(_e0, _e1, _e2, _e3) : ptsRetRedondo(_e0, _e1, _e2, _e3, _e7));
+_e6.selection.fill(am.cor(_e4)); _e6.selection.deselect();
 avisar('Formas saíram em pixels (o Photoshop recusou a camada de forma).');
 }
-noTopo(_e5, _dv);
-return nomear(_e5, _e2.nome || (_dw === 'elipse' ? 'Elipse' : 'Retângulo'), _e2.op);
+noTopo(_e8, _dy);
+return nomear(_e8, _e5.nome || (_dz === 'elipse' ? 'Elipse' : 'Retângulo'), _e5.op);
 };
-am.borda = function (_e6, _e7, _e8, _e9, _ea, _eb, _ec, _ed) {
-_ed = _ed || {}; var _ee = docAtivo(), _ef = camadaPixel(_e6, _ed.nome || 'Contorno');
-_ee.selection.select(_ed.tipo === 'elipse' ? ptsElipse(Number(_e7), Number(_e8), Number(_e9), Number(_ea)) : ptsRetRedondo(Number(_e7), Number(_e8), Number(_e9), Number(_ea), _ed.raio));
-_ee.selection.stroke(am.cor(_eb), Math.max(1, Number(_ec) || 2), StrokeLocation.INSIDE); _ee.selection.deselect();
-return nomear(_ef, null, _ed.op);
+am.borda = function (_e9, _ea, _eb, _ec, _ed, _ee, _ef, _eg) {
+_eg = _eg || {}; var _eh = docAtivo(), _ei = camadaPixel(_e9, _eg.nome || 'Contorno');
+_eh.selection.select(_eg.tipo === 'elipse' ? ptsElipse(Number(_ea), Number(_eb), Number(_ec), Number(_ed)) : ptsRetRedondo(Number(_ea), Number(_eb), Number(_ec), Number(_ed), _eg.raio));
+_eh.selection.stroke(am.cor(_ee), Math.max(1, Number(_ef) || 2), StrokeLocation.INSIDE); _eh.selection.deselect();
+return nomear(_ei, null, _eg.op);
 };
-am.sombra = function (_eg, _eh, _ei, _ej, _ek, _el) {
-_el = _el || {}; var _em = docAtivo(), _en = camadaPixel(_eg, _el.nome || 'Sombra'), _eo = _el.dy === undefined ? 24 : Number(_el.dy);
-_em.selection.select(ptsRetRedondo(Number(_eh) + 8, Number(_ei) + _eo, Number(_ej) - 16, Number(_ek), _el.raio));
-_em.selection.fill(am.cor(_el.cor || '#000000')); _em.selection.deselect();
-try { _en.applyGaussianBlur(_el.desfoque === undefined ? 36 : Number(_el.desfoque)); } catch (e) {}
-_en.opacity = _el.op === undefined ? 30 : Number(_el.op);
-return _en;
+am.sombra = function (_ej, _ek, _el, _em, _en, _eo) {
+_eo = _eo || {}; var _ep = docAtivo(), _eq = camadaPixel(_ej, _eo.nome || 'Sombra'), _er = _eo.dy === undefined ? 24 : Number(_eo.dy);
+_ep.selection.select(ptsRetRedondo(Number(_ek) + 8, Number(_el) + _er, Number(_em) - 16, Number(_en), _eo.raio));
+_ep.selection.fill(am.cor(_eo.cor || '#000000')); _ep.selection.deselect();
+try { _eq.applyGaussianBlur(_eo.desfoque === undefined ? 36 : Number(_eo.desfoque)); } catch (e) {}
+_eq.opacity = _eo.op === undefined ? 30 : Number(_eo.op);
+return _eq;
 };
-am.fonte = function (_ep) {
-var _eq = listaFontes(), _er;
-if (!(_ep instanceof Array)) { _ep = [_ep]; }
-for (_er = 0; _er < _ep.length; _er++) { if (_ep[_er] && _eq.ps[_ep[_er]]) { return _ep[_er]; } }
-avisar('Fonte não instalada: ' + _ep.join(', ') + '. Ficou a padrão do Photoshop: troque por uma instalada (ps_fontes).');
+am.fonte = function (_es) {
+var _et = listaFontes(), _eu;
+if (!(_es instanceof Array)) { _es = [_es]; }
+for (_eu = 0; _eu < _es.length; _eu++) { if (_es[_eu] && _et.ps[_es[_eu]]) { return _es[_eu]; } }
+avisar('Fonte não instalada: ' + _es.join(', ') + '. Ficou a padrão do Photoshop: troque por uma instalada (ps_fontes).');
 return null;
 };
-am.texto = function (_es, _et, _eu, _ev, _ew, _ex, _ey) {
-_ey = _ey || {}; var _ez = docAtivo(), _f0 = (_es && _es.typename === 'LayerSet') ? _es.artLayers.add() : _ez.artLayers.add(), _f1, _f2, _f3;
-noTopo(_f0, _es);
-_f0.kind = LayerKind.TEXT; _f1 = _f0.textItem;
-if (_ey.largura) { _f1.kind = TextType.PARAGRAPHTEXT; _f1.width = new UnitValue(Number(_ey.largura), 'px'); _f1.height = new UnitValue(Number(_ey.altura) || Number(_ew) * 12, 'px'); }
-_f1.contents = String(_et).replace(/\n/g, '\r');
-_f2 = _ey.fonte ? am.fonte(_ey.fonte) : null; if (_f2) { _f1.font = _f2; }
-_f1.size = new UnitValue(ptDe(_ez, _ew), 'pt');
-_f1.color = am.cor(_ex || '#FFFFFF');
-if (_ey.tr !== undefined) { _f1.tracking = Number(_ey.tr); }
-if (_ey.entrelinha) { _f1.useAutoLeading = false; _f1.leading = new UnitValue(ptDe(_ez, _ey.entrelinha), 'pt'); }
-if (_ey.caixaAlta) { _f1.capitalization = TextCase.ALLCAPS; }
-if (_ey.alinhar === 'centro') { _f1.justification = Justification.CENTER; } else if (_ey.alinhar === 'dir') { _f1.justification = Justification.RIGHT; }
-_f1.position = [new UnitValue(Number(_eu), 'px'), new UnitValue(Number(_ev) + Number(_ew), 'px')];
-_f3 = caixa(_f0);
-if (_f3.a > 0) { _f0.translate(new UnitValue(0, 'px'), new UnitValue(Number(_ev) - _f3.y, 'px')); }
-return nomear(_f0, _ey.nome || String(_et).replace(/[\r\n]+/g, ' ').slice(0, 40), _ey.op);
+am.texto = function (_ev, _ew, _ex, _ey, _ez, _f0, _f1) {
+_f1 = _f1 || {}; var _f2 = docAtivo(), _f3 = (_ev && _ev.typename === 'LayerSet') ? _ev.artLayers.add() : _f2.artLayers.add(), _f4, _f5, _f6;
+noTopo(_f3, _ev);
+_f3.kind = LayerKind.TEXT; _f4 = _f3.textItem;
+if (_f1.largura) { _f4.kind = TextType.PARAGRAPHTEXT; _f4.width = new UnitValue(Number(_f1.largura), 'px'); _f4.height = new UnitValue(Number(_f1.altura) || Number(_ez) * 12, 'px'); }
+_f4.contents = String(_ew).replace(/\n/g, '\r');
+_f5 = _f1.fonte ? am.fonte(_f1.fonte) : null; if (_f5) { _f4.font = _f5; }
+_f4.size = new UnitValue(ptDe(_f2, _ez), 'pt');
+_f4.color = am.cor(_f0 || '#FFFFFF');
+if (_f1.tr !== undefined) { _f4.tracking = Number(_f1.tr); }
+if (_f1.entrelinha) { _f4.useAutoLeading = false; _f4.leading = new UnitValue(ptDe(_f2, _f1.entrelinha), 'pt'); }
+if (_f1.caixaAlta) { _f4.capitalization = TextCase.ALLCAPS; }
+if (_f1.alinhar === 'centro') { _f4.justification = Justification.CENTER; } else if (_f1.alinhar === 'dir') { _f4.justification = Justification.RIGHT; }
+_f4.position = [new UnitValue(Number(_ex), 'px'), new UnitValue(Number(_ey) + Number(_ez), 'px')];
+_f6 = caixa(_f3);
+if (_f6.a > 0) { _f3.translate(new UnitValue(0, 'px'), new UnitValue(Number(_ey) - _f6.y, 'px')); }
+return nomear(_f3, _f1.nome || String(_ew).replace(/[\r\n]+/g, ' ').slice(0, 40), _f1.op);
 };
-am.linha = function (_f4, _f5, _f6, _f7, _f8, _f9) {
-_f9 = _f9 || {}; var _fa = Number(_f5), _fb = _f9.espaco === undefined ? Number(_f8) * 0.24 : Number(_f9.espaco), _fc = [], _fd, _fe, _ff, _fg, _fh, _fi;
-for (_fd = 0; _fd < _f7.length; _fd++) {
-_fe = typeof _f7[_fd] === 'string' ? { t: _f7[_fd] } : _f7[_fd];
-_fh = _fe.fundo ? Number(_f8) * 0.12 : 0;
-_ff = am.texto(_f4, _fe.t, _fa + _fh, _f6, _f8, _fe.cor || _f9.cor || '#FFFFFF', { fonte: _fe.fonte || _f9.fonte, tr: _fe.tr === undefined ? _f9.tr : _fe.tr, caixaAlta: _fe.caixaAlta || _f9.caixaAlta });
-_fg = caixa(_ff); _ff.translate(new UnitValue(_fa + _fh - _fg.x, 'px'), new UnitValue(0, 'px')); _fg = caixa(_ff);
-if (_fe.fundo) {
-_fi = am.forma(_f4, 'ret', _fg.x - _fh, _fg.y - _fh * 0.8, _fg.l + _fh * 2, _fg.a + _fh * 1.6, _fe.fundo, { nome: 'Destaque', raio: _fe.raio || 0 });
-try { _fi.move(_ff, ElementPlacement.PLACEAFTER); } catch (eM) {}
-_fc.push(idDe(_fi));
+am.linha = function (_f7, _f8, _f9, _fa, _fb, _fc) {
+_fc = _fc || {}; var _fd = Number(_f8), _fe = _fc.espaco === undefined ? Number(_fb) * 0.24 : Number(_fc.espaco), _ff = [], _fg, _fh, _fi, _fj, _fk, _fl;
+for (_fg = 0; _fg < _fa.length; _fg++) {
+_fh = typeof _fa[_fg] === 'string' ? { t: _fa[_fg] } : _fa[_fg];
+_fk = _fh.fundo ? Number(_fb) * 0.12 : 0;
+_fi = am.texto(_f7, _fh.t, _fd + _fk, _f9, _fb, _fh.cor || _fc.cor || '#FFFFFF', { fonte: _fh.fonte || _fc.fonte, tr: _fh.tr === undefined ? _fc.tr : _fh.tr, caixaAlta: _fh.caixaAlta || _fc.caixaAlta });
+_fj = caixa(_fi); _fi.translate(new UnitValue(_fd + _fk - _fj.x, 'px'), new UnitValue(0, 'px')); _fj = caixa(_fi);
+if (_fh.fundo) {
+_fl = am.forma(_f7, 'ret', _fj.x - _fk, _fj.y - _fk * 0.8, _fj.l + _fk * 2, _fj.a + _fk * 1.6, _fh.fundo, { nome: 'Destaque', raio: _fh.raio || 0 });
+try { _fl.move(_fi, ElementPlacement.PLACEAFTER); } catch (eM) {}
+_ff.push(idDe(_fl));
 }
-_fc.push(idDe(_ff));
-_fa = _fg.x2 + _fh + _fb;
+_ff.push(idDe(_fi));
+_fd = _fj.x2 + _fk + _fe;
 }
-return { x2: _fa - _fb, camadas: _fc };
+return { x2: _fd - _fe, camadas: _ff };
 };
-am.chip = function (_fj, _fk, _fl, _fm, _fn) {
-_fn = _fn || {}; var _fo = Number(_fn.tam) || 22, _fp = Number(_fn.altura) || Math.round(_fo * 2), _fq = Math.round(_fo * 0.8);
-var _fr = am.texto(_fj, _fm, Number(_fk) + _fq, 0, _fo, _fn.cor || '#FFFFFF', { fonte: _fn.fonte, tr: _fn.tr === undefined ? 20 : _fn.tr, nome: 'Chip · ' + _fm });
-var _fs = caixa(_fr); _fr.translate(new UnitValue(0, 'px'), new UnitValue(Number(_fl) + (_fp - _fs.a) / 2 - _fs.y, 'px')); _fs = caixa(_fr);
-var _ft = am.forma(_fj, 'ret', Number(_fk), Number(_fl), _fs.l + _fq * 2, _fp, _fn.fundo || '#000000', { raio: _fn.raio === undefined ? _fp / 2 : _fn.raio, nome: 'Chip · fundo', op: _fn.op });
-try { _ft.move(_fr, ElementPlacement.PLACEAFTER); } catch (e) {}
-return { x2: Number(_fk) + _fs.l + _fq * 2, id: idDe(_fr) };
+am.chip = function (_fm, _fn, _fo, _fp, _fq) {
+_fq = _fq || {}; var _fr = Number(_fq.tam) || 22, _fs = Number(_fq.altura) || Math.round(_fr * 2), _ft = Math.round(_fr * 0.8);
+var _fu = am.texto(_fm, _fp, Number(_fn) + _ft, 0, _fr, _fq.cor || '#FFFFFF', { fonte: _fq.fonte, tr: _fq.tr === undefined ? 20 : _fq.tr, nome: 'Chip · ' + _fp });
+var _fv = caixa(_fu); _fu.translate(new UnitValue(0, 'px'), new UnitValue(Number(_fo) + (_fs - _fv.a) / 2 - _fv.y, 'px')); _fv = caixa(_fu);
+var _fw = am.forma(_fm, 'ret', Number(_fn), Number(_fo), _fv.l + _ft * 2, _fs, _fq.fundo || '#000000', { raio: _fq.raio === undefined ? _fs / 2 : _fq.raio, nome: 'Chip · fundo', op: _fq.op });
+try { _fw.move(_fu, ElementPlacement.PLACEAFTER); } catch (e) {}
+return { x2: Number(_fn) + _fv.l + _ft * 2, id: idDe(_fu) };
 };
-am.imagem = function (_fu, _fv, _fw, _fx, _fy, _fz, _g0) {
-_g0 = _g0 || {}; var _g1 = docAtivo(), _g2 = null, _g3;
-_fw = Number(_fw); _fx = Number(_fx); _fy = Number(_fy); _fz = Number(_fz);
-if (!_g0.semRecorte) { _g2 = am.forma(_fu, _g0.forma === 'elipse' ? 'elipse' : 'ret', _fw, _fx, _fy, _fz, '#808080', { raio: _g0.raio, nome: (_g0.nome || 'Foto') + ' · moldura' }); selecionar(_g2); }
-else if (_fu) { try { selecionar(_fu.typename === 'LayerSet' && _fu.layers.length ? _fu.layers[0] : _fu); } catch (e0) {} }
-_g3 = colocarArquivo(_fv);
-if (_g2) { try { _g3.move(_g2, ElementPlacement.PLACEBEFORE); } catch (e1) {} } else { noTopo(_g3, _fu); }
-encaixar(_g3, _fw, _fx, _fy, _fz, _g0.ajuste === 'caber' ? 'caber' : 'cobrir');
-if (_g2) { try { _g3.grouped = true; } catch (e2) { avisar('Não consegui recortar a foto na moldura: confira a camada "' + _g3.name + '".'); } }
-_g3.name = _g0.nome || ('Foto · ' + nomeDoArquivo(_fv));
-return _g3;
+am.imagem = function (_fx, _fy, _fz, _g0, _g1, _g2, _g3) {
+_g3 = _g3 || {}; var _g4 = docAtivo(), _g5 = null, _g6;
+_fz = Number(_fz); _g0 = Number(_g0); _g1 = Number(_g1); _g2 = Number(_g2);
+if (!_g3.semRecorte) { _g5 = am.forma(_fx, _g3.forma === 'elipse' ? 'elipse' : 'ret', _fz, _g0, _g1, _g2, '#808080', { raio: _g3.raio, nome: (_g3.nome || 'Foto') + ' · moldura' }); selecionar(_g5); }
+else if (_fx) { try { selecionar(_fx.typename === 'LayerSet' && _fx.layers.length ? _fx.layers[0] : _fx); } catch (e0) {} }
+_g6 = colocarArquivo(_fy);
+if (_g5) { try { _g6.move(_g5, ElementPlacement.PLACEBEFORE); } catch (e1) {} } else { noTopo(_g6, _fx); }
+encaixar(_g6, _fz, _g0, _g1, _g2, _g3.ajuste === 'caber' ? 'caber' : 'cobrir');
+if (_g5) { try { _g6.grouped = true; } catch (e2) { avisar('Não consegui recortar a foto na moldura: confira a camada "' + _g6.name + '".'); } }
+_g6.name = _g3.nome || ('Foto · ' + nomeDoArquivo(_fy));
+return _g6;
 };
-am.seta = function (_g4, _g5, _g6, _g7, _g8, _g9, _ga) {
-_ga = _ga || {}; var _gb = docAtivo(), _gc = camadaPixel(_g4, _ga.nome || 'Seta'), _gd = (Number(_g9) || 0) * Math.PI / 180, _ge = Number(_g7), _gf = Math.max(1.6, _ge * 0.09);
-var _gg = [[-_ge / 2, -_gf], [_ge / 2 - _ge * 0.32, -_gf], [_ge / 2 - _ge * 0.32, -_ge * 0.3], [_ge / 2, 0], [_ge / 2 - _ge * 0.32, _ge * 0.3], [_ge / 2 - _ge * 0.32, _gf], [-_ge / 2, _gf]], _gh = [], _gi;
-for (_gi = 0; _gi < _gg.length; _gi++) { _gh.push([Number(_g5) + _gg[_gi][0] * Math.cos(_gd) - _gg[_gi][1] * Math.sin(_gd), Number(_g6) + _gg[_gi][0] * Math.sin(_gd) + _gg[_gi][1] * Math.cos(_gd)]); }
-_gb.selection.select(_gh); _gb.selection.fill(am.cor(_g8)); _gb.selection.deselect();
-return nomear(_gc, null, _ga.op);
+am.seta = function (_g7, _g8, _g9, _ga, _gb, _gc, _gd) {
+_gd = _gd || {}; var _ge = docAtivo(), _gf = camadaPixel(_g7, _gd.nome || 'Seta'), _gg = (Number(_gc) || 0) * Math.PI / 180, _gh = Number(_ga), _gi = Math.max(1.6, _gh * 0.09);
+var _gj = [[-_gh / 2, -_gi], [_gh / 2 - _gh * 0.32, -_gi], [_gh / 2 - _gh * 0.32, -_gh * 0.3], [_gh / 2, 0], [_gh / 2 - _gh * 0.32, _gh * 0.3], [_gh / 2 - _gh * 0.32, _gi], [-_gh / 2, _gi]], _gk = [], _gl;
+for (_gl = 0; _gl < _gj.length; _gl++) { _gk.push([Number(_g8) + _gj[_gl][0] * Math.cos(_gg) - _gj[_gl][1] * Math.sin(_gg), Number(_g9) + _gj[_gl][0] * Math.sin(_gg) + _gj[_gl][1] * Math.cos(_gg)]); }
+_ge.selection.select(_gk); _ge.selection.fill(am.cor(_gb)); _ge.selection.deselect();
+return nomear(_gf, null, _gd.op);
 };
-am.anotar = function (_gj, _gk, _gl, _gm, _gn, _go, _gp) {
-_gp = _gp || {}; var _gq = _gp.cor || '#2EE6D6', _gr = am.grupo('Anotação' + (_go ? ' · ' + _go : ''), _gj), _gs, _gt = [[_gk, _gl], [_gk + _gm, _gl], [_gk, _gl + _gn], [_gk + _gm, _gl + _gn]];
-am.borda(_gr, _gk, _gl, _gm, _gn, _gq, 2, { nome: 'Seleção' });
-for (_gs = 0; _gs < 4; _gs++) { am.forma(_gr, 'ret', _gt[_gs][0] - 7, _gt[_gs][1] - 7, 14, 14, '#FFFFFF', { nome: 'Alça' }); am.borda(_gr, _gt[_gs][0] - 7, _gt[_gs][1] - 7, 14, 14, _gq, 2, { nome: 'Alça · borda' }); }
-if (_go) { am.chip(_gr, _gk, _gl - 40, _go, { tam: 16, altura: 32, raio: 4, fundo: _gq, cor: _gp.corTexto || '#00141A', fonte: _gp.fonte }); }
-return _gr;
+am.anotar = function (_gm, _gn, _go, _gp, _gq, _gr, _gs) {
+_gs = _gs || {}; var _gt = _gs.cor || '#2EE6D6', _gu = am.grupo('Anotação' + (_gr ? ' · ' + _gr : ''), _gm), _gv, _gw = [[_gn, _go], [_gn + _gp, _go], [_gn, _go + _gq], [_gn + _gp, _go + _gq]];
+am.borda(_gu, _gn, _go, _gp, _gq, _gt, 2, { nome: 'Seleção' });
+for (_gv = 0; _gv < 4; _gv++) { am.forma(_gu, 'ret', _gw[_gv][0] - 7, _gw[_gv][1] - 7, 14, 14, '#FFFFFF', { nome: 'Alça' }); am.borda(_gu, _gw[_gv][0] - 7, _gw[_gv][1] - 7, 14, 14, _gt, 2, { nome: 'Alça · borda' }); }
+if (_gr) { am.chip(_gu, _gn, _go - 40, _gr, { tam: 16, altura: 32, raio: 4, fundo: _gt, cor: _gs.corTexto || '#00141A', fonte: _gs.fonte }); }
+return _gu;
 };
-am.exportarSlides = function (_gu, _gv) {
-var _gw = infoCarrossel(), _gx = docPorId(_gw.doc), _gy = pastaPara(_gx, _gv, 'Exportados/' + nomeSeguro(_gu || semExtensao(_gx.name))), _gz = [], _h0, _h1, _h2;
-for (_h0 = 0; _h0 < _gw.n; _h0++) {
-_h1 = null;
+am.exportarSlides = function (_gx, _gy) {
+var _gz = infoCarrossel(), _h0 = docPorId(_gz.doc), _h1 = pastaPara(_h0, _gy, 'Exportados/' + nomeSeguro(_gx || semExtensao(_h0.name))), _h2 = [], _h3, _h4, _h5;
+for (_h3 = 0; _h3 < _gz.n; _h3++) {
+_h4 = null;
 try {
-_h1 = copiaAchatada(_gx, '__arcano_slide');
-_h1.crop([new UnitValue(_h0 * _gw.w, 'px'), new UnitValue(0, 'px'), new UnitValue((_h0 + 1) * _gw.w, 'px'), new UnitValue(_gw.h, 'px')]);
-paraRGB8(_h1);
-_h2 = arquivoLivre(_gy, nomeSeguro(_gu || 'slide') + '_' + (_h0 < 9 ? '0' : '') + (_h0 + 1), 'png');
-salvarPNG(_h1, _h2.fsName); _gz.push(_h2.fsName);
-} finally { if (_h1) { fechar(_h1); } ativar(_gx); }
+_h4 = copiaAchatada(_h0, '__arcano_slide');
+_h4.crop([new UnitValue(_h3 * _gz.w, 'px'), new UnitValue(0, 'px'), new UnitValue((_h3 + 1) * _gz.w, 'px'), new UnitValue(_gz.h, 'px')]);
+paraRGB8(_h4);
+_h5 = arquivoLivre(_h1, nomeSeguro(_gx || 'slide') + '_' + (_h3 < 9 ? '0' : '') + (_h3 + 1), 'png');
+salvarPNG(_h4, _h5.fsName); _h2.push(_h5.fsName);
+} finally { if (_h4) { fechar(_h4); } ativar(_h0); }
 }
-return { pasta: _gy.fsName, arquivos: _gz };
+return { pasta: _h1.fsName, arquivos: _h2 };
+};
+am.montar = function (_h6) {
+_h6 = _h6 || {};
+return historico('montar ' + (_h6.novoGrupo || (_h6.slide !== undefined ? 'card ' + (Number(_h6.slide) + 1) : 'bloco')), function () {
+var _h7 = null, _h8 = 0, _h9 = [], _ha = [], _hb, _hc, _hd, _he, _hf, _hg, _hh = {};
+if (_h6.slide !== undefined && _h6.slide !== null && _h6.slide !== '') { _h7 = am.slide(Number(_h6.slide)); _h8 = am.slideX(Number(_h6.slide)); }
+if (_h6.grupo !== undefined && _h6.grupo !== null && _h6.grupo !== '') { _h7 = camada(_h6.grupo); }
+if (_h6.novoGrupo) { _h7 = am.grupo(_h6.novoGrupo, _h7); }
+var _hi = _h6.itens || [];
+for (_hb = 0; _hb < _hi.length; _hb++) {
+_hc = _hi[_hb] || {}; _hd = null; _he = null;
+_hf = {}; for (_hg in _hc) { if (_hc.hasOwnProperty(_hg)) { _hf[_hg] = _hc[_hg]; } }
+var _hj = _hc.dentro && _hh[_hc.dentro] ? _hh[_hc.dentro] : _h7;
+var _hk = Number(_hc.x || 0) + _h8, _hl = Number(_hc.y || 0);
+try {
+if (_hc.tipo === 'grupo') { _hd = am.grupo(_hc.nome || 'Grupo', _hj); _hh[_hc.nome || 'Grupo'] = _hd; }
+else if (_hc.tipo === 'forma') { _hd = am.forma(_hj, _hc.forma === 'elipse' ? 'elipse' : 'ret', _hk, _hl, _hc.w, _hc.h, _hc.cor || '#FFFFFF', _hf); }
+else if (_hc.tipo === 'borda') { _hd = am.borda(_hj, _hk, _hl, _hc.w, _hc.h, _hc.cor || '#FFFFFF', _hc.largura || 2, _hf); }
+else if (_hc.tipo === 'sombra') { _hd = am.sombra(_hj, _hk, _hl, _hc.w, _hc.h, _hf); }
+else if (_hc.tipo === 'texto') { _hd = am.texto(_hj, _hc.texto === undefined ? '' : _hc.texto, _hk, _hl, _hc.tam || 40, _hc.cor || '#FFFFFF', _hf); }
+else if (_hc.tipo === 'linha') { _he = am.linha(_hj, _hk, _hl, _hc.partes || [], _hc.tam || 40, _hf); }
+else if (_hc.tipo === 'chip') { _he = am.chip(_hj, _hk, _hl, _hc.rotulo || '', _hf); }
+else if (_hc.tipo === 'imagem') { _hd = am.imagem(_hj, _hc.caminho, _hk, _hl, _hc.w, _hc.h, _hf); }
+else if (_hc.tipo === 'seta') { _hd = am.seta(_hj, _hk, _hl, _hc.tam || 40, _hc.cor || '#FFFFFF', _hc.angulo || 0, _hf); }
+else { throw new Error('tipo desconhecido: ' + _hc.tipo + ' (use forma, borda, sombra, texto, linha, chip, imagem, seta ou grupo)'); }
+var _hm = null; try { if (_hd) { _hm = caixa(_hd); } } catch (eC) {}
+_h9.push({ i: _hb, tipo: _hc.tipo, id: _hd ? _hd.id : (_he && _he.id ? _he.id : null), nome: _hd ? _hd.name : (_hc.nome || ''), caixa: _hm ? { x: Math.round(_hm.x - _h8), y: Math.round(_hm.y), l: Math.round(_hm.l), a: Math.round(_hm.a) } : null });
+} catch (e) {
+_ha.push({ i: _hb, tipo: _hc.tipo, erro: String(e && e.message ? e.message : e) });
+}
+}
+return { ok: _ha.length === 0, grupo: _h7 ? _h7.id : null, feitos: _h9, erros: _ha, avisos: am.avisos() };
+});
+};
+function refsLista(_hn) { if (_hn === undefined || _hn === null || _hn === '') { return []; } return (_hn instanceof Array) ? _hn : [_hn]; }
+function camadasDe(_ho) { var _hp = refsLista(_ho), _hq = [], _hr; for (_hr = 0; _hr < _hp.length; _hr++) { _hq.push(camada(_hp[_hr])); } return _hq; }
+function mostrarEmLote(_hs, _ht) {
+if (!_hs.length) { return; }
+try {
+var _hu = new ActionDescriptor(), _hv = new ActionList(), _hw;
+for (_hw = 0; _hw < _hs.length; _hw++) { var _hx = new ActionReference(); _hx.putIdentifier(cTID('Lyr '), idDe(_hs[_hw])); _hv.putReference(_hx); }
+_hu.putList(cTID('null'), _hv);
+executeAction(cTID(_ht ? 'Shw ' : 'Hd  '), _hu, DialogModes.NO);
+} catch (e) { for (var _hy = 0; _hy < _hs.length; _hy++) { _hs[_hy].visible = !!_ht; } }
+}
+function paraObjetoInteligente(_hz) {
+if (tipoCamada(_hz) === 'smart') { return _hz; }
+selecionar(_hz);
+executeAction(sTID('newPlacedLayer'), undefined, DialogModes.NO);
+return app.activeDocument.activeLayer;
+}
+function areaDoCard(_i0) {
+var _i1 = infoCarrossel(), _i2 = Number(_i0);
+return { x: am.slideX(_i2), y: 0, x2: am.slideX(_i2) + _i1.w, y2: _i1.h, l: _i1.w, a: _i1.h };
+}
+function cxRel(_i3, _i4) { return { x: Math.round(_i3.x - (_i4 ? _i4.x : 0)), y: Math.round(_i3.y - (_i4 ? _i4.y : 0)), l: Math.round(_i3.l), a: Math.round(_i3.a) }; }
+am.ajustar = function (_i5) {
+_i5 = _i5 || {};
+var _i6 = (_i5.slide !== undefined && _i5.slide !== null && _i5.slide !== '') ? areaDoCard(_i5.slide) : null;
+return historico(_i5.rotulo || 'ajustar camadas', function () {
+var _i7 = [], _i8 = [], _i9 = _i5.ops || [], _ia, _ib, _ic, _id, _ie, _if, _ig = _i6 ? _i6.x : 0;
+for (_ia = 0; _ia < _i9.length; _ia++) {
+_ib = _i9[_ia] || {}; var _ih = { i: _ia, op: _ib.op };
+try {
+_ic = camadasDe(_ib.camadas !== undefined ? _ib.camadas : _ib.camada);
+if (_ib.op === 'mover') {
+for (_id = 0; _id < _ic.length; _id++) {
+_if = caixa(_ic[_id]);
+var _ii = _ib.dx !== undefined ? Number(_ib.dx) : (_ib.x !== undefined ? Number(_ib.x) + _ig - _if.x : 0);
+var _ij = _ib.dy !== undefined ? Number(_ib.dy) : (_ib.y !== undefined ? Number(_ib.y) - _if.y : 0);
+if (_ii || _ij) { _ic[_id].translate(new UnitValue(_ii, 'px'), new UnitValue(_ij, 'px')); }
+}
+} else if (_ib.op === 'alinhar') {
+var _ik = null, _il = Number(_ib.margem || 0);
+if (_ib.com === 'card' || (!_ib.com && _i6)) { _ik = _i6; }
+else if (_ib.com === 'primeira' || !_ib.com) { _ik = caixa(_ic[0]); }
+else { _ik = caixa(camada(_ib.com)); }
+for (_id = 0; _id < _ic.length; _id++) {
+_if = caixa(_ic[_id]); var _im = 0, _in = 0;
+if (_ib.a === 'esq') { _im = _ik.x + _il - _if.x; } else if (_ib.a === 'dir') { _im = (_ik.x + _ik.l - _il) - (_if.x + _if.l); }
+else if (_ib.a === 'centro') { _im = (_ik.x + _ik.l / 2) - (_if.x + _if.l / 2); }
+else if (_ib.a === 'topo') { _in = _ik.y + _il - _if.y; } else if (_ib.a === 'base') { _in = (_ik.y + _ik.a - _il) - (_if.y + _if.a); }
+else if (_ib.a === 'meio') { _in = (_ik.y + _ik.a / 2) - (_if.y + _if.a / 2); }
+else { throw new Error('a: esq, centro, dir, topo, meio ou base'); }
+if (_im || _in) { _ic[_id].translate(new UnitValue(_im, 'px'), new UnitValue(_in, 'px')); }
+}
+} else if (_ib.op === 'distribuir') {
+var _io = _ib.eixo === 'x' ? 'x' : 'y', _ip = _ic.slice(0);
+_ip.sort(function (_ja, _jb) { return caixa(_ja)[_io] - caixa(_jb)[_io]; });
+var _iq = []; for (_id = 0; _id < _ip.length; _id++) { _iq.push(caixa(_ip[_id])); }
+var _ir = _io === 'x' ? 'l' : 'a', _is;
+if (_ib.espaco !== undefined) { _is = Number(_ib.espaco); }
+else { var _it = 0; for (_id = 0; _id < _iq.length; _id++) { _it += _iq[_id][_ir]; } _is = ((_iq[_iq.length - 1][_io] + _iq[_iq.length - 1][_ir]) - _iq[0][_io] - _it) / Math.max(1, _iq.length - 1); }
+var _iu = _iq[0][_io] + _iq[0][_ir] + _is;
+for (_id = 1; _id < _ip.length; _id++) {
+var _iv = _iu - _iq[_id][_io];
+if (_iv) { _ip[_id].translate(new UnitValue(_io === 'x' ? _iv : 0, 'px'), new UnitValue(_io === 'y' ? _iv : 0, 'px')); }
+_iu += _iq[_id][_ir] + _is;
+}
+} else if (_ib.op === 'escala') {
+for (_id = 0; _id < _ic.length; _id++) {
+_if = caixa(_ic[_id]); var _iw = _ib.pct !== undefined ? Number(_ib.pct) : (_ib.l ? Number(_ib.l) / _if.l * 100 : (_ib.a ? Number(_ib.a) / _if.a * 100 : 100));
+var _ix = { centro: AnchorPosition.MIDDLECENTER, topo: AnchorPosition.TOPCENTER, base: AnchorPosition.BOTTOMCENTER, esq: AnchorPosition.MIDDLELEFT, dir: AnchorPosition.MIDDLERIGHT }[_ib.ancora || 'centro'] || AnchorPosition.MIDDLECENTER;
+if (Math.abs(_iw - 100) > 0.01) { _ic[_id].resize(_iw, _iw, _ix); }
+}
+} else if (_ib.op === 'mostrar' || _ib.op === 'esconder') {
+mostrarEmLote(_ic, _ib.op === 'mostrar');
+} else if (_ib.op === 'renomear') {
+if (_ic.length === 1) { _ic[0].name = String(_ib.nome); }
+else { for (_id = 0; _id < _ic.length; _id++) { _ic[_id].name = String(_ib.nome) + ' ' + (_id + 1); } }
+} else if (_ib.op === 'opacidade') {
+for (_id = 0; _id < _ic.length; _id++) { _ic[_id].opacity = Math.max(0, Math.min(100, Number(_ib.valor))); }
+} else if (_ib.op === 'mescla') {
+var _iy = { normal: BlendMode.NORMAL, multiplicar: BlendMode.MULTIPLY, tela: BlendMode.SCREEN, sobrepor: BlendMode.OVERLAY, luz_suave: BlendMode.SOFTLIGHT, cor: BlendMode.COLORBLEND, luminosidade: BlendMode.LUMINOSITY }[_ib.valor];
+if (!_iy) { throw new Error('mescla: normal, multiplicar, tela, sobrepor, luz_suave, cor ou luminosidade'); }
+for (_id = 0; _id < _ic.length; _id++) { _ic[_id].blendMode = _iy; }
+} else if (_ib.op === 'texto') {
+for (_id = 0; _id < _ic.length; _id++) {
+if (tipoCamada(_ic[_id]) !== 'texto') { throw new Error('"' + _ic[_id].name + '" não é camada de texto'); }
+var _iz = _ic[_id].textItem, _j0 = app.activeDocument, _j1 = caixa(_ic[_id]);
+if (_ib.texto !== undefined) { _iz.contents = String(_ib.texto).replace(/\n/g, '\r'); }
+if (_ib.fonte) { _iz.font = String(_ib.fonte); }
+if (_ib.tam) { _iz.size = new UnitValue(ptDe(_j0, _ib.tam), 'pt'); }
+if (_ib.cor) { _iz.color = am.cor(_ib.cor); }
+if (_ib.tr !== undefined) { _iz.tracking = Number(_ib.tr); }
+if (_ib.entrelinha) { _iz.useAutoLeading = false; _iz.leading = new UnitValue(ptDe(_j0, _ib.entrelinha), 'pt'); }
+if (_ib.alinhar) { _iz.justification = { esq: Justification.LEFT, centro: Justification.CENTER, dir: Justification.RIGHT }[_ib.alinhar] || Justification.LEFT; }
+if (_ib.manterTopo !== false) { var _j2 = caixa(_ic[_id]); if (Math.abs(_j2.y - _j1.y) > 0.5) { _ic[_id].translate(new UnitValue(0, 'px'), new UnitValue(_j1.y - _j2.y, 'px')); } }
+}
+} else if (_ib.op === 'ordem') {
+for (_id = 0; _id < _ic.length; _id++) {
+var _j3 = false; try { _j3 = _ic[_id].grouped; } catch (eG) {}
+if (_ib.acima) { _ic[_id].move(camada(_ib.acima), ElementPlacement.PLACEBEFORE); }
+else if (_ib.abaixo) { _ic[_id].move(camada(_ib.abaixo), ElementPlacement.PLACEAFTER); }
+else if (_ib.dentro) { _ic[_id].move(camada(_ib.dentro), _ib.fim ? ElementPlacement.PLACEATEND : ElementPlacement.PLACEATBEGINNING); }
+else { throw new Error('ordem: acima, abaixo ou dentro'); }
+try { if (_ic[_id].typename === 'ArtLayer' && _ic[_id].grouped && !_j3 && !_ib.clip) { _ic[_id].grouped = false; } } catch (eG2) {}
+}
+} else if (_ib.op === 'clipar' || _ib.op === 'soltar') {
+for (_id = 0; _id < _ic.length; _id++) { if (_ic[_id].typename === 'ArtLayer') { var _j4 = _ib.op === 'clipar'; if (_ic[_id].grouped !== _j4) { _ic[_id].grouped = _j4; } } }
+} else if (_ib.op === 'duplicar') {
+_ih.ids = [];
+for (_id = 0; _id < _ic.length; _id++) {
+var _j5 = _ic[_id].duplicate(); if (_ib.nome) { _j5.name = String(_ib.nome); }
+if (_ib.dx || _ib.dy) { _j5.translate(new UnitValue(Number(_ib.dx || 0), 'px'), new UnitValue(Number(_ib.dy || 0), 'px')); }
+_ih.ids.push(idDe(_j5));
+}
+} else if (_ib.op === 'desfoque') {
+_ih.ids = [];
+for (_id = 0; _id < _ic.length; _id++) {
+_ie = paraObjetoInteligente(_ic[_id]); selecionar(_ie);
+var _j6 = new ActionDescriptor(); _j6.putUnitDouble(cTID('Rds '), cTID('#Pxl'), Number(_ib.raio || 8));
+executeAction(cTID('GsnB'), _j6, DialogModes.NO);
+_ih.ids.push(idDe(_ie));
+}
+} else if (_ib.op === 'caixas') {
+_ih.caixas = [];
+if (!_ic.length && _i6) { _ic = []; var _j7 = am.slide(Number(_i5.slide)); for (_id = 0; _id < _j7.layers.length; _id++) { _ic.push(_j7.layers[_id]); } }
+for (_id = 0; _id < _ic.length; _id++) {
+var _j8 = { id: idDe(_ic[_id]), nome: _ic[_id].name, tipo: tipoCamada(_ic[_id]), caixa: cxRel(caixa(_ic[_id]), _i6) };
+try { if (!_ic[_id].visible) { _j8.visivel = false; } } catch (eV) {}
+if (_j8.tipo === 'texto') { try { var _j9 = infoTexto(_ic[_id]); _j8.fonte = _j9.fonte; _j8.tam = _j9.tamanho; _j8.cor = _j9.cor; _j8.texto = String(_j9.conteudo || '').slice(0, 60); } catch (eT) {} }
+_ih.caixas.push(_j8);
+}
+} else {
+throw new Error('op desconhecida: ' + _ib.op + ' (mover, alinhar, distribuir, escala, mostrar, esconder, renomear, opacidade, mescla, texto, ordem, clipar, soltar, duplicar, desfoque, caixas)');
+}
+if (_ib.op !== 'caixas' && _ic.length) {
+_ih.caixas = []; for (_id = 0; _id < _ic.length && _id < 12; _id++) { try { _ih.caixas.push({ id: idDe(_ic[_id]), caixa: cxRel(caixa(_ic[_id]), _i6) }); } catch (eC) {} }
+}
+_i7.push(_ih);
+} catch (e) { _i8.push({ i: _ia, op: _ib.op, erro: String(e && e.message ? e.message : e) }); }
+}
+return { ok: _i8.length === 0, feitos: _i7, erros: _i8 };
+});
+};
+am.conferir = function (_jc) {
+_jc = _jc || {};
+var _jd = infoCarrossel(), _je = [], _jf = Number(_jc.margem || 60), _jg = 0, _jh = _jd.n - 1, _ji, _jj, _jk;
+if (_jc.slide !== undefined && _jc.slide !== null && _jc.slide !== '') { _jg = _jh = Number(_jc.slide); }
+var _jl = listaFontes();
+for (_ji = _jg; _ji <= _jh; _ji++) {
+var _jm = areaDoCard(_ji), _jn = am.slide(_ji), _jo = todas(_jn), _jp = [];
+for (_jj = 0; _jj < _jo.length; _jj++) {
+var _jq = _jo[_jj], _jr = true; try { _jr = _jq.visible; } catch (eV) {}
+if (!_jr || _jq.typename === 'LayerSet') { continue; }
+var _js = tipoCamada(_jq), _jt = caixa(_jq);
+if (_jt.l < 1 || _jt.a < 1) { if (_js !== 'ajuste') { _je.push({ card: _ji + 1, id: idDe(_jq), nome: _jq.name, problema: 'camada visível vazia' }); } continue; }
+if (_js !== 'texto') { continue; }
+_jp.push({ l: _jq, c: _jt });
+if (_jt.x < _jm.x || _jt.x2 > _jm.x2 || _jt.y < 0 || _jt.y2 > _jm.y2) { _je.push({ card: _ji + 1, id: idDe(_jq), nome: _jq.name, problema: 'texto passa da borda do card', caixa: cxRel(_jt, _jm) }); }
+else if (_jt.x - _jm.x < _jf || _jm.x2 - _jt.x2 < _jf || _jt.y < _jf || _jm.y2 - _jt.y2 < _jf) { _je.push({ card: _ji + 1, id: idDe(_jq), nome: _jq.name, problema: 'texto a menos de ' + _jf + ' px da borda', caixa: cxRel(_jt, _jm) }); }
+try { var _ju = _jq.textItem.font; if (_ju && !_jl.ps[_ju]) { _je.push({ card: _ji + 1, id: idDe(_jq), nome: _jq.name, problema: 'fonte não instalada: ' + _ju }); } } catch (eF) {}
+}
+for (_jj = 0; _jj < _jp.length; _jj++) {
+for (_jk = _jj + 1; _jk < _jp.length; _jk++) {
+var _jv = _jp[_jj].c, _jw = _jp[_jk].c;
+var _jx = Math.min(_jv.x2, _jw.x2) - Math.max(_jv.x, _jw.x), _jy = Math.min(_jv.y2, _jw.y2) - Math.max(_jv.y, _jw.y);
+if (_jx > 4 && _jy > 4) { _je.push({ card: _ji + 1, ids: [idDe(_jp[_jj].l), idDe(_jp[_jk].l)], nomes: [_jp[_jj].l.name, _jp[_jk].l.name], problema: 'textos um em cima do outro (' + Math.round(_jx) + 'x' + Math.round(_jy) + ' px)' }); }
+}
+}
+}
+return { cards: (_jh - _jg + 1), problemas: _je, ok: _je.length === 0, lembrete: 'Isto confere posição e fonte. Contraste, foto cortada e estética continuam no ps_ver.' };
 };
 am.pastaDocumentos = function () { return { pasta: Folder.myDocuments.fsName }; };
-am.call = function (_h3, _h4) {
+am.pastaPlugin = function (_jz) { am._pastaPlugin = _jz ? String(_jz) : ''; return { pasta: am._pastaPlugin }; };
+am.call = function (_k0, _k1) {
 try {
-if (typeof am[_h3] !== 'function') { throw new Error('Função desconhecida no Arcano Design: ' + _h3); }
-if (SEM_AMBIENTE[_h3]) { return ser({ ok: true, resultado: am[_h3].apply(null, _h4 || []) }); }
-return ser({ ok: true, resultado: comAmbiente(function () { return am[_h3].apply(null, _h4 || []); }) });
+if (typeof am[_k0] !== 'function') { throw new Error('Função desconhecida no Arcano Design: ' + _k0); }
+if (SEM_AMBIENTE[_k0]) { return ser({ ok: true, resultado: am[_k0].apply(null, _k1 || []) }); }
+return ser({ ok: true, resultado: comAmbiente(function () { return am[_k0].apply(null, _k1 || []); }) });
 } catch (e) {
 return ser({ ok: false, erro: String(e && e.message ? e.message : e), linha: (e && e.line) ? e.line : null });
 }

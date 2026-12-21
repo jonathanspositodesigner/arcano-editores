@@ -18,7 +18,7 @@
 >
 > - **Qué es:** Arcano Motion es un panel para Adobe After Effects y Arcano Design es un panel del mismo plugin para Adobe Photoshop. Ambos tienen un chat con IA que anima y edita tus proyectos, una biblioteca de efectos y materiales, y presets.
 > - **Licencia, no venta:** recibes una licencia de uso personal, limitada e intransferible, para **hasta 2 computadoras al mismo tiempo**. El software, los presets, las instrucciones de la IA y la biblioteca siguen siendo nuestros. Está prohibido copiar, revender, compartir la cuenta, hacer ingeniería inversa o usar el producto para crear un competidor.
-> - **Pago y cancelación:** los planes son mensuales (con prueba gratis de 7 días con tarjeta) o anuales. Cancelas desde el área de miembros o desde el propio plugin y mantienes el acceso hasta el fin del período pagado. Las compras por internet tienen el derecho de arrepentimiento de 7 días previsto en el Código de Defensa del Consumidor de Brasil. En el plan Anual, la garantía se extiende a 15 días.
+> - **Pago y cancelación:** los planes son mensuales (con prueba gratis de 24 horas, sin tarjeta) o anuales. Cancelas desde el área de miembros o desde el propio plugin y mantienes el acceso hasta el fin del período pagado. Las compras por internet tienen el derecho de arrepentimiento de 7 días previsto en el Código de Defensa del Consumidor de Brasil. En el plan Anual, la garantía se extiende a 15 días.
 > - **La IA tiene límites:** lo que produce la IA puede contener errores o parecerse a obras de terceros. Debes revisar todo antes de usarlo o entregarlo a clientes. Los motores Claude y ChatGPT/Codex funcionan en **tu propia cuenta** en esos servicios, con los términos de ellos.
 > - **Haz copias de seguridad:** el plugin modifica tus proyectos de After Effects y Photoshop. Guarda versiones y mantén copias de seguridad. No respondemos por bloqueos de los programas de Adobe.
 > - **Recopilamos datos de uso para mejorar el producto:** registramos, vinculado al correo de tu cuenta, lo que usas en el plugin (pestañas, botones, herramientas, presets), **el texto de los mensajes que envías al chat de IA**, las herramientas que ejecutó la IA (con éxito, error y duración), créditos gastados, versión, errores y pedidos para rehacer. También guardamos **pequeñas capturas de pantalla en baja resolución** de la composición o documento al final de las tareas de IA, por unos 60 días. Puedes desactivar las capturas en la configuración del plugin. Nunca recopilamos contraseñas ni claves.
@@ -226,10 +226,9 @@ j) **acceso indebido:** acceder o intentar acceder a cuentas, datos o áreas que
 - Los datos de la tarjeta los trata directamente el procesador de pagos. No almacenamos el número completo de tu tarjeta.
 - A los compradores de Brasil podemos solicitarles el CPF por exigencia fiscal y del procesador.
 
-8.3. **Prueba gratis de 7 días.** Las suscripciones mensuales contratadas con tarjeta pueden incluir una prueba gratis de 7 días.
-- Para iniciar la prueba, registras tu tarjeta.
-- Si no cancelas antes del fin de la prueba, el primer cobro se hace automáticamente al terminar, y la suscripción pasa a renovarse mensualmente.
-- Te avisamos de esta regla antes de la contratación.
+8.3. **Prueba gratis de 24 horas.** Arcano Motion se puede probar gratis por 24 horas, sin registrar tarjeta.
+- La prueba empieza después de que creas la cuenta y confirmas el e-mail.
+- Al terminar las 24 horas el acceso pago termina solo; no se cobra nada y no hay nada que cancelar.
 - La prueba gratis está limitada a una por persona. Podemos rechazarla cuando haya indicios de uso repetido mediante nuevas cuentas, tarjetas o máquinas.
 
 8.4. **Renovación.**

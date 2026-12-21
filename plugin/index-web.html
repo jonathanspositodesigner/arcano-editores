@@ -153,6 +153,7 @@
         <p>Clique em <b>Instalar Codex</b>. Abre uma janela preta que instala o Node.js (se faltar) e o Codex oficial da OpenAI. Quando terminar, o plugin abre o login sozinho.</p>
         <div class="acoes"><button class="btn btn-primario" id="btn-cx-instalar" type="button">Instalar Codex</button><button class="btn" id="btn-cx-copiar" type="button">Copiar comando</button></div>
         <p class="nota">Para fazer à mão: abra o PowerShell e rode <code>npm install -g @openai/codex</code></p>
+        <p class="nota">No Mac: abra o Terminal e rode <code>sudo npm install -g @openai/codex</code> (pede a senha do Mac)</p>
       </div>
     </div></li>
     <li class="passo"><span class="passo-num">3</span><div class="passo-corpo">
@@ -338,6 +339,8 @@
       <span class="opcao-corpo"><span class="opcao-titulo">Claude <span class="selo-recomendado">RECOMENDADO</span> <span class="motor-selo"></span></span>
       <span class="opcao-texto">A IA que mais capricha nas animações. Usa a sua assinatura Claude (Pro, Max ou Team; o plano grátis não inclui) pelo Claude Code. A gente instala e conecta pra você em poucos cliques.</span></span>
     </button>
+    <!-- 15/12/2026 (dono): quem usa o Claude por API (paga por tokens) acha a opção aqui também, discreta -->
+    <div class="api-discreto api-discreto-config"><button class="link-discreto" id="config-usar-api" type="button">Conectar o Claude com chave de API (avançado)</button></div>
     <button class="opcao opcao-motor" data-motor="codex" type="button">
       <span class="motor-ic motor-ic-codex" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg></span>
       <span class="opcao-corpo"><span class="opcao-titulo">Codex (ChatGPT) <span class="motor-selo"></span></span>
@@ -350,6 +353,9 @@
     <div class="chat-config-voltar" id="chat-config-voltar" hidden><button class="link-inline" id="btn-config-voltar" type="button">Voltar para o chat</button></div>
   </div>
 
+  <!-- projetos de cliente (11/12/2026): barra montada por pcDesenhar() no app.js; gaveta, ficha e telas na camada -->
+  <div class="pc-barra" id="pc-barra" data-no-tr hidden></div>
+  <div class="pc-camada" id="pc-camada" data-no-tr hidden></div>
   <div class="mensagens" id="mensagens">
     <div class="vazio" id="chat-vazio">
       <p class="vazio-titulo vazio-arraste">Arraste um preset ou digite sua mensagem.</p>
@@ -902,6 +908,8 @@
       <div class="bloco-titulo">MCP do Claude</div>
       <p class="nota" style="margin-top:0">Ligado, um Claude de fora (ex.: o Agente Designer) usa as ferramentas deste painel neste computador enquanto ele estiver aberto. O app do Claude deste computador já fica configurado sozinho (feche e abra o app do Claude depois de ligar). Desligado, nada de fora mexe no painel.</p>
       <label class="linha-check"><input type="checkbox" id="conta-agente-externo" checked> <span>Ativar MCP do Claude</span></label>
+      <p class="nota" id="conta-claude-pasta-status" hidden style="word-break:break-word"></p>
+      <div class="acoes"><button class="btn btn-mini" id="conta-claude-pasta-escolher" type="button" hidden>Escolher a pasta do app do Claude</button></div>
     </div>
     <div class="cartao-bloco" id="conta-relatorio">
       <div class="bloco-titulo">Deu algum erro?</div>
@@ -910,7 +918,7 @@
     </div>
     <div class="cartao-bloco so-assinante" id="conta-arquivos">
       <div class="bloco-titulo">Arquivos do Arcano Motion</div>
-      <p class="nota" style="margin-top:0">Onde o painel guarda o que gera e baixa: temporários, Biblioteca, imagens e áudios da IA (quando o projeto ainda não foi salvo) e LUTs. Escolha outro HD se o seu disco estiver cheio. Conta e configurações continuam no lugar de sempre.</p>
+      <p class="nota" style="margin-top:0">Tudo que o painel gera e baixa fica numa pasta só, a "Arcano Plugin": imagens, vídeos e áudios da IA, downloads da internet, exportados, renders, Biblioteca, projetos baixados, LUTs e temporários. Escolha outro HD ou pasta se quiser. Conta e configurações continuam no lugar de sempre.</p>
       <div class="nota" id="arq-pasta" style="word-break:break-all;color:var(--texto,#e5e5e5)"></div>
       <div class="acoes">
         <button class="btn btn-mini btn-primario" id="arq-escolher" type="button">Escolher pasta ou HD…</button>
@@ -973,6 +981,7 @@
     <div class="menu-mais" id="menu-mais" role="menu" hidden>
       <div id="mais-raiz">
         <button class="item-mais" id="mais-arquivos" type="button" role="menuitem"><span class="item-mais-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5 12.3 19.7a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></svg></span><span class="item-mais-txt">Adicionar arquivos ou fotos</span></button>
+        <button class="item-mais" id="mais-pasta" type="button" role="menuitem"><span class="item-mais-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span class="item-mais-txt">Adicionar pasta</span></button>
         <button class="item-mais" id="mais-preset" type="button" role="menuitem"><span class="item-mais-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg></span><span class="item-mais-txt">Enviar um preset (arquivo)</span></button>
         <button class="item-mais" id="mais-skills" type="button" role="menuitem"><span class="item-mais-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h9l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M14 3v5h5"/><path d="m9 14 2 2 4-4"/></svg></span><span class="item-mais-txt">Skills</span><span class="item-mais-seta" aria-hidden="true">&#8250;</span></button>
       </div>
@@ -1067,8 +1076,8 @@
   <p class="lead" id="erro-texto">O painel abriu, mas o Node.js do After não está disponível. Reinstale o Arcano Motion e reinicie o After.</p>
 </section>
 
-<script>window.ARCANO_WEB_VERSAO = "1.5.69"; window.ARCANO_SCRIPTS = ["js/host.js", "js/licenca-config.js", "js/catalogo.js", "js/movimentos.js", "js/lut-psd.js", "js/i18n-dados.js", "js/i18n.js", "js/qrcode.js", "js/sinonimos.js", "js/app.js"];</script>
-<script src="web/buffer.js?v=1.5.69"></script>
-<script src="web/shim.js?v=1.5.69"></script>
+<script>window.ARCANO_WEB_VERSAO = "1.6.8"; window.ARCANO_SCRIPTS = ["js/host.js", "js/licenca-config.js", "js/catalogo.js", "js/movimentos.js", "js/lut-psd.js", "js/i18n-dados.js", "js/i18n.js", "js/qrcode.js", "js/sinonimos.js", "js/economia-textos.js", "js/app.js"];</script>
+<script src="web/buffer.js?v=1.6.8"></script>
+<script src="web/shim.js?v=1.6.8"></script>
 </body>
 </html>
