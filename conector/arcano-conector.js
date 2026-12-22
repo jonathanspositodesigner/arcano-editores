@@ -29,7 +29,7 @@ const path = require('path');
 const crypto = require('crypto');
 const cp = require('child_process');
 
-const VERSAO = '0.5.2';
+const VERSAO = '0.5.3';
 const PORTAS = [47821, 47822, 47823, 47824, 47825];
 const ORIGENS = [
   'https://layers.voxvisual.com.br',
@@ -853,15 +853,33 @@ function pastaCodexConector() { return process.env.CODEX_HOME || path.join(os.ho
 function ehConfigCodex(p) {
   try { const n = normal(p), alvo = path.join(pastaCodexConector(), 'config.toml'); return WIN ? n.toLowerCase() === alvo.toLowerCase() : n === alvo; } catch (e) { return false; }
 }
-const RE_BLOCO_CODEX = /# >>> arcano[^\n]*\n[\s\S]*?# <<< arcano[^\n]*\n?/g;
-function semBlocosArcano(t) { return String(t || '').replace(RE_BLOCO_CODEX, '').replace(/\s+$/, ''); }
+const RE_SECAO_ARCANO = /^\s*\[mcp_servers\.arcano_(motion|design)\]\s*$/;
+// 22/12/2026 (Mac da Angela): quando a pessoa adiciona outro conector (CapCut etc.) ou muda uma configuração, o próprio
+// Codex grava a seção nova ENTRE as nossas marcas, e ao remover um conector leva a marca do fim junto (reproduzido no
+// codex-cli 0.179 com "codex mcp add/remove"). O plugin arruma isso, e o Conector recusava achando que o resto do arquivo
+// tinha mudado. Agora separa pelo dono da SEÇÃO, sem depender das marcas: "nosso" = marcas e seções do Arcano;
+// "resto" = tudo o mais, que não pode mudar.
+function separarConfigCodex(t) {
+  const nosso = [], resto = []; let nossa = false;
+  for (const l of String(t || '').split('\n')) {
+    if (/^\s*# (>>>|<<<) arcano/.test(l)) { nosso.push(l); continue; }
+    if (/^\s*\[/.test(l)) nossa = RE_SECAO_ARCANO.test(l);
+    if (nossa) { if (!/^\s*#/.test(l)) nosso.push(l); continue; }
+    // linha em branco e espaço no fim da linha não contam: mudar o bloco de lugar mexe neles
+    if (l.trim()) resto.push(l.replace(/\s+$/, ''));
+  }
+  return { nosso, resto: resto.join('\n') };
+}
 function gravarConfigCodex(arq, novo) {
   let atual = '';
   try { atual = fs.readFileSync(arq, 'utf8'); } catch (e) { /* ainda não existe */ }
-  if (semBlocosArcano(novo) !== semBlocosArcano(atual)) throw codigoErro('EACCES', 'só o bloco do Arcano pode mudar no config.toml do Codex');
-  const blocos = String(novo).match(RE_BLOCO_CODEX) || [];
+  const depois = separarConfigCodex(novo);
+  if (depois.resto !== separarConfigCodex(atual).resto) throw codigoErro('EACCES', 'só o bloco do Arcano pode mudar no config.toml do Codex');
   const linhaOk = /^(# (>>>|<<<) arcano.*|\[mcp_servers\.arcano_(motion|design)\]|url = "http:\/\/127\.0\.0\.1:\d{1,5}\/mcp"|bearer_token_env_var = "[A-Z_]+"|enabled = (true|false)|required = (true|false)|default_tools_approval_mode = "approve"|startup_timeout_sec = \d+|tool_timeout_sec = \d+|)$/;
-  for (const b of blocos) for (const l of b.split('\n')) if (!linhaOk.test(l.trim())) throw codigoErro('EACCES', 'linha não permitida no bloco do Codex: ' + l.slice(0, 60));
+  for (const l of depois.nosso) if (!linhaOk.test(l.trim())) throw codigoErro('EACCES', 'linha não permitida no bloco do Codex: ' + l.slice(0, 60));
+  // seção repetida deixa o Codex sem abrir ("duplicate key")
+  const secoes = depois.nosso.map((l) => l.trim()).filter((l) => l[0] === '[');
+  if (new Set(secoes).size !== secoes.length) throw codigoErro('EACCES', 'o bloco do Arcano ficou repetido no config.toml do Codex: atualize o plugin');
   fs.mkdirSync(path.dirname(arq), { recursive: true });
   fs.writeFileSync(arq, novo, 'utf8');
 }
@@ -1478,4 +1496,4 @@ if (require.main === module) {
   verificarClaudeCode().then((s) => log('Claude Code:', JSON.stringify(s))).catch(() => {});
 }
 
-module.exports = { origemPermitida, processarRPC, VERSAO, PORTAS, regraCodex };
+module.exports = { origemPermitida, processarRPC, VERSAO, PORTAS, regraCodex, gravarConfigCodex };
