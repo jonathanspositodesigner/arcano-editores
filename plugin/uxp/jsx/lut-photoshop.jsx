@@ -1,8 +1,11 @@
+
 (function () {
 var _0 = (typeof ARCANO_LUT_JOB !== 'undefined') ? ARCANO_LUT_JOB : null;
 if (!_0) { return; }
+
 function _1(_q) { return charIDToTypeID(_q); }
 function _2(_r) { return stringIDToTypeID(_r); }
+
 function _3(_s) {
 _s = String(_s);
 var _t = '"', _u, _v, _w, _x;
@@ -30,10 +33,15 @@ _14.encoding = 'UTF-8'; _14.open('w'); _14.write(_13); _14.close();
 if (_15.exists) { _15.remove(); }
 _14.rename(_15.name);
 }
+
+
 try { if (_0.inicio) { _5(_0.inicio, 'ok'); } } catch (eI) {}
+
 var _6 = { ok: false, ajustes: [], ignoradas: 0, recortes: 0, grupos: 0, bits: 16 };
 var _7 = app.displayDialogs, _8 = app.preferences.rulerUnits;
 var _9 = null, _a = false, _b = null, _c = null, _d = null;
+
+
 var _e = ['BLACKANDWHITE', 'BRIGHTNESSCONTRAST', 'CHANNELMIXER', 'COLORBALANCE', 'CURVES', 'EXPOSURE', 'GRADIENTMAP',
 'HUESATURATION', 'INVERSION', 'LEVELS', 'PHOTOFILTER', 'POSTERIZE', 'SELECTIVECOLOR', 'THRESHOLD', 'VIBRANCE', 'COLORLOOKUP'];
 function _f(_16) {
@@ -53,6 +61,8 @@ try { if (_18.kind === LayerKind.SOLIDFILL) { return 'cor'; } } catch (e3) {}
 return 'outra';
 }
 function _h(_1c) { try { return _d !== null && _1c.id === _d; } catch (e) { return false; } }
+
+
 function _i(_1d) {
 var _1e = 0, _1f, _1g, _1h, _1i;
 for (_1f = _1d.length - 1; _1f >= 0; _1f--) {
@@ -63,6 +73,8 @@ if (!_1g.visible) { _1g.remove(); continue; }
 if (_1h === 'grupo') {
 _1i = _i(_1g.layers);
 if (!_1i) { _1g.remove(); continue; }
+
+
 try { if (_1g.blendMode === BlendMode.NORMAL) { _1g.blendMode = BlendMode.PASSTHROUGH; _6.grupos++; } } catch (eB) {}
 _j(_1g);
 _1e++;
@@ -81,6 +93,8 @@ _1g.remove();
 }
 return _1e;
 }
+
+
 function _j(_1j) {
 var _1k, _1l = false, _1m = false;
 try { _1k = _f(_1j); } catch (e) { return; }
@@ -99,9 +113,11 @@ executeAction(_1('setd'), _1p, DialogModes.NO);
 if (_1l) { _1n('userMaskEnabled'); }
 if (_1m) { _1n('vectorMaskEnabled'); }
 }
+
 try {
 app.displayDialogs = DialogModes.NO;
 app.preferences.rulerUnits = Units.PIXELS;
+
 var _k = new File(_0.psd), _l;
 if (!_k.exists) { throw new Error('Não achei o PSD: ' + _0.psd); }
 for (_l = 0; _l < app.documents.length && !_9; _l++) {
@@ -113,10 +129,14 @@ if (_9.mode !== DocumentMode.RGB) { throw new Error('O PSD não está em RGB. No
 if (_9.bitsPerChannel === BitsPerChannelType.THIRTYTWO) { throw new Error('O PSD está em 32 bits. No Photoshop: Imagem > Modo > 16 bits/canal, salve e tente de novo.'); }
 var _m = null;
 try { _m = _9.colorProfileName; } catch (eP) { _m = null; }
+
+
 _b = _9.duplicate('Arcano LUT (temporario)', false);
 app.activeDocument = _b;
 if (_b.bitsPerChannel !== BitsPerChannelType.SIXTEEN) { _b.bitsPerChannel = BitsPerChannelType.SIXTEEN; }
 _b.resizeCanvas(UnitValue(512, 'px'), UnitValue(512, 'px'), AnchorPosition.TOPLEFT);
+
+
 _c = app.open(new File(_0.hald));
 app.activeDocument = _c;
 if (_c.bitsPerChannel !== BitsPerChannelType.SIXTEEN) { _c.bitsPerChannel = BitsPerChannelType.SIXTEEN; }
@@ -124,6 +144,7 @@ try { if (_m) { _c.colorProfileName = _m; } else { _c.colorProfileType = ColorPr
 _c.selection.selectAll();
 _c.selection.copy();
 _c.close(SaveOptions.DONOTSAVECHANGES); _c = null;
+
 app.activeDocument = _b;
 _b.activeLayer = _b.layers[0];
 _b.paste();
@@ -132,10 +153,14 @@ _n.name = 'Arcano neutra';
 _d = _n.id;
 var _o = _n.bounds;
 if (_o[0].as('px') !== 0 || _o[1].as('px') !== 0) { _n.translate(-_o[0].as('px'), -_o[1].as('px')); }
+
 _i(_b.layers);
 if (!_6.ajustes.length) { throw new Error('Não achei nenhum ajuste de cor visível no PSD (Curvas, Níveis, Pesquisa de cores, Matiz/Saturação...).'); }
+
+
 _n.move(_b, ElementPlacement.PLACEATEND);
 try { _n.blendMode = BlendMode.NORMAL; _n.opacity = 100; _n.fillOpacity = 100; _n.visible = true; } catch (eH) {}
+
 _b.flatten();
 var _p = new PNGSaveOptions();
 try { _p.compression = 1; } catch (eC) {}
